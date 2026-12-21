@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSessionUser } from "@/lib/session";
 import { safeNext } from "@/lib/safe-next";
+import { defaultHome } from "@/modules/identity/auth.service";
 import { AuthForm } from "@/components/auth/auth-form";
 import { AuthShell } from "@/components/auth/auth-shell";
 
@@ -15,9 +16,12 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const { next } = await searchParams;
-  const target = safeNext(typeof next === "string" ? next : undefined, "/appointments");
+  // An explicit next wins; without one, the role decides where sign-in lands.
+  const explicitNext = typeof next === "string" ? safeNext(next, "") : "";
   const user = await getSessionUser();
-  if (user) redirect(target);
+  if (user) {
+    redirect(explicitNext || (await defaultHome(user.id, user.isPlatformAdmin)));
+  }
 
   return (
     <AuthShell
@@ -31,7 +35,7 @@ export default async function LoginPage({
           One account works for every business on Qetaro.
         </p>
       </div>
-      <AuthForm mode="login" next={target} />
+      <AuthForm mode="login" next={explicitNext} />
     </AuthShell>
   );
 }

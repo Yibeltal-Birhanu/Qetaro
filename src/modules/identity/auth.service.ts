@@ -6,7 +6,10 @@ import { conflict, unauthenticated, validationError } from "@/lib/errors";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { normalizeEthiopianPhone } from "@/lib/phone";
 import { createSessionForUser, destroyCurrentSession } from "@/lib/session";
-import { isPrismaUniqueViolation } from "@/modules/identity/access";
+import {
+  isPrismaUniqueViolation,
+  listBusinessAccess,
+} from "@/modules/identity/access";
 import { recordAudit } from "@/modules/audit/service";
 
 const COMMON_PASSWORDS = new Set([
@@ -51,6 +54,21 @@ export interface AuthResult {
   fullName: string;
   phone: string;
   isPlatformAdmin: boolean;
+  /** Where this user lands right after signing in. */
+  home: string;
+}
+
+/**
+ * Role-based landing page: platform admins open platform control, business
+ * members open their dashboard, customers open their appointments.
+ */
+export async function defaultHome(
+  userId: string,
+  isPlatformAdmin: boolean,
+): Promise<string> {
+  if (isPlatformAdmin) return "/admin";
+  const access = await listBusinessAccess(userId);
+  return access.length > 0 ? "/dashboard" : "/appointments";
 }
 
 export async function registerCustomer(input: RegisterInput): Promise<AuthResult> {
@@ -98,6 +116,7 @@ export async function registerCustomer(input: RegisterInput): Promise<AuthResult
     fullName: user.fullName,
     phone: user.phone,
     isPlatformAdmin: user.isPlatformAdmin,
+    home: await defaultHome(user.id, user.isPlatformAdmin),
   };
 }
 
@@ -134,6 +153,7 @@ export async function login(input: LoginInput): Promise<AuthResult> {
     fullName: user.fullName,
     phone: user.phone,
     isPlatformAdmin: user.isPlatformAdmin,
+    home: await defaultHome(user.id, user.isPlatformAdmin),
   };
 }
 

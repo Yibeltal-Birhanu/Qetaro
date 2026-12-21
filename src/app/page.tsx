@@ -23,6 +23,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
+import { HeroScene } from "@/components/hero-scene";
 import { cn } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -203,39 +204,9 @@ export default async function HomePage({
             ) : null}
           </div>
 
-          <aside className="lg:col-span-5 lg:pt-4">
-            <Card className="bg-surface p-5 sm:p-6">
-              <p className="eyebrow">How Qetaro works</p>
-              <ol className="mt-4 space-y-4">
-                {[
-                  {
-                    title: "Find a verified institution",
-                    text: "Real services and prices, reviewed by our team.",
-                  },
-                  {
-                    title: "Pick a provider and a time",
-                    text: "Live availability from the institution's calendar.",
-                  },
-                  {
-                    title: "Confirm and arrive on time",
-                    text: "Your place is held, with your queue number and wait.",
-                  },
-                ].map((step, index) => (
-                  <li key={step.title} className="flex gap-3.5">
-                    <span className="tabular mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink">
-                      {index + 1}
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-ink">{step.title}</p>
-                      <p className="mt-0.5 text-ui leading-snug text-ink-soft">
-                        {step.text}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </Card>
-          </aside>
+          <div className="flex items-center lg:col-span-5 lg:pt-4">
+            <HeroScene />
+          </div>
         </div>
       </section>
 

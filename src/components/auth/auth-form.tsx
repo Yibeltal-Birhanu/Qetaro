@@ -43,11 +43,13 @@ export function AuthForm({
         };
 
     try {
-      await apiPost(
+      const result = await apiPost<{ user: { home?: string } }>(
         isRegister ? "/api/v1/auth/register" : "/api/v1/auth/login",
         payload,
       );
-      router.push(next);
+      // An explicit next (a guarded page) wins; otherwise the API says where
+      // this role belongs: admin to platform control, staff to the dashboard.
+      router.push(next || result.user?.home || "/appointments");
       router.refresh();
     } catch (error) {
       if (error instanceof ApiRequestError) {
@@ -66,9 +68,8 @@ export function AuthForm({
     }
   }
 
-  const otherHref = isRegister
-    ? `/login?next=${encodeURIComponent(next)}`
-    : `/register?next=${encodeURIComponent(next)}`;
+  const nextQuery = next ? `?next=${encodeURIComponent(next)}` : "";
+  const otherHref = isRegister ? `/login${nextQuery}` : `/register${nextQuery}`;
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>

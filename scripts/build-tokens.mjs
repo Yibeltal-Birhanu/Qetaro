@@ -189,6 +189,8 @@ lines.push(`  --radius-surface: ${get("radius.surface")};`);
 for (const key of ["1", "2", "3"]) lines.push(`  --shadow-${key}: ${get(`shadow.${key}`)};`);
 lines.push(`  --duration-fast: ${get("motion.fast")};`);
 lines.push(`  --duration-base: ${get("motion.base")};`);
+lines.push(`  --duration-float: ${get("motion.float")};`);
+lines.push(`  --duration-drift: ${get("motion.drift")};`);
 lines.push(`  --duration-instant: ${get("motion.instant")};`);
 const [p1, p2, p3, p4] = get("motion.easeOut");
 lines.push(`  --ease-out-quart: cubic-bezier(${p1}, ${p2}, ${p3}, ${p4});`);

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSessionUser } from "@/lib/session";
 import { safeNext } from "@/lib/safe-next";
+import { defaultHome } from "@/modules/identity/auth.service";
 import { AuthForm } from "@/components/auth/auth-form";
 import { AuthShell } from "@/components/auth/auth-shell";
 
@@ -15,9 +16,11 @@ export default async function RegisterPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const { next } = await searchParams;
-  const target = safeNext(typeof next === "string" ? next : undefined, "/appointments");
+  const explicitNext = typeof next === "string" ? safeNext(next, "") : "";
   const user = await getSessionUser();
-  if (user) redirect(target);
+  if (user) {
+    redirect(explicitNext || (await defaultHome(user.id, user.isPlatformAdmin)));
+  }
 
   return (
     <AuthShell
@@ -31,7 +34,7 @@ export default async function RegisterPage({
           We only ask for what is needed to confirm a booking.
         </p>
       </div>
-      <AuthForm mode="register" next={target} />
+      <AuthForm mode="register" next={explicitNext} />
     </AuthShell>
   );
 }
