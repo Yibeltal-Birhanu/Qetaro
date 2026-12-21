@@ -41,13 +41,13 @@ function DateBlock({ startsAt, timezone }: { startsAt: string; timezone: string 
   }).format(date);
 
   return (
-    <div className="flex w-20 shrink-0 flex-col items-center rounded-[8px] border border-line bg-paper py-2">
-      <span className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-faint">
+    <div className="flex w-20 shrink-0 flex-col items-center rounded-surface border border-line bg-paper py-2">
+      <span className="text-micro font-semibold uppercase tracking-[0.1em] text-ink-faint">
         {weekday}
       </span>
       <span className="tabular text-[24px] font-semibold leading-tight text-ink">{day}</span>
-      <span className="text-[10.5px] uppercase tracking-wide text-ink-faint">{month}</span>
-      <span className="tabular mt-1 text-[11.5px] font-medium text-brand">{time}</span>
+      <span className="text-micro uppercase tracking-wide text-ink-faint">{month}</span>
+      <span className="tabular mt-1 text-micro font-medium text-brand">{time}</span>
     </div>
   );
 }
@@ -77,7 +77,7 @@ export default async function MyAppointmentsPage() {
           <h2 id="upcoming-heading" className="text-lg font-semibold text-ink">
             Upcoming
           </h2>
-          <span className="tabular text-[12.5px] text-ink-faint">
+          <span className="tabular text-xs text-ink-faint">
             {upcoming.length} {upcoming.length === 1 ? "appointment" : "appointments"}
           </span>
         </div>
@@ -87,7 +87,7 @@ export default async function MyAppointmentsPage() {
             className="mt-4"
             icon={CalendarX2}
             title="No upcoming appointments"
-            description="When you book a clinic, salon or spa, the confirmation will appear here with its reference."
+            description="Your booking confirmations appear here with their reference."
             action={
               <Link href="/" className={buttonClass({ size: "sm" })}>
                 Find a business
@@ -104,18 +104,18 @@ export default async function MyAppointmentsPage() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-[15.5px] font-semibold text-ink">
+                        <h3 className="text-lead font-semibold text-ink">
                           {appointment.business.name}
                         </h3>
                         <AppointmentStatusPill status={appointment.status as AppointmentStatus} />
                       </div>
-                      <p className="mt-0.5 text-[13.5px] text-ink-soft">
+                      <p className="mt-0.5 text-ui text-ink-soft">
                         {appointment.service.name} with {appointment.provider.displayName}
                         {appointment.provider.specialty
                           ? `, ${appointment.provider.specialty}`
                           : ""}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-faint">
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-faint">
                         <span className="inline-flex items-center gap-1">
                           <Clock aria-hidden="true" className="size-3" />
                           {appointment.service.durationMinutes} min
@@ -129,7 +129,7 @@ export default async function MyAppointmentsPage() {
                     </div>
 
                     <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end sm:justify-between">
-                      <span className="tabular text-[14px] font-medium text-ink">
+                      <span className="tabular text-sm font-medium text-ink">
                         {formatMoney(appointment.service.price, appointment.service.currency)}
                       </span>
                       <div className="flex items-center gap-1">
@@ -167,7 +167,7 @@ export default async function MyAppointmentsPage() {
                   </div>
 
                   {!appointment.canCancel && appointment.status === "CONFIRMED" ? (
-                    <p className="mt-3 border-t border-line pt-2.5 text-[12px] text-ink-faint">
+                    <p className="mt-3 border-t border-line pt-2.5 text-xs text-ink-faint">
                       Online changes are closed for this appointment. Call{" "}
                       <a
                         href={`/b/${appointment.business.slug}`}
@@ -191,7 +191,7 @@ export default async function MyAppointmentsPage() {
             <h2 id="past-heading" className="text-lg font-semibold text-ink">
               Past and cancelled
             </h2>
-            <span className="tabular text-[12.5px] text-ink-faint">{past.length}</span>
+            <span className="tabular text-xs text-ink-faint">{past.length}</span>
           </div>
           <ul className="divide-y divide-line">
             {past.map((appointment) => (
@@ -200,11 +200,11 @@ export default async function MyAppointmentsPage() {
                 className="flex flex-wrap items-center justify-between gap-3 py-3.5"
               >
                 <div className="min-w-0">
-                  <p className="text-[13.5px] font-medium text-ink">
+                  <p className="text-ui font-medium text-ink">
                     {appointment.business.name}
                     <span className="font-normal text-ink-faint"> · {appointment.service.name}</span>
                   </p>
-                  <p className="tabular text-[12px] text-ink-faint">
+                  <p className="tabular text-xs text-ink-faint">
                     {new Intl.DateTimeFormat("en-GB", {
                       weekday: "short",
                       day: "numeric",
@@ -222,7 +222,7 @@ export default async function MyAppointmentsPage() {
         </section>
       ) : null}
 
-      <p className="mt-8 flex items-start gap-2 rounded-[8px] border border-line bg-surface px-4 py-3 text-[12.5px] text-ink-faint">
+      <p className="mt-8 flex items-start gap-2 rounded-surface border border-line bg-surface px-4 py-3 text-xs text-ink-faint">
         <Phone aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         Need to change a booking after online changes close? Call the branch directly. The
         number is on the business page.

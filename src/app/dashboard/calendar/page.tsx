@@ -61,7 +61,7 @@ export default async function CalendarPage({
         title={formatLongDate(calendar.dateKey, calendar.timezone)}
         description={
           hours && !hours.isClosed
-            ? `Open ${String(Math.floor(hours.openMinute / 60)).padStart(2, "0")}:${String(hours.openMinute % 60).padStart(2, "0")} – ${String(Math.floor(hours.closeMinute / 60)).padStart(2, "0")}:${String(hours.closeMinute % 60).padStart(2, "0")}. Blocked time is hidden from customers.`
+            ? `Open ${String(Math.floor(hours.openMinute / 60)).padStart(2, "0")}:${String(hours.openMinute % 60).padStart(2, "0")} to ${String(Math.floor(hours.closeMinute / 60)).padStart(2, "0")}:${String(hours.closeMinute % 60).padStart(2, "0")}. Blocked time is hidden from customers.`
             : "The branch is closed on this day. Existing bookings are still shown."
         }
         action={
@@ -91,7 +91,7 @@ export default async function CalendarPage({
       />
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12.5px] text-ink-faint">
+        <p className="text-xs text-ink-faint">
           {calendar.entries.length}{" "}
           {calendar.entries.length === 1 ? "entry" : "entries"} across{" "}
           {calendar.providers.length}{" "}
@@ -142,24 +142,24 @@ export default async function CalendarPage({
               <section
                 key={provider.id}
                 aria-label={`${provider.displayName}'s day`}
-                className="rounded-[10px] border border-line bg-surface"
+                className="rounded-surface border border-line bg-surface"
               >
                 <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
                   <div className="min-w-0">
-                    <h2 className="truncate text-[14px] font-semibold text-ink">
+                    <h2 className="truncate text-sm font-semibold text-ink">
                       {provider.displayName}
                     </h2>
-                    <p className="truncate text-[11.5px] text-ink-faint">
+                    <p className="truncate text-micro text-ink-faint">
                       {provider.specialty ?? provider.title ?? "Provider"}
                     </p>
                   </div>
-                  <span className="tabular shrink-0 rounded-full border border-line bg-paper px-2 py-0.5 text-[11px] text-ink-soft">
+                  <span className="tabular shrink-0 rounded-full border border-line bg-paper px-2 py-0.5 text-micro text-ink-soft">
                     {entries.length}
                   </span>
                 </header>
 
                 {entries.length === 0 ? (
-                  <p className="px-4 py-6 text-center text-[12.5px] text-ink-faint">
+                  <p className="px-4 py-6 text-center text-xs text-ink-faint">
                     Free all day
                   </p>
                 ) : (
@@ -176,28 +176,28 @@ export default async function CalendarPage({
                           <div className="min-w-0">
                             <p
                               className={cn(
-                                "tabular text-[12.5px] font-semibold",
+                                "tabular text-xs font-semibold",
                                 entry.kind === "block" ? "text-ink-faint" : "text-brand",
                               )}
                             >
-                              {formatLocalTime(entry.startsAt, calendar.timezone)} –{" "}
+                              {formatLocalTime(entry.startsAt, calendar.timezone)} to{" "}
                               {formatLocalTime(entry.endsAt, calendar.timezone)}
                             </p>
                             <p
                               className={cn(
-                                "mt-0.5 truncate text-[13.5px] font-medium",
+                                "mt-0.5 truncate text-ui font-medium",
                                 entry.kind === "block" ? "text-ink-soft" : "text-ink",
                               )}
                             >
                               {entry.title}
                             </p>
                             {entry.subtitle ? (
-                              <p className="truncate text-[12px] text-ink-faint">
+                              <p className="truncate text-xs text-ink-faint">
                                 {entry.subtitle}
                               </p>
                             ) : null}
                             {entry.reference ? (
-                              <p className="tabular mt-0.5 text-[11px] text-ink-faint">
+                              <p className="tabular mt-0.5 text-micro text-ink-faint">
                                 {entry.reference}
                               </p>
                             ) : null}

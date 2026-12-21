@@ -130,6 +130,7 @@ export function NewBookingDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="provider" label="Provider" required>
+              {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
               <Select
                 id="provider"
                 value={providerId}
@@ -159,6 +160,7 @@ export function NewBookingDialog({
           </div>
 
           <Field id="service" label="Service" required>
+            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
             <Select
               id="service"
               value={service?.id ?? ""}
@@ -288,6 +290,7 @@ export function BlockTimeDialog({
           {error ? <Alert tone="danger">{error}</Alert> : null}
 
           <Field id="block-provider" label="Provider" required>
+            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
             <Select
               id="block-provider"
               value={providerId}
@@ -325,6 +328,7 @@ export function BlockTimeDialog({
           </div>
 
           <Field id="block-reason" label="Reason" required>
+            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
             <Select
               id="block-reason"
               value={reason}
@@ -348,7 +352,7 @@ export function BlockTimeDialog({
             />
           </Field>
 
-          <p className="text-[12px] leading-relaxed text-ink-faint">
+          <p className="text-xs leading-relaxed text-ink-faint">
             Blocks cannot overlap an existing booking. Move the booking first if the time
             is already taken.
           </p>
@@ -385,12 +389,12 @@ export function RemoveBlockButton({ blockId }: { blockId: string }) {
         onClick={remove}
         disabled={pending}
         aria-label="Remove this time block"
-        className="inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 text-[11px] font-medium text-ink-faint hover:bg-danger-soft hover:text-danger disabled:opacity-50"
+        className="inline-flex items-center gap-1 rounded-control px-1 py-0.5 text-micro font-medium text-ink-faint hover:bg-danger-soft hover:text-danger disabled:opacity-50"
       >
         <Trash2 aria-hidden="true" className="size-3" />
         {pending ? "Removing" : "Remove"}
       </button>
-      {error ? <span className="text-[10.5px] text-danger">{error}</span> : null}
+      {error ? <span className="text-micro text-danger">{error}</span> : null}
     </span>
   );
 }

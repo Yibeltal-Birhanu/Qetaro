@@ -60,7 +60,7 @@ export function StatusActions({
   }
 
   if (actions.length === 0) {
-    return <span className="text-[12px] text-ink-faint">No actions</span>;
+    return <span className="text-xs text-ink-faint">No actions</span>;
   }
 
   return (
@@ -81,7 +81,7 @@ export function StatusActions({
               }}
               disabled={pending !== null}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] font-medium transition-colors disabled:opacity-50",
+                "inline-flex items-center gap-1.5 rounded-control border px-2.5 text-xs font-medium transition-colors disabled:opacity-50",
                 variant === "full" ? "h-9" : "h-7.5 py-1",
                 destructive
                   ? "border-transparent text-danger hover:bg-danger-soft"
@@ -117,7 +117,7 @@ export function StatusActions({
       >
         <div className="space-y-3">
           {error ? <Alert tone="danger">{error}</Alert> : null}
-          <p className="text-[13.5px] leading-relaxed text-ink-soft">
+          <p className="text-ui leading-relaxed text-ink-soft">
             {confirming === "NO_SHOW"
               ? "The customer did not arrive. The slot will be freed and the visit recorded as a no show."
               : "The customer will need to book a new time. If they call, you can book them again from the calendar."}

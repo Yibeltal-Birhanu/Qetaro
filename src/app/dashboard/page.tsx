@@ -38,7 +38,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
   return (
     <div className="border-line px-4 py-3 first:pl-0 last:pr-0 sm:border-l sm:first:border-l-0">
       <p className="tabular text-2xl font-semibold leading-tight text-ink">{value}</p>
-      <p className={cn("mt-0.5 text-[12px]", tone ?? "text-ink-faint")}>{label}</p>
+      <p className={cn("mt-0.5 text-xs", tone ?? "text-ink-faint")}>{label}</p>
     </div>
   );
 }
@@ -138,8 +138,8 @@ export default async function DashboardPage({
           ) : null}
         </div>
       ) : (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-4 py-2.5">
-          <p className="flex items-center gap-2 text-[12.5px] text-ink-soft">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-surface border border-line bg-surface px-4 py-2.5">
+          <p className="flex items-center gap-2 text-xs text-ink-soft">
             <CalendarDays aria-hidden="true" className="size-4 text-ink-faint" />
             Calendar reviewed{" "}
             {overview.calendarReviewedAt
@@ -170,7 +170,7 @@ export default async function DashboardPage({
             </h2>
             <Link
               href="/dashboard/calendar"
-              className="inline-flex items-center gap-1 text-[12.5px] font-medium text-brand hover:text-brand-strong"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand-strong"
             >
               Open calendar
               <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -182,7 +182,7 @@ export default async function DashboardPage({
               className="mt-4"
               icon={CalendarDays}
               title="Nothing booked for this day"
-              description="Bookings made online or by reception will appear here. You can also add a booking from the calendar."
+              description="Bookings made online or by reception appear here. You can also add one from the calendar."
               action={
                 <Link href="/dashboard/calendar" className={buttonClass({ size: "sm" })}>
                   Add a booking
@@ -196,10 +196,10 @@ export default async function DashboardPage({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 gap-3">
                       <div className="w-14 shrink-0 pt-0.5">
-                        <p className="tabular text-[13.5px] font-semibold text-ink">
+                        <p className="tabular text-ui font-semibold text-ink">
                           {formatLocalTime(appointment.startsAt, overview.timezone)}
                         </p>
-                        <p className="tabular text-[11px] text-ink-faint">
+                        <p className="tabular text-micro text-ink-faint">
                           {formatDuration(
                             (new Date(appointment.endsAt).getTime() -
                               new Date(appointment.startsAt).getTime()) /
@@ -208,16 +208,16 @@ export default async function DashboardPage({
                         </p>
                       </div>
                       <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-ink">
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
                           {appointment.customerName}
                           <AppointmentStatusPill
                             status={appointment.status as AppointmentStatus}
                           />
                         </p>
-                        <p className="mt-0.5 text-[12.5px] text-ink-soft">
+                        <p className="mt-0.5 text-xs text-ink-soft">
                           {appointment.serviceName} · {appointment.providerName}
                         </p>
-                        <p className="tabular mt-0.5 text-[11.5px] text-ink-faint">
+                        <p className="tabular mt-0.5 text-micro text-ink-faint">
                           {appointment.reference}
                         </p>
                       </div>
@@ -233,34 +233,34 @@ export default async function DashboardPage({
           )}
         </section>
 
-        <aside className="space-y-3 lg:col-span-4">
+        <aside className="min-w-0 space-y-3 lg:col-span-4">
           <Card className="p-5">
             <p className="eyebrow">Set up</p>
             <ul className="mt-3 space-y-2.5">
               <li className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-[13.5px] text-ink-soft">
+                <span className="flex items-center gap-2 text-ui text-ink-soft">
                   <Users aria-hidden="true" className="size-4 text-ink-faint" />
                   Providers
                 </span>
-                <span className="tabular text-[13px] font-medium text-ink">
+                <span className="tabular text-ui font-medium text-ink">
                   {overview.providerCount}
                 </span>
               </li>
               <li className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-[13.5px] text-ink-soft">
+                <span className="flex items-center gap-2 text-ui text-ink-soft">
                   <Wrench aria-hidden="true" className="size-4 text-ink-faint" />
                   Services
                 </span>
-                <span className="tabular text-[13px] font-medium text-ink">
+                <span className="tabular text-ui font-medium text-ink">
                   {overview.serviceCount}
                 </span>
               </li>
               <li className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-[13.5px] text-ink-soft">
+                <span className="flex items-center gap-2 text-ui text-ink-soft">
                   <Clock3 aria-hidden="true" className="size-4 text-ink-faint" />
                   Slot interval
                 </span>
-                <span className="tabular text-[13px] font-medium text-ink">
+                <span className="tabular text-ui font-medium text-ink">
                   {settings.slotIntervalMinutes} min
                 </span>
               </li>
@@ -268,21 +268,21 @@ export default async function DashboardPage({
             <div className="mt-4 space-y-1.5 border-t border-line pt-3">
               <Link
                 href="/dashboard/services"
-                className="flex items-center justify-between rounded-[6px] px-1 py-1 text-[13px] text-ink-soft hover:text-ink"
+                className="flex items-center justify-between rounded-control px-1 py-1 text-ui text-ink-soft hover:text-ink"
               >
                 Manage services
                 <ChevronRight aria-hidden="true" className="size-3.5" />
               </Link>
               <Link
                 href="/dashboard/team"
-                className="flex items-center justify-between rounded-[6px] px-1 py-1 text-[13px] text-ink-soft hover:text-ink"
+                className="flex items-center justify-between rounded-control px-1 py-1 text-ui text-ink-soft hover:text-ink"
               >
                 Manage team and schedules
                 <ChevronRight aria-hidden="true" className="size-3.5" />
               </Link>
               <Link
                 href="/dashboard/settings"
-                className="flex items-center justify-between rounded-[6px] px-1 py-1 text-[13px] text-ink-soft hover:text-ink"
+                className="flex items-center justify-between rounded-control px-1 py-1 text-ui text-ink-soft hover:text-ink"
               >
                 Opening hours and policies
                 <ChevronRight aria-hidden="true" className="size-3.5" />
@@ -293,21 +293,21 @@ export default async function DashboardPage({
           <Card className="p-5">
             <p className="eyebrow">Next up</p>
             {overview.next.length === 0 ? (
-              <p className="mt-2 text-[13px] text-ink-faint">
+              <p className="mt-2 text-ui text-ink-faint">
                 No more confirmed visits today.
               </p>
             ) : (
               <ol className="mt-3 space-y-3">
                 {overview.next.map((appointment) => (
                   <li key={appointment.id} className="flex gap-3">
-                    <span className="tabular w-10 shrink-0 text-[12.5px] font-semibold text-brand">
+                    <span className="tabular w-10 shrink-0 text-xs font-semibold text-brand">
                       {formatLocalTime(appointment.startsAt, overview.timezone)}
                     </span>
-                    <span className="min-w-0 text-[13px]">
+                    <span className="min-w-0 text-ui">
                       <span className="block truncate font-medium text-ink">
                         {appointment.customerName}
                       </span>
-                      <span className="block truncate text-[12px] text-ink-faint">
+                      <span className="block truncate text-xs text-ink-faint">
                         {appointment.serviceName}
                       </span>
                     </span>

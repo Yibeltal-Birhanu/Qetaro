@@ -37,7 +37,7 @@ export function ConfirmCalendarButton({ label = "Confirm calendar is current" }:
       >
         {pending ? "Saving" : label}
       </Button>
-      {error ? <p className="text-[11.5px] text-danger">{error}</p> : null}
+      {error ? <p className="text-micro text-danger">{error}</p> : null}
     </div>
   );
 }

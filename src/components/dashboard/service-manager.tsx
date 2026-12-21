@@ -114,7 +114,7 @@ export function ServiceManager({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12.5px] text-ink-faint">
+        <p className="text-xs text-ink-faint">
           {services.length} {services.length === 1 ? "service" : "services"} · prices in
           Ethiopian Birr
         </p>
@@ -128,7 +128,7 @@ export function ServiceManager({
           className="mt-5"
           icon={Wrench}
           title="No services yet"
-          description="Add the treatments or consultations customers can book. Each service needs a duration so the right amount of time is reserved."
+          description="Add the treatments customers can book. Each needs a duration."
           action={
             <Button size="sm" onClick={openCreate}>
               Add the first service
@@ -142,19 +142,19 @@ export function ServiceManager({
               <Card className="flex flex-wrap items-start justify-between gap-4 p-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-[14.5px] font-semibold text-ink">{service.name}</h2>
+                    <h2 className="text-sm font-semibold text-ink">{service.name}</h2>
                     {!service.active ? (
-                      <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[10.5px] font-medium text-ink-faint">
+                      <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-micro font-medium text-ink-faint">
                         Hidden
                       </span>
                     ) : null}
                   </div>
                   {service.description ? (
-                    <p className="mt-0.5 max-w-xl text-[13px] text-ink-soft">
+                    <p className="mt-0.5 max-w-xl text-ui text-ink-soft">
                       {service.description}
                     </p>
                   ) : null}
-                  <p className="tabular mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-faint">
+                  <p className="tabular mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-faint">
                     <span className="inline-flex items-center gap-1">
                       <Clock aria-hidden="true" className="size-3" />
                       {formatDuration(service.durationMinutes)}
@@ -169,7 +169,7 @@ export function ServiceManager({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="tabular text-[14px] font-medium text-ink">
+                  <span className="tabular text-sm font-medium text-ink">
                     {formatMoney(service.price, service.currency)}
                   </span>
                   <Button
@@ -264,13 +264,13 @@ export function ServiceManager({
           />
 
           <fieldset>
-            <legend className="text-[13px] font-medium text-ink">Who provides it</legend>
-            <p className="mt-0.5 text-[12.5px] text-ink-faint">
+            <legend className="text-ui font-medium text-ink">Who provides it</legend>
+            <p className="mt-0.5 text-xs text-ink-faint">
               Leave all unticked if you will assign providers later.
             </p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {providers.length === 0 ? (
-                <p className="text-[12.5px] text-ink-faint">
+                <p className="text-xs text-ink-faint">
                   No providers yet. Add them under Team.
                 </p>
               ) : (

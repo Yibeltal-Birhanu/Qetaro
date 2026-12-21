@@ -40,13 +40,13 @@ export default async function VerificationPage() {
   const reviewed = applications.filter((item) => item.verificationStatus !== "PENDING_REVIEW");
 
   return (
-    <div className="shell pb-10 pt-8">
+    <div >
       <PageHeader
         eyebrow="Platform administration"
         title="Business verification"
-        description="Only approved businesses appear in the public directory. Check the details, then approve, reject or suspend."
+        description="Approve, reject or suspend applications. Only approved businesses appear in the directory."
         action={
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink-soft">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-soft">
             <ShieldCheck aria-hidden="true" className="size-3.5 text-info" />
             {pending.length} awaiting review
           </span>
@@ -58,7 +58,7 @@ export default async function VerificationPage() {
           <h2 id="pending-heading" className="text-lg font-semibold text-ink">
             Pending
           </h2>
-          <span className="tabular text-[12.5px] text-ink-faint">{pending.length}</span>
+          <span className="tabular text-xs text-ink-faint">{pending.length}</span>
         </div>
 
         {pending.length === 0 ? (
@@ -66,7 +66,7 @@ export default async function VerificationPage() {
             className="mt-4"
             icon={ShieldCheck}
             title="Nothing waiting for review"
-            description="New business applications will appear here. Approved businesses go live in the directory immediately."
+            description="New applications appear here. Approved businesses go live immediately."
           />
         ) : (
           <ul className="mt-4 space-y-3">
@@ -76,23 +76,23 @@ export default async function VerificationPage() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-[16px] font-semibold text-ink">
+                        <h3 className="text-base font-semibold text-ink">
                           {application.name}
                         </h3>
                         <StatusPill tone="warning">
                           {STATUS_LABEL[application.verificationStatus] ?? application.verificationStatus}
                         </StatusPill>
                       </div>
-                      <p className="mt-1 text-[12.5px] text-ink-faint">
+                      <p className="mt-1 text-xs text-ink-faint">
                         {categoryLabel(application.category)} · {application.phone}
                         {application.email ? ` · ${application.email}` : ""}
                       </p>
                       {application.description ? (
-                        <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-ink-soft">
+                        <p className="mt-2 max-w-2xl text-ui leading-relaxed text-ink-soft">
                           {application.description}
                         </p>
                       ) : null}
-                      <p className="tabular mt-2 text-[12px] text-ink-faint">
+                      <p className="tabular mt-2 text-xs text-ink-faint">
                         {application.branchCount}{" "}
                         {application.branchCount === 1 ? "branch" : "branches"} ·{" "}
                         {application.serviceCount} services · {application.providerCount} providers · applied{" "}
@@ -116,11 +116,11 @@ export default async function VerificationPage() {
           <h2 id="reviewed-heading" className="text-lg font-semibold text-ink">
             Reviewed
           </h2>
-          <span className="tabular text-[12.5px] text-ink-faint">{reviewed.length}</span>
+          <span className="tabular text-xs text-ink-faint">{reviewed.length}</span>
         </div>
 
         {reviewed.length === 0 ? (
-          <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-faint">
+          <p className="mt-4 flex items-center gap-2 text-ui text-ink-faint">
             <Building2 aria-hidden="true" className="size-4" />
             No businesses have been reviewed yet.
           </p>
@@ -131,11 +131,11 @@ export default async function VerificationPage() {
                 <div className="min-w-0">
                   <Link
                     href={`/b/${application.slug}`}
-                    className="text-[14px] font-semibold text-ink hover:text-brand"
+                    className="text-sm font-semibold text-ink hover:text-brand"
                   >
                     {application.name}
                   </Link>
-                  <p className="text-[12px] text-ink-faint">
+                  <p className="text-xs text-ink-faint">
                     {categoryLabel(application.category)} · {application.phone}
                     {application.verificationNote ? ` · ${application.verificationNote}` : ""}
                   </p>
@@ -155,7 +155,7 @@ export default async function VerificationPage() {
         )}
       </section>
 
-      <p className="mt-8 text-[12px] text-ink-faint">
+      <p className="mt-8 text-xs text-ink-faint">
         <Link href="/admin" className={buttonClass({ variant: "ghost", size: "sm" })}>
           Back to overview
         </Link>

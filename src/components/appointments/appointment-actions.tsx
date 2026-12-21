@@ -8,6 +8,7 @@ import { addDaysToDateKey, formatLongDate } from "@/lib/datetime";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/alert";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/ui";
 
 export function CancelAppointmentButton({
@@ -18,6 +19,7 @@ export function CancelAppointmentButton({
   reference: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +30,11 @@ export function CancelAppointmentButton({
     try {
       await apiPost(`/api/v1/appointments/${appointmentId}/cancel`, {});
       setOpen(false);
+      toast.push({
+        title: "Appointment cancelled",
+        description: `Reference ${reference} was released.`,
+        tone: "success",
+      });
       router.refresh();
     } catch (caught) {
       setError(
@@ -48,7 +55,7 @@ export function CancelAppointmentButton({
           setError(null);
           setOpen(true);
         }}
-        className="inline-flex h-8 items-center rounded-[6px] px-2.5 text-[12.5px] font-medium text-danger hover:bg-danger-soft"
+        className="inline-flex h-8 items-center rounded-control px-2.5 text-xs font-medium text-danger hover:bg-danger-soft"
       >
         Cancel
       </button>
@@ -70,7 +77,7 @@ export function CancelAppointmentButton({
       >
         <div className="space-y-3">
           {error ? <Alert tone="danger">{error}</Alert> : null}
-          <p className="text-[13.5px] leading-relaxed text-ink-soft">
+          <p className="text-ui leading-relaxed text-ink-soft">
             The time will be released for other patients. If your plans change again,
             you can book a new time straight away.
           </p>
@@ -96,6 +103,7 @@ export function RescheduleButton({
   currentLabel: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [dateKey, setDateKey] = useState(initialDateKey);
   const [slots, setSlots] = useState<{ startsAt: string; timeLabel: string }[] | null>(null);
@@ -142,6 +150,11 @@ export function RescheduleButton({
         startsAt: selected,
       });
       setOpen(false);
+      toast.push({
+        title: "Appointment moved",
+        description: "The new time is confirmed immediately.",
+        tone: "success",
+      });
       router.refresh();
     } catch (caught) {
       setError(
@@ -159,7 +172,7 @@ export function RescheduleButton({
       <button
         type="button"
         onClick={openDialog}
-        className="inline-flex h-8 items-center gap-1 rounded-[6px] px-2.5 text-[12.5px] font-medium text-ink-soft hover:bg-sunken hover:text-ink"
+        className="inline-flex h-8 items-center gap-1 rounded-control px-2.5 text-xs font-medium text-ink-soft hover:bg-sunken hover:text-ink"
       >
         <CalendarClock aria-hidden="true" className="size-3.5" />
         Change time
@@ -195,9 +208,9 @@ export function RescheduleButton({
                   void loadSlots(key);
                 }}
                 className={cn(
-                  "shrink-0 rounded-[6px] border px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                  "shrink-0 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors",
                   key === dateKey
-                    ? "border-brand bg-brand text-white"
+                    ? "border-brand bg-brand text-on-brand"
                     : "border-line bg-surface text-ink-soft hover:border-line-strong",
                 )}
               >
@@ -207,7 +220,7 @@ export function RescheduleButton({
           </div>
 
           {loading ? (
-            <p className="flex items-center gap-2 py-6 text-[13px] text-ink-faint">
+            <p className="flex items-center gap-2 py-6 text-ui text-ink-faint">
               <Loader2 aria-hidden="true" className="size-4 animate-spin" />
               Checking free times
             </p>
@@ -220,9 +233,9 @@ export function RescheduleButton({
                   aria-pressed={selected === slot.startsAt}
                   onClick={() => setSelected(slot.startsAt)}
                   className={cn(
-                    "tabular h-9 rounded-[6px] border text-[13px] font-medium",
+                    "tabular h-9 rounded-control border text-ui font-medium",
                     selected === slot.startsAt
-                      ? "border-brand bg-brand text-white"
+                      ? "border-brand bg-brand text-on-brand"
                       : "border-line-strong bg-surface text-ink hover:border-brand hover:text-brand",
                   )}
                 >
@@ -231,7 +244,7 @@ export function RescheduleButton({
               ))}
             </div>
           ) : slots ? (
-            <p className="rounded-[8px] border border-dashed border-line-strong px-4 py-6 text-center text-[13px] text-ink-faint">
+            <p className="rounded-surface border border-dashed border-line-strong px-4 py-6 text-center text-ui text-ink-faint">
               No free times on this day. Choose another date.
             </p>
           ) : null}

@@ -156,7 +156,7 @@ export function TeamManager({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12.5px] text-ink-faint">
+        <p className="text-xs text-ink-faint">
           {providers.length} {providers.length === 1 ? "provider" : "providers"}. Availability
           is the overlap of the branch hours and the provider&apos;s weekly schedule.
         </p>
@@ -176,7 +176,7 @@ export function TeamManager({
           className="mt-5"
           icon={Users}
           title="No providers yet"
-          description="Add each person customers can book with, then give them a weekly schedule. Without a schedule they have no available slots."
+          description="Add each person customers can book with, then give them a weekly schedule."
           action={
             <Button size="sm" onClick={() => setOpen(true)}>
               Add the first provider
@@ -194,7 +194,7 @@ export function TeamManager({
                     <div className="flex items-start gap-3">
                       <span
                         aria-hidden="true"
-                        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-[12.5px] font-semibold text-brand-strong"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-xs font-semibold text-brand-strong"
                       >
                         {provider.displayName
                           .split(/\s+/)
@@ -204,15 +204,15 @@ export function TeamManager({
                           .join("")}
                       </span>
                       <div>
-                        <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold text-ink">
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                           {provider.displayName}
                           {!provider.active ? (
-                            <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[10.5px] font-medium text-ink-faint">
+                            <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-micro font-medium text-ink-faint">
                               Inactive
                             </span>
                           ) : null}
                         </p>
-                        <p className="text-[12.5px] text-ink-soft">
+                        <p className="text-xs text-ink-soft">
                           {provider.specialty ?? provider.title ?? "Provider"} ·{" "}
                           {provider.branchName} · {provider.appointmentCount} bookings
                         </p>
@@ -222,7 +222,7 @@ export function TeamManager({
                     <button
                       type="button"
                       onClick={() => toggleActive(provider.id, !provider.active)}
-                      className="text-[12px] font-medium text-ink-soft underline decoration-line-strong underline-offset-2 hover:text-ink"
+                      className="text-xs font-medium text-ink-soft underline decoration-line-strong underline-offset-2 hover:text-ink"
                     >
                       {provider.active ? "Deactivate" : "Reactivate"}
                     </button>
@@ -230,12 +230,12 @@ export function TeamManager({
 
                   <div className="mt-3 grid gap-4 border-t border-line pt-3 sm:grid-cols-2">
                     <div>
-                      <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-faint">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-ink-faint">
                         <CalendarClock aria-hidden="true" className="size-3.5" />
                         Weekly schedule
                       </p>
                       {provider.schedules.length === 0 ? (
-                        <p className="mt-2 text-[12.5px] text-ink-faint">
+                        <p className="mt-2 text-xs text-ink-faint">
                           No working hours yet, so this provider has no slots.
                         </p>
                       ) : (
@@ -243,22 +243,22 @@ export function TeamManager({
                           {provider.schedules.map((schedule) => (
                             <li
                               key={schedule.id}
-                              className="flex items-center justify-between gap-2 text-[12.5px]"
+                              className="flex items-center justify-between gap-2 text-xs"
                             >
                               <span className="text-ink-soft">
                                 {WEEKDAYS[schedule.weekday]}
                               </span>
                               <span className="flex items-center gap-2">
                                 <span className="tabular text-ink">
-                                  {schedule.startLabel}–{schedule.endLabel}
+                                  {schedule.startLabel} to {schedule.endLabel}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => removeSchedule(provider.id, schedule.id)}
                                   aria-label={`Remove ${WEEKDAYS[schedule.weekday]} schedule`}
-                                  className="rounded p-0.5 text-ink-faint hover:bg-danger-soft hover:text-danger"
+                                  className="rounded p-1 text-ink-faint hover:bg-danger-soft hover:text-danger"
                                 >
-                                  <Trash2 aria-hidden="true" className="size-3.5" />
+                                  <Trash2 aria-hidden="true" className="size-4" />
                                 </button>
                               </span>
                             </li>
@@ -274,9 +274,10 @@ export function TeamManager({
                           >
                             Weekday
                           </label>
+                          {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
                           <Select
                             id={`weekday-${provider.id}`}
-                            className="h-8 w-28 text-[12.5px]"
+                            className="h-8 w-28 text-xs"
                             value={draft.weekday}
                             onChange={(event) =>
                               setScheduleDraft({
@@ -295,7 +296,7 @@ export function TeamManager({
                         <Input
                           aria-label="Start time"
                           type="time"
-                          className="h-8 w-24 px-2 text-[12.5px]"
+                          className="h-8 w-24 px-2 text-xs"
                           value={draft.start}
                           onChange={(event) =>
                             setScheduleDraft({
@@ -307,7 +308,7 @@ export function TeamManager({
                         <Input
                           aria-label="End time"
                           type="time"
-                          className="h-8 w-24 px-2 text-[12.5px]"
+                          className="h-8 w-24 px-2 text-xs"
                           value={draft.end}
                           onChange={(event) =>
                             setScheduleDraft({
@@ -324,11 +325,11 @@ export function TeamManager({
                     </div>
 
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-faint">
+                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-faint">
                         Services offered
                       </p>
                       {services.length === 0 ? (
-                        <p className="mt-2 text-[12.5px] text-ink-faint">
+                        <p className="mt-2 text-xs text-ink-faint">
                           Add services first.
                         </p>
                       ) : (
@@ -419,10 +420,10 @@ export function TeamManager({
           </Field>
 
           <fieldset>
-            <legend className="text-[13px] font-medium text-ink">Services offered</legend>
+            <legend className="text-ui font-medium text-ink">Services offered</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {services.length === 0 ? (
-                <p className="text-[12.5px] text-ink-faint">
+                <p className="text-xs text-ink-faint">
                   No services yet. You can assign them later.
                 </p>
               ) : (
@@ -447,16 +448,17 @@ export function TeamManager({
           </fieldset>
 
           <fieldset>
-            <legend className="text-[13px] font-medium text-ink">Weekly schedule</legend>
-            <p className="mt-0.5 text-[12.5px] text-ink-faint">
+            <legend className="text-ui font-medium text-ink">Weekly schedule</legend>
+            <p className="mt-0.5 text-xs text-ink-faint">
               Add one or more working windows. You can edit them after saving.
             </p>
             <div className="mt-2 space-y-2">
               {form.schedule.map((window, index) => (
                 <div key={index} className="flex flex-wrap items-end gap-1.5">
+                  {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
                   <Select
                     aria-label={`Weekday for window ${index + 1}`}
-                    className="h-9 w-32 text-[12.5px]"
+                    className="h-9 w-32 text-xs"
                     value={window.weekday}
                     onChange={(event) => {
                       const next = [...form.schedule];
@@ -501,7 +503,7 @@ export function TeamManager({
                         schedule: form.schedule.filter((_, i) => i !== index),
                       })
                     }
-                    className="flex size-9 items-center justify-center rounded-[6px] text-ink-faint hover:bg-danger-soft hover:text-danger"
+                    className="flex size-9 items-center justify-center rounded-control text-ink-faint hover:bg-danger-soft hover:text-danger"
                   >
                     <Trash2 aria-hidden="true" className="size-4" />
                   </button>

@@ -19,11 +19,11 @@ export function AuthShell({
       <div className="lg:col-span-5 lg:pt-8">
         <Link href="/" className="inline-flex items-center gap-2.5 text-ink">
           <BrandMark className="size-8" />
-          <span className="text-[17px] font-semibold tracking-[-0.02em]">Qetaro</span>
+          <span className="text-title font-semibold tracking-[-0.02em]">Qetaro</span>
         </Link>
         <p className="eyebrow mt-8">{eyebrow}</p>
         <h1 className="display mt-2 text-4xl text-ink sm:text-5xl">{title}</h1>
-        <p className="mt-3 max-w-md text-[14.5px] leading-relaxed text-ink-soft">
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-soft">
           {description}
         </p>
 
@@ -46,14 +46,14 @@ export function AuthShell({
             },
           ].map((item) => (
             <li key={item.title} className="flex gap-3">
-              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[6px] border border-line bg-surface text-brand">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-control border border-line bg-surface text-brand">
                 <item.icon aria-hidden="true" className="size-4" />
               </span>
               <span>
-                <span className="block text-[13.5px] font-semibold text-ink">
+                <span className="block text-ui font-semibold text-ink">
                   {item.title}
                 </span>
-                <span className="block text-[12.5px] leading-snug text-ink-faint">
+                <span className="block text-xs leading-snug text-ink-faint">
                   {item.body}
                 </span>
               </span>
@@ -63,10 +63,10 @@ export function AuthShell({
       </div>
 
       <div className="lg:col-span-7 lg:pl-8">
-        <div className="rounded-[10px] border border-line bg-surface p-6 sm:p-8">
+        <div className="rounded-surface border border-line bg-surface p-6 shadow-1 sm:p-8">
           {children}
         </div>
-        <p className="mt-3 px-1 text-[11.5px] leading-relaxed text-ink-faint">
+        <p className="mt-3 px-1 text-micro leading-relaxed text-ink-faint">
           By continuing you agree to use Qetaro for booking only. For medical
           emergencies, go to the nearest health facility instead of booking online.
         </p>

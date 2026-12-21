@@ -1,6 +1,7 @@
 "use client";
 
 import { formatMoney } from "@/lib/datetime";
+import { cn } from "@/lib/ui";
 import { Card } from "@/components/ui/card";
 import {
   LineChart,
@@ -15,7 +16,24 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const COLORS = ["#0d5c4f", "#2b4c6f", "#8a5312", "#9a2f26", "#1f6b4a", "#6b5b95"];
+// Series colors cycle through semantic tokens. Tailwind emits these as static
+// classes; CSS overrides the SVG fill attribute recharts would set.
+const SERIES_FILL = [
+  "fill-brand",
+  "fill-night",
+  "fill-warning",
+  "fill-danger",
+  "fill-success",
+  "fill-info",
+];
+const SERIES_SWATCH = [
+  "bg-brand",
+  "bg-night",
+  "bg-warning",
+  "bg-danger",
+  "bg-success",
+  "bg-info",
+];
 
 interface BusinessReportsChartProps {
   report: {
@@ -76,12 +94,12 @@ export function BusinessReportsChart({
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <Card className="p-6">
             <div className="flex items-baseline justify-between border-b border-line pb-4 mb-6">
               <h2 className="text-lg font-semibold text-ink">Appointments over time</h2>
             </div>
-            <div className="h-72">
+            <div className="h-72 text-brand">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={trends}
@@ -94,7 +112,7 @@ export function BusinessReportsChart({
                   <Line
                     type="monotone"
                     dataKey="appointments"
-                    stroke="#0d5c4f"
+                    stroke="currentColor"
                     strokeWidth={2}
                     dot={false}
                   />
@@ -104,12 +122,12 @@ export function BusinessReportsChart({
           </Card>
         </div>
 
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <Card className="p-6">
             <div className="flex items-baseline justify-between border-b border-line pb-4 mb-6">
               <h2 className="text-lg font-semibold text-ink">Status breakdown</h2>
             </div>
-            <div className="h-72">
+            <div className="h-72 text-ink-soft">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -119,11 +137,14 @@ export function BusinessReportsChart({
                     cx="50%"
                     cy="50%"
                     outerRadius={90}
-                    labelLine
-                    label
+                    labelLine={{ stroke: "currentColor" }}
+                    label={{ fill: "currentColor" }}
                   >
                     {statusBreakdown.map((_entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell
+                        key={`cell-${index}`}
+                        className={SERIES_FILL[index % SERIES_FILL.length]}
+                      />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -132,10 +153,12 @@ export function BusinessReportsChart({
             </div>
             <div className="mt-4 space-y-2">
               {statusBreakdown.map((entry, index) => (
-                <div key={entry.status} className="flex items-center gap-2 text-[13px]">
+                <div key={entry.status} className="flex items-center gap-2 text-ui">
                   <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                    className={cn(
+                      "size-2.5 shrink-0 rounded-full",
+                      SERIES_SWATCH[index % SERIES_SWATCH.length],
+                    )}
                   />
                   <span className="text-ink-soft">{entry.status}</span>
                   <span className="ml-auto tabular text-ink">{entry.count}</span>
@@ -147,7 +170,7 @@ export function BusinessReportsChart({
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <Card className="p-6">
             <div className="flex items-baseline justify-between border-b border-line pb-4 mb-6">
               <h2 className="text-lg font-semibold text-ink">Provider performance</h2>
@@ -156,22 +179,22 @@ export function BusinessReportsChart({
               {providerPerformance.map((provider) => (
                 <div key={provider.providerId} className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[13px] font-medium text-ink">
+                    <p className="text-ui font-medium text-ink">
                       {provider.providerName}
                     </p>
-                    <p className="text-[11.5px] text-ink-faint">
+                    <p className="text-micro text-ink-faint">
                       {provider.appointments} appointments · {provider.completed} completed
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="tabular text-[13px] font-semibold text-ink">
+                    <p className="tabular text-ui font-semibold text-ink">
                       {formatMoney(provider.revenue)}
                     </p>
                   </div>
                 </div>
               ))}
               {providerPerformance.length === 0 && (
-                <p className="text-[13px] text-ink-faint text-center py-4">
+                <p className="text-ui text-ink-faint text-center py-4">
                   No provider data available.
                 </p>
               )}
@@ -179,7 +202,7 @@ export function BusinessReportsChart({
           </Card>
         </div>
 
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <Card className="p-6">
             <div className="flex items-baseline justify-between border-b border-line pb-4 mb-6">
               <h2 className="text-lg font-semibold text-ink">Service performance</h2>
@@ -188,22 +211,22 @@ export function BusinessReportsChart({
               {servicePerformance.map((service) => (
                 <div key={service.serviceId} className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[13px] font-medium text-ink">
+                    <p className="text-ui font-medium text-ink">
                       {service.serviceName}
                     </p>
-                    <p className="text-[11.5px] text-ink-faint">
+                    <p className="text-micro text-ink-faint">
                       {service.appointments} appointments · {service.completed} completed
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="tabular text-[13px] font-semibold text-ink">
+                    <p className="tabular text-ui font-semibold text-ink">
                       {formatMoney(service.revenue)}
                     </p>
                   </div>
                 </div>
               ))}
               {servicePerformance.length === 0 && (
-                <p className="text-[13px] text-ink-faint text-center py-4">
+                <p className="text-ui text-ink-faint text-center py-4">
                   No service data available.
                 </p>
               )}
@@ -237,7 +260,7 @@ function StatCard({
 
   return (
     <Card className="p-4">
-      <p className="text-[12px] text-ink-faint">{label}</p>
+      <p className="text-xs text-ink-faint">{label}</p>
       <p className={`mt-1 tabular text-xl font-semibold ${toneColor[tone ?? ""] ?? "text-ink"}`}>
         {formatted}
       </p>

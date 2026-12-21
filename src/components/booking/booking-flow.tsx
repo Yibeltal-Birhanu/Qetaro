@@ -25,6 +25,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Card, DefinitionList } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Alert } from "@/components/ui/alert";
+import { Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/ui";
 
 export interface BookingService {
@@ -274,8 +275,8 @@ export function BookingFlow({
             <span className="mx-auto flex size-11 items-center justify-center rounded-full border border-brand/25 bg-surface text-brand">
               <Check aria-hidden="true" className="size-5" />
             </span>
-            <h1 className="display mt-3 text-3xl text-brand-strong">You are booked</h1>
-            <p className="mt-1 text-[13.5px] text-brand-strong/80">
+            <h1 className="display mt-3 text-3xl text-brand-ink">You are booked</h1>
+            <p className="mt-1 text-ui text-brand-ink/85">
               {business.name} is expecting you.
             </p>
           </div>
@@ -304,7 +305,7 @@ export function BookingFlow({
                 { term: "Where", detail: `${branch.name}, ${branch.address}` },
               ]}
             />
-            <p className="mt-3 text-[12.5px] text-ink-faint">
+            <p className="mt-3 text-xs text-ink-faint">
               Keep the reference handy. You can cancel or change this booking from My
               appointments.
             </p>
@@ -324,7 +325,7 @@ export function BookingFlow({
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      <div className="lg:col-span-8">
+      <div className="min-w-0 lg:col-span-8">
         <ol className="mb-6 flex items-center gap-2 overflow-x-auto pb-1" aria-label="Booking steps">
           {STEPS.map((item, index) => {
             const state = step === item.id ? "current" : step > item.id ? "done" : "todo";
@@ -333,11 +334,11 @@ export function BookingFlow({
                 <span
                   aria-current={state === "current" ? "step" : undefined}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium",
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
                     state === "current"
-                      ? "border-brand bg-brand text-white"
+                      ? "border-brand bg-brand text-on-brand"
                       : state === "done"
-                        ? "border-brand/30 bg-brand-soft text-brand-strong"
+                        ? "border-brand/30 bg-brand-soft text-brand-ink"
                         : "border-line bg-surface text-ink-faint",
                   )}
                 >
@@ -369,7 +370,7 @@ export function BookingFlow({
                 ? "Choose a time"
                 : "Check and confirm"}
         </h2>
-        <p className="mt-1 text-[13.5px] text-ink-soft">
+        <p className="mt-1 text-ui text-ink-soft">
           {step === 1
             ? "Pick one service. You can book another appointment afterwards."
             : step === 2
@@ -391,22 +392,22 @@ export function BookingFlow({
                     aria-pressed={selected}
                     onClick={() => chooseService(item.id)}
                     className={cn(
-                      "flex w-full items-start justify-between gap-4 rounded-[8px] border p-4 text-left transition-colors",
+                      "flex w-full items-start justify-between gap-4 rounded-surface border p-4 text-left transition-colors",
                       selected
                         ? "border-brand bg-brand-soft/50 ring-1 ring-brand"
                         : "border-line bg-surface hover:border-line-strong",
                     )}
                   >
                     <span className="min-w-0">
-                      <span className="block text-[14.5px] font-semibold text-ink">
+                      <span className="block text-sm font-semibold text-ink">
                         {item.name}
                       </span>
                       {item.description ? (
-                        <span className="mt-0.5 block text-[13px] text-ink-soft">
+                        <span className="mt-0.5 block text-ui text-ink-soft">
                           {item.description}
                         </span>
                       ) : null}
-                      <span className="tabular mt-1.5 flex items-center gap-2 text-[12.5px] text-ink-faint">
+                      <span className="tabular mt-1.5 flex items-center gap-2 text-xs text-ink-faint">
                         <Clock aria-hidden="true" className="size-3" />
                         {formatDuration(item.durationMinutes)}
                         <span aria-hidden="true">·</span>
@@ -415,14 +416,14 @@ export function BookingFlow({
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="tabular block text-[14px] font-semibold text-ink">
+                      <span className="tabular block text-sm font-semibold text-ink">
                         {formatMoney(item.price, item.currency)}
                       </span>
                       <span
                         aria-hidden="true"
                         className={cn(
                           "mt-2 inline-flex size-4 items-center justify-center rounded-full border",
-                          selected ? "border-brand bg-brand text-white" : "border-line-strong",
+                          selected ? "border-brand bg-brand text-on-brand" : "border-line-strong",
                         )}
                       >
                         {selected ? <Check className="size-2.5" /> : null}
@@ -460,7 +461,7 @@ export function BookingFlow({
                         setSelectedSlot(null);
                       }}
                       className={cn(
-                        "flex items-center gap-3 rounded-[8px] border p-3.5 text-left transition-colors",
+                        "flex items-center gap-3 rounded-surface border p-3.5 text-left transition-colors",
                         selected
                           ? "border-brand bg-brand-soft/50 ring-1 ring-brand"
                           : "border-line bg-surface hover:border-line-strong",
@@ -468,15 +469,15 @@ export function BookingFlow({
                     >
                       <span
                         aria-hidden="true"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-[13px] font-semibold text-ink-soft"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ui font-semibold text-ink-soft"
                       >
                         {initials(item.displayName)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-semibold text-ink">
+                        <span className="block text-sm font-semibold text-ink">
                           {item.displayName}
                         </span>
-                        <span className="block truncate text-[12.5px] text-ink-faint">
+                        <span className="block truncate text-xs text-ink-faint">
                           {item.specialty ?? item.title ?? "Provider"}
                         </span>
                       </span>
@@ -502,27 +503,27 @@ export function BookingFlow({
                       aria-pressed={selected}
                       onClick={() => setDateKey(key)}
                       className={cn(
-                        "flex w-14 shrink-0 flex-col items-center rounded-[8px] border py-2 transition-colors",
+                        "flex w-14 shrink-0 flex-col items-center rounded-surface border py-2 transition-colors",
                         selected
-                          ? "border-brand bg-brand text-white"
+                          ? "border-brand bg-brand text-on-brand"
                           : "border-line bg-surface text-ink-soft hover:border-line-strong",
                       )}
                     >
                       <span
                         className={cn(
-                          "text-[10.5px] font-semibold uppercase tracking-wide",
-                          selected ? "text-white/80" : "text-ink-faint",
+                          "text-micro font-semibold uppercase tracking-wide",
+                          selected ? "text-on-brand/90" : "text-ink-faint",
                         )}
                       >
                         {weekdayShort(key)}
                       </span>
-                      <span className="tabular text-[17px] font-semibold leading-tight">
+                      <span className="tabular text-title font-semibold leading-tight">
                         {dayNumber(key)}
                       </span>
                       <span
                         className={cn(
-                          "text-[10px]",
-                          selected ? "text-white/80" : "text-ink-faint",
+                          "text-micro",
+                          selected ? "text-on-brand/90" : "text-ink-faint",
                         )}
                       >
                         {monthShort(key)}
@@ -535,18 +536,18 @@ export function BookingFlow({
               <div className="mt-4 min-h-40">
                 {loading ? (
                   <div className="space-y-5" aria-live="polite" aria-busy="true">
-                    <p className="flex items-center gap-2 text-[13px] text-ink-faint">
+                    <p className="flex items-center gap-2 text-ui text-ink-faint">
                       <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
                       Checking the calendar
                     </p>
                     {[0, 1].map((group) => (
                       <div key={group}>
-                        <div className="mb-2 h-3 w-20 animate-pulse rounded bg-line" />
+                        <div className="mb-2 h-3 w-20 animate-pulse rounded-control bg-sunken" />
                         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                           {Array.from({ length: 8 }).map((_, index) => (
                             <div
                               key={index}
-                              className="h-10 animate-pulse rounded-[6px] border border-line bg-sunken"
+                              className="h-10 animate-pulse rounded-control border border-line bg-sunken"
                             />
                           ))}
                         </div>
@@ -572,9 +573,9 @@ export function BookingFlow({
                                 aria-pressed={selected}
                                 onClick={() => setSelectedSlot(slot.startsAt)}
                                 className={cn(
-                                  "tabular h-10 rounded-[6px] border text-[13.5px] font-medium transition-colors",
+                                  "tabular h-10 rounded-control border text-ui font-medium transition-colors",
                                   selected
-                                    ? "border-brand bg-brand text-white"
+                                    ? "border-brand bg-brand text-on-brand"
                                     : "border-line-strong bg-surface text-ink hover:border-brand hover:text-brand",
                                 )}
                               >
@@ -586,7 +587,7 @@ export function BookingFlow({
                       </div>
                     ))}
                     {slots.freshness === "REVIEW_DUE" ? (
-                      <p className="text-[12px] text-ink-faint">
+                      <p className="text-xs text-ink-faint">
                         This calendar is due for a review. If a time is taken elsewhere,
                         the branch will contact you.
                       </p>
@@ -638,7 +639,7 @@ export function BookingFlow({
                   Qetaro holds the slot against your account so nobody else can take it.
                 </Alert>
               ) : (
-                <div className="flex items-center gap-2 rounded-[8px] border border-line bg-surface px-3.5 py-2.5 text-[13px] text-ink-soft">
+                <div className="flex items-center gap-2 rounded-surface border border-line bg-surface px-3.5 py-2.5 text-ui text-ink-soft">
                   <LockKeyhole aria-hidden="true" className="size-3.5 text-ink-faint" />
                   Booking as <strong className="font-semibold text-ink">{user.fullName}</strong>
                 </div>
@@ -647,20 +648,20 @@ export function BookingFlow({
               <div>
                 <label
                   htmlFor="customer-note"
-                  className="block text-[13px] font-medium text-ink"
+                  className="block text-ui font-medium text-ink"
                 >
                   Note for the branch <span className="font-normal text-ink-faint">(optional)</span>
                 </label>
-                <textarea
+                <Textarea
                   id="customer-note"
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                   maxLength={300}
                   rows={3}
                   placeholder="Anything they should know before you arrive"
-                  className="mt-1.5 block w-full rounded-[6px] border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  className="mt-1.5"
                 />
-                <p className="mt-1 text-[11.5px] text-ink-faint">{note.length}/300</p>
+                <p className="tabular mt-1 text-micro text-ink-faint">{note.length}/300</p>
               </div>
 
               {submitError ? (
@@ -669,7 +670,7 @@ export function BookingFlow({
                 </Alert>
               ) : null}
 
-              <div className="flex items-start gap-2 rounded-[8px] border border-line bg-paper px-3.5 py-3 text-[12.5px] text-ink-soft">
+              <div className="flex items-start gap-2 rounded-surface border border-line bg-paper px-3.5 py-3 text-xs text-ink-soft">
                 <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
                 <p>
                   Payment is made at the branch. Cancel or change this booking from My
@@ -711,12 +712,12 @@ export function BookingFlow({
         </div>
       </div>
 
-      <aside className="lg:col-span-4">
-        <div className="sticky top-6">
+      <aside className="min-w-0 lg:col-span-4">
+        <div className="sticky top-24">
           <Card className="p-5">
             <p className="eyebrow">Your booking</p>
-            <p className="mt-1.5 text-[15px] font-semibold text-ink">{business.name}</p>
-            <p className="flex items-center gap-1.5 text-[12.5px] text-ink-faint">
+            <p className="mt-1.5 text-lead font-semibold text-ink">{business.name}</p>
+            <p className="flex items-center gap-1.5 text-xs text-ink-faint">
               <MapPin aria-hidden="true" className="size-3" />
               {branch.area ? `${branch.area}, ` : ""}
               {branch.address}
@@ -745,17 +746,17 @@ export function BookingFlow({
               />
               <SummaryRow
                 label="Duration"
-                value={service ? formatDuration(service.durationMinutes) : "—"}
+                value={service ? formatDuration(service.durationMinutes) : "Not chosen"}
               />
               <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
-                <span className="text-[13px] text-ink-faint">Price</span>
-                <span className="tabular text-[15px] font-semibold text-ink">
-                  {service ? formatMoney(service.price, service.currency) : "—"}
+                <span className="text-ui text-ink-faint">Price</span>
+                <span className="tabular text-lead font-semibold text-ink">
+                  {service ? formatMoney(service.price, service.currency) : "Not chosen"}
                 </span>
               </div>
             </div>
 
-            <p className="mt-4 border-t border-line pt-3 text-[11.5px] leading-relaxed text-ink-faint">
+            <p className="mt-4 border-t border-line pt-3 text-micro leading-relaxed text-ink-faint">
               Times are in {branch.timezone}. The price is paid at the branch. Booking is
               confirmed instantly.
             </p>
@@ -769,8 +770,8 @@ export function BookingFlow({
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <span className="text-[12.5px] text-ink-faint">{label}</span>
-      <span className="max-w-[65%] text-right text-[13px] font-medium text-ink">{value}</span>
+      <span className="text-xs text-ink-faint">{label}</span>
+      <span className="max-w-[65%] text-right text-ui font-medium text-ink">{value}</span>
     </div>
   );
 }

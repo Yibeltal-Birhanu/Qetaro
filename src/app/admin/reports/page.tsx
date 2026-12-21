@@ -29,11 +29,11 @@ export default async function AdminReportsPage({
   ]);
 
   return (
-    <div className="shell pb-10 pt-8">
+    <div >
       <PageHeader
         eyebrow="Platform administration"
         title="Platform reports"
-        description="Overview of business verification, appointments, and queue activity across the platform."
+        description="Verification, appointments and queue activity across the platform."
         action={
           <div className="flex items-center gap-2">
             <Link
@@ -54,7 +54,7 @@ export default async function AdminReportsPage({
 
       <AdminReportsChart overview={overview} trends={trends} daysNum={daysNum} />
 
-      <p className="mt-8 text-[12px] text-ink-faint">
+      <p className="mt-8 text-xs text-ink-faint">
         <Link href="/admin" className={buttonClass({ variant: "ghost", size: "sm" })}>
           Back to overview
         </Link>

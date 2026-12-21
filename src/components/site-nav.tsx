@@ -24,18 +24,14 @@ export function NavLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative inline-flex h-9 items-center gap-2 rounded-[6px] px-2.5 text-[13.5px] font-medium transition-colors",
-        active ? "text-ink" : "text-ink-soft hover:bg-sunken hover:text-ink",
+        "inline-flex h-8 shrink-0 items-center gap-2 rounded-control px-2.5 text-ui font-medium transition-colors",
+        active
+          ? "bg-brand-soft text-brand-ink"
+          : "text-ink-soft hover:bg-sunken hover:text-ink",
         className,
       )}
     >
       {children}
-      {active ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-2.5 -bottom-[13px] h-[2px] rounded-full bg-brand"
-        />
-      ) : null}
     </Link>
   );
 }

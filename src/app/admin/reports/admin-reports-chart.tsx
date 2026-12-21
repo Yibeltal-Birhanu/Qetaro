@@ -82,15 +82,15 @@ export function AdminReportsChart({
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <Card className="p-6">
             <div className="flex items-baseline justify-between border-b border-line pb-4 mb-6">
               <h2 className="text-lg font-semibold text-ink">Appointments by status</h2>
-              <span className="tabular text-[12.5px] text-ink-faint">
+              <span className="tabular text-xs text-ink-faint">
                 {overview.totalAppointments} total
               </span>
             </div>
-            <div className="h-64">
+            <div className="h-64 text-brand">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={overview.appointmentsByStatus}
@@ -100,19 +100,19 @@ export function AdminReportsChart({
                   <XAxis dataKey="status" />
                   <YAxis />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#0d5c4f" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" fill="currentColor" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </Card>
         </div>
 
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <Card className="p-6">
             <div className="flex items-baseline justify-between border-b border-line pb-4 mb-6">
               <h2 className="text-lg font-semibold text-ink">Businesses by category</h2>
             </div>
-            <div className="h-64">
+            <div className="h-64 text-night">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={overview.businessesByCategory}
@@ -122,7 +122,7 @@ export function AdminReportsChart({
                   <XAxis dataKey="category" />
                   <YAxis />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#2b4c6f" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" fill="currentColor" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -137,7 +137,7 @@ export function AdminReportsChart({
               Appointment trends (last {daysNum} days)
             </h2>
           </div>
-          <div className="h-72">
+          <div className="h-72 text-brand">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={trends}
@@ -150,7 +150,7 @@ export function AdminReportsChart({
                 <Line
                   type="monotone"
                   dataKey="count"
-                  stroke="#0d5c4f"
+                  stroke="currentColor"
                   strokeWidth={2}
                   dot={false}
                 />
@@ -176,10 +176,10 @@ function StatCard({
     <Card className="p-5">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[12px] text-ink-faint">{label}</p>
+          <p className="text-xs text-ink-faint">{label}</p>
           <p className="mt-1 tabular text-2xl font-semibold text-ink">{value}</p>
         </div>
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-[6px] border border-line bg-surface text-ink-faint">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-control border border-line bg-surface text-ink-faint">
           {icon}
         </div>
       </div>

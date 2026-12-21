@@ -76,7 +76,7 @@ export default async function BookPage({
     <div className="shell pb-10 pt-6">
       <Link
         href={`/b/${profile.slug}`}
-        className="inline-flex items-center gap-1.5 rounded-[6px] py-1 text-[13px] font-medium text-ink-soft hover:text-ink"
+        className="inline-flex items-center gap-1.5 rounded-control py-1 text-ui font-medium text-ink-soft hover:text-ink"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />
         {profile.name}
@@ -87,7 +87,7 @@ export default async function BookPage({
           <p className="eyebrow">Book an appointment</p>
           <h1 className="display mt-1 text-3xl text-ink sm:text-4xl">{profile.name}</h1>
         </div>
-        <p className="flex items-center gap-1.5 text-[13px] text-ink-faint">
+        <p className="flex items-center gap-1.5 text-ui text-ink-faint">
           <MapPin aria-hidden="true" className="size-3.5" />
           {branch.name}, {branch.area ?? branch.address}
         </p>

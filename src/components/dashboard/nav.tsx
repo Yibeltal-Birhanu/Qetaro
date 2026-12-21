@@ -30,7 +30,11 @@ export function DashboardNav({ compact = false }: { compact?: boolean }) {
   return (
     <nav
       aria-label="Business dashboard"
-      className={cn(compact ? "flex gap-1 overflow-x-auto pb-1" : "space-y-0.5")}
+      className={cn(
+        compact
+          ? "flex gap-1 overflow-x-auto rounded-control border border-line bg-sunken p-1"
+          : "space-y-0.5",
+      )}
     >
       {ITEMS.map((item) => {
         const active =
@@ -43,11 +47,15 @@ export function DashboardNav({ compact = false }: { compact?: boolean }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-2 rounded-[6px] text-[13.5px] font-medium transition-colors",
-              compact ? "h-9 shrink-0 px-3" : "h-9 w-full px-2.5",
-              active
-                ? "bg-brand-soft text-brand-strong"
-                : "text-ink-soft hover:bg-sunken hover:text-ink",
+              "inline-flex items-center gap-2 rounded-control text-ui font-medium transition-colors",
+              compact ? "h-8 shrink-0 px-3" : "h-9 w-full px-2.5",
+              compact
+                ? active
+                  ? "bg-surface text-ink shadow-1"
+                  : "text-ink-soft hover:bg-surface/60 hover:text-ink"
+                : active
+                  ? "bg-brand-soft text-brand-ink"
+                  : "text-ink-soft hover:bg-sunken hover:text-ink",
             )}
           >
             <item.icon aria-hidden="true" className="size-4 shrink-0" />

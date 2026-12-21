@@ -44,7 +44,7 @@ export default async function TeamPage() {
       <PageHeader
         eyebrow="Team"
         title="Providers"
-        description="Who customers can book with, when they work, and which services they offer."
+        description="Who customers can book with, and when they work."
       />
       <div className="mt-6">
         <TeamManager

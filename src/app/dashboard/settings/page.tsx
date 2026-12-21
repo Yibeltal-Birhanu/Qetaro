@@ -30,12 +30,12 @@ export default async function SettingsPage() {
       <PageHeader
         eyebrow="Settings"
         title="Business settings"
-        description="Your public profile, opening hours, and the rules that protect the calendar."
+        description="Profile, opening hours, and booking rules."
         action={
           workspace.verificationStatus === "APPROVED" ? (
             <VerifiedBadge />
           ) : (
-            <span className="rounded-full border border-warning/30 bg-warning-soft px-2.5 py-0.5 text-[11.5px] font-medium text-warning">
+            <span className="rounded-full border border-warning/30 bg-warning-soft px-2.5 py-0.5 text-micro font-medium text-warning">
               {workspace.verificationStatus === "PENDING_REVIEW"
                 ? "Awaiting verification"
                 : workspace.verificationStatus === "REJECTED"
@@ -47,7 +47,7 @@ export default async function SettingsPage() {
       />
 
       {workspace.verificationNote ? (
-        <div className="mt-4 rounded-[8px] border border-warning/25 bg-warning-soft px-4 py-3 text-[13px] text-warning">
+        <div className="mt-4 rounded-surface border border-warning/25 bg-warning-soft px-4 py-3 text-ui text-warning">
           <p className="font-semibold">Note from the Qetaro team</p>
           <p className="mt-0.5">{workspace.verificationNote}</p>
         </div>
@@ -100,7 +100,7 @@ export default async function SettingsPage() {
         <Card>
           <CardHeader
             title="Booking rules"
-            description="These rules are enforced on the server for every booking, including staff bookings."
+            description="Enforced on the server for every booking."
           />
           <div className="px-5 py-4">
             <PoliciesForm settings={workspace.settings} />

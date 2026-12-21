@@ -12,6 +12,8 @@
     "test:unit": "vitest run -c vitest.unit.config.ts",
     "test:integration": "vitest run -c vitest.integration.config.ts",
     "test:watch": "vitest -c vitest.unit.config.ts",
+    "tokens:build": "node scripts/build-tokens.mjs",
+    "tokens:check": "node scripts/build-tokens.mjs --check",
     "smoke": "node scripts/smoke.mjs",
     "db:start": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 start",
     "db:stop": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 stop",

@@ -194,7 +194,7 @@ export function AuthForm({
         )}
       </Button>
 
-      <p className="text-center text-[13px] text-ink-faint">
+      <p className="text-center text-ui text-ink-faint">
         {isRegister ? "Already have an account?" : "New to Qetaro?"}{" "}
         <Link href={otherHref} className="font-medium text-brand hover:text-brand-strong">
           {isRegister ? "Sign in" : "Create an account"}

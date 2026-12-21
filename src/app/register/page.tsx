@@ -23,11 +23,11 @@ export default async function RegisterPage({
     <AuthShell
       eyebrow="Create an account"
       title="Book once, then book faster."
-      description="An account keeps your slots safe and gives you one place to see every appointment in Hawassa."
+      description="See every appointment you make in Hawassa in one place."
     >
       <div className="mb-5">
         <h2 className="text-lg font-semibold text-ink">Your details</h2>
-        <p className="mt-0.5 text-[13px] text-ink-faint">
+        <p className="mt-0.5 text-ui text-ink-faint">
           We only ask for what is needed to confirm a booking.
         </p>
       </div>

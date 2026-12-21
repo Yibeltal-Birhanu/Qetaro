@@ -1,0 +1,133 @@
+{
+  "$description": "Qetaro design tokens in DTCG format. Single source of truth for the visual system. scripts/build-tokens.mjs compiles this file into src/app/theme.css and enforces the WCAG contrast pairs before the build can pass. Primitive values are never referenced by components; components consume semantic tokens.",
+  "primitive": {
+    "neutral": {
+      "0": { "$type": "color", "$value": "#ffffff", "$description": "Pure white for raised surfaces." },
+      "25": { "$type": "color", "$value": "#f8fafb", "$description": "Cool near-white, the page canvas." },
+      "50": { "$type": "color", "$value": "#f3f6f8", "$description": "Sunken wells and table headers." },
+      "100": { "$type": "color", "$value": "#eaeff2", "$description": "Recessed fills and hover washes." },
+      "200": { "$type": "color", "$value": "#dde4e9", "$description": "Decorative hairline borders." },
+      "300": { "$type": "color", "$value": "#c3cdd5", "$description": "Strong decorative line." },
+      "400": { "$type": "color", "$value": "#a4b1bc", "$description": "Muted icons on tinted surfaces." },
+      "500": { "$type": "color", "$value": "#7d8b98", "$description": "Accessible control border." },
+      "600": { "$type": "color", "$value": "#616f7d", "$description": "Muted text and quiet labels." },
+      "700": { "$type": "color", "$value": "#4a586a", "$description": "Body text, slate-navy." },
+      "800": { "$type": "color", "$value": "#2f3d52", "$description": "Emphasized body text." },
+      "900": { "$type": "color", "$value": "#1c2a3d", "$description": "Dark band surface, deep navy." },
+      "950": { "$type": "color", "$value": "#111b2b", "$description": "Primary ink, near-black navy." }
+    },
+    "teal": {
+      "25": { "$type": "color", "$value": "#f0f7f5", "$description": "Faintest brand tint." },
+      "50": { "$type": "color", "$value": "#e3f0ec", "$description": "Brand soft fill for selected states." },
+      "100": { "$type": "color", "$value": "#c7e3db", "$description": "Brand tint border." },
+      "300": { "$type": "color", "$value": "#6fb3a4", "$description": "Brand illustration tone." },
+      "500": { "$type": "color", "$value": "#16786c", "$description": "Brand link text on tinted backgrounds." },
+      "600": { "$type": "color", "$value": "#0e6f62", "$description": "Brand action color, civic teal." },
+      "700": { "$type": "color", "$value": "#0a584d", "$description": "Brand hover, darker teal." },
+      "800": { "$type": "color", "$value": "#07433b", "$description": "Brand text on soft fills." },
+      "900": { "$type": "color", "$value": "#04302a", "$description": "Deepest brand ink." }
+    },
+    "green": {
+      "600": { "$type": "color", "$value": "#1a6b46", "$description": "Success semantic source." },
+      "50": { "$type": "color", "$value": "#e6f2ec", "$description": "Success soft fill." }
+    },
+    "amber": {
+      "600": { "$type": "color", "$value": "#8a5511", "$description": "Warning semantic source, dark enough for text." },
+      "50": { "$type": "color", "$value": "#fbf0dc", "$description": "Warning soft fill." }
+    },
+    "red": {
+      "600": { "$type": "color", "$value": "#a02a20", "$description": "Danger semantic source." },
+      "700": { "$type": "color", "$value": "#821f17", "$description": "Pressed destructive fill." },
+      "50": { "$type": "color", "$value": "#f9eae7", "$description": "Danger soft fill." }
+    },
+    "blue": {
+      "600": { "$type": "color", "$value": "#2d5b8e", "$description": "Info semantic source." },
+      "50": { "$type": "color", "$value": "#e9f0f7", "$description": "Info soft fill." }
+    }
+  },
+  "semantic": {
+    "surface": {
+      "page": { "$type": "color", "$value": "{primitive.neutral.25}", "$description": "App canvas behind everything." },
+      "raised": { "$type": "color", "$value": "{primitive.neutral.0}", "$description": "Cards, panels, inputs." },
+      "card": { "$type": "color", "$value": "{primitive.neutral.0}", "$description": "Interop alias for raised surfaces, consumed by the kit contrast validator." },
+      "sunken": { "$type": "color", "$value": "{primitive.neutral.50}", "$description": "Wells, table head, disabled fills." },
+      "night": { "$type": "color", "$value": "{primitive.neutral.900}", "$description": "Dark navy band for the closing CTA and inverse blocks." }
+    },
+    "text": {
+      "primary": { "$type": "color", "$value": "{primitive.neutral.950}", "$description": "Headings and strong labels." },
+      "body": { "$type": "color", "$value": "{primitive.neutral.700}", "$description": "Reading text." },
+      "secondary": { "$type": "color", "$value": "{primitive.neutral.700}", "$description": "Interop alias for body text, consumed by the kit contrast validator." },
+      "tertiary": { "$type": "color", "$value": "{primitive.neutral.600}", "$description": "Interop alias for muted text, consumed by the kit contrast validator." },
+      "muted": { "$type": "color", "$value": "{primitive.neutral.600}", "$description": "Captions and secondary text." },
+      "inverse": { "$type": "color", "$value": "{primitive.neutral.50}", "$description": "Text on night surfaces." },
+      "onBrand": { "$type": "color", "$value": "#ffffff", "$description": "Text on brand fills." },
+      "on-action": { "$type": "color", "$value": "#ffffff", "$description": "Interop alias for text on filled actions, consumed by the kit contrast validator." },
+      "link": { "$type": "color", "$value": "{primitive.teal.600}", "$description": "Interop alias for link text, consumed by the kit contrast validator." }
+    },
+    "border": {
+      "default": { "$type": "color", "$value": "{primitive.neutral.200}", "$description": "Decorative hairline between surfaces." },
+      "strong": { "$type": "color", "$value": "{primitive.neutral.500}", "$description": "Control border, meets 3:1 on raised surfaces." },
+      "inverse": { "$type": "color", "$value": "rgba(255,255,255,0.16)", "$description": "Hairline on night surfaces." }
+    },
+    "action": {
+      "primary": { "$type": "color", "$value": "{primitive.teal.600}", "$description": "Primary fill for the one affirmative action." },
+      "primaryHover": { "$type": "color", "$value": "{primitive.teal.700}", "$description": "Hover fill for primary." },
+      "primaryFg": { "$type": "color", "$value": "#ffffff", "$description": "Label on primary fill." },
+      "subtleBg": { "$type": "color", "$value": "{primitive.teal.50}", "$description": "Selected-state fill, brand soft." },
+      "subtleFg": { "$type": "color", "$value": "{primitive.teal.800}", "$description": "Selected-state text." },
+      "focusRing": { "$type": "color", "$value": "{primitive.teal.600}", "$description": "Focus ring color." }
+    },
+    "feedback": {
+      "success": { "$type": "color", "$value": "{primitive.green.600}", "$description": "Confirmed and completed states." },
+      "successSoft": { "$type": "color", "$value": "{primitive.green.50}", "$description": "Success background tint." },
+      "successInverse": { "$type": "color", "$value": "#7fd6a8", "$description": "Success icon on night surfaces." },
+      "warning": { "$type": "color", "$value": "{primitive.amber.600}", "$description": "Pending and caution states." },
+      "warningSoft": { "$type": "color", "$value": "{primitive.amber.50}", "$description": "Warning background tint." },
+      "warningInverse": { "$type": "color", "$value": "#e8b25e", "$description": "Warning icon on night surfaces." },
+      "danger": { "$type": "color", "$value": "{primitive.red.600}", "$description": "Destructive and failed states." },
+      "dangerSoft": { "$type": "color", "$value": "{primitive.red.50}", "$description": "Danger background tint." },
+      "dangerInverse": { "$type": "color", "$value": "#f2938c", "$description": "Danger icon on night surfaces." },
+      "info": { "$type": "color", "$value": "{primitive.blue.600}", "$description": "Informational states." },
+      "infoSoft": { "$type": "color", "$value": "{primitive.blue.50}", "$description": "Info background tint." },
+      "infoInverse": { "$type": "color", "$value": "#93baf0", "$description": "Info icon on night surfaces." },
+      "dangerStrong": { "$type": "color", "$value": "{primitive.red.700}", "$description": "Hover fill for destructive actions." }
+    }
+  },
+  "typography": {
+    "sans": { "$type": "fontFamily", "$value": ["var(--font-inter)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"], "$description": "Interface typeface, Inter with system fallbacks for low-bandwidth devices." },
+    "ethiopic": { "$type": "fontFamily", "$value": ["var(--font-noto-ethiopic)", "var(--font-inter)", "sans-serif"], "$description": "Amharic text support." },
+    "scale": {
+      "micro": { "$type": "dimension", "$value": "0.6875rem", "$description": "11px. Counts, tiny meta, badges." },
+      "ui": { "$type": "dimension", "$value": "0.8125rem", "$description": "13px. Dense interface text: labels, nav, table body." },
+      "body": { "$type": "dimension", "$value": "0.9375rem", "$description": "15px. Document body reading size." },
+      "lead": { "$type": "dimension", "$value": "0.9375rem", "$description": "15px. Emphasized paragraphs and card summaries." },
+      "title": { "$type": "dimension", "$value": "1.0625rem", "$description": "17px. Row headlines and wordmarks." }
+    },
+    "displayRatio": { "$type": "number", "$value": 2.6, "$description": "Display size is at least 2.6x body so one thing leads." }
+  },
+  "focus": {
+    "ringWidth": { "$type": "dimension", "$value": "0.125rem", "$description": "Global focus outline thickness." },
+    "ringOffset": { "$type": "dimension", "$value": "0.125rem", "$description": "Gap between outline and the focused element." }
+  },
+  "radius": {
+    "control": { "$type": "dimension", "$value": "6px", "$description": "Buttons, inputs, pills that are not round." },
+    "surface": { "$type": "dimension", "$value": "10px", "$description": "Cards and panels." }
+  },
+  "shadow": {
+    "1": { "$type": "shadow", "$value": "0 1px 2px rgb(17 27 43 / 0.05)", "$description": "Resting card edge, nearly flat." },
+    "2": { "$type": "shadow", "$value": "0 1px 2px rgb(17 27 43 / 0.05), 0 4px 16px rgb(17 27 43 / 0.07)", "$description": "Raised surfaces on hover." },
+    "3": { "$type": "shadow", "$value": "0 2px 6px rgb(17 27 43 / 0.08), 0 12px 32px rgb(17 27 43 / 0.16)", "$description": "Dialogs and popovers only." }
+  },
+  "motion": {
+    "fast": { "$type": "dimension", "$value": "120ms", "$description": "Hover and focus feedback." },
+    "base": { "$type": "dimension", "$value": "180ms", "$description": "Panels and dialogs." },
+    "instant": { "$type": "dimension", "$value": "0.001ms", "$description": "Reduced-motion override: effectively off." },
+    "rise": { "$type": "dimension", "$value": "-0.375rem", "$description": "Entrance translation distance." },
+    "easeOut": { "$type": "cubicBezier", "$value": [0.16, 1, 0.3, 1], "$description": "Standard exit curve, decelerating." }
+  },
+  "sizing": {
+    "controlHeight": { "$type": "dimension", "$value": "40px", "$description": "Standard input and button height." },
+    "controlHeightSm": { "$type": "dimension", "$value": "32px", "$description": "Compact buttons in tables and bars." },
+    "controlHeightLg": { "$type": "dimension", "$value": "44px", "$description": "Touch-safe primary actions and hero search." }
+  }
+}

@@ -46,7 +46,7 @@ function SaveRow({
   return (
     <div className="flex items-center justify-end gap-3 border-t border-line pt-3">
       {saved ? (
-        <span className="text-[12.5px] font-medium text-success" role="status">
+        <span className="text-xs font-medium text-success" role="status">
           Saved
         </span>
       ) : null}
@@ -174,9 +174,9 @@ export function HoursForm({
         {rows.map((row, index) => (
           <div
             key={row.weekday}
-            className="grid grid-cols-[1fr_auto] items-center gap-3 py-2 sm:grid-cols-[8rem_1fr_1fr_auto]"
+            className="grid grid-cols-2 items-center gap-3 py-2 sm:grid-cols-[8rem_1fr_1fr_auto]"
           >
-            <span className="text-[13px] font-medium text-ink">{row.name}</span>
+            <span className="text-ui font-medium text-ink">{row.name}</span>
             <Input
               aria-label={`${row.name} opening time`}
               type="time"
@@ -215,7 +215,7 @@ export function HoursForm({
         ))}
       </div>
 
-      <p className="text-[12px] text-ink-faint">
+      <p className="text-xs text-ink-faint">
         Opening hours cap availability. A provider can only be booked inside both the
         branch hours and their own schedule.
       </p>
@@ -376,7 +376,7 @@ export function PoliciesForm({ settings }: { settings: PolicyValues }) {
         />
       </Field>
 
-      <div className="rounded-[8px] border border-line bg-paper px-3.5 py-3">
+      <div className="rounded-surface border border-line bg-paper px-3.5 py-3">
         <Checkbox
           id="booking-paused"
           label="Pause online booking"

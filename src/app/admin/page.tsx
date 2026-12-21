@@ -43,11 +43,11 @@ export default async function AdminPage() {
   const suspended = applications.filter((item) => item.verificationStatus === "SUSPENDED");
 
   return (
-    <div className="shell pb-10 pt-8">
+    <div >
       <PageHeader
         eyebrow="Platform administration"
         title="Overview"
-        description="Manage business applications, verify new businesses, and monitor platform activity."
+        description="Review applications and monitor platform activity."
       />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -88,7 +88,7 @@ export default async function AdminPage() {
           </h2>
           <Link
             href="/admin/verification"
-            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-info hover:text-info-strong"
+            className="inline-flex items-center gap-1 text-xs font-medium text-info hover:text-info-strong"
           >
             Manage all <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
@@ -107,7 +107,7 @@ export default async function AdminPage() {
               <li key={application.id} className="Card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 flex items-center gap-3">
-                    <h3 className="text-[14px] font-semibold text-ink">
+                    <h3 className="text-sm font-semibold text-ink">
                       {application.name}
                     </h3>
                     <StatusPill tone="warning">
@@ -121,7 +121,7 @@ export default async function AdminPage() {
                     />
                   </div>
                 </div>
-                <p className="mt-1 text-[12px] text-ink-faint">
+                <p className="mt-1 text-xs text-ink-faint">
                   {categoryLabel(application.category)} · {application.phone}
                   {application.email ? ` · ${application.email}` : ""} · applied{" "}
                   {formatLocalDate(application.createdAt, "Africa/Addis_Ababa", "d MMM yyyy")}
@@ -139,14 +139,14 @@ export default async function AdminPage() {
           </h2>
           <Link
             href="/admin/businesses"
-            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-info hover:text-info-strong"
+            className="inline-flex items-center gap-1 text-xs font-medium text-info hover:text-info-strong"
           >
             View all <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
         </div>
 
         {approved.length === 0 && rejected.length === 0 && suspended.length === 0 ? (
-          <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-faint">
+          <p className="mt-4 flex items-center gap-2 text-ui text-ink-faint">
             <Building2 aria-hidden="true" className="size-4" />
             No businesses have been reviewed yet.
           </p>
@@ -163,11 +163,11 @@ export default async function AdminPage() {
                   <div className="min-w-0">
                     <Link
                       href={`/b/${application.slug}`}
-                      className="text-[14px] font-semibold text-ink hover:text-brand"
+                      className="text-sm font-semibold text-ink hover:text-brand"
                     >
                       {application.name}
                     </Link>
-                    <p className="text-[12px] text-ink-faint">
+                    <p className="text-xs text-ink-faint">
                       {categoryLabel(application.category)} · {application.phone}
                       {application.verificationNote ? ` · ${application.verificationNote}` : ""}
                     </p>
@@ -185,7 +185,7 @@ export default async function AdminPage() {
         )}
       </section>
 
-      <p className="mt-10 text-[12px] text-ink-faint">
+      <p className="mt-10 text-xs text-ink-faint">
         <Link href="/" className={buttonClass({ variant: "ghost", size: "sm" })}>
           Back to the directory
         </Link>
@@ -208,27 +208,27 @@ function StatCard({
   href: string;
 }) {
   const toneClass = {
-    success: "text-success bg-success/10",
-    warning: "text-warning bg-warning/10",
-    danger: "text-danger bg-danger/10",
+    success: "text-success bg-success-soft",
+    warning: "text-warning bg-warning-soft",
+    danger: "text-danger bg-danger-soft",
     neutral: "text-ink-soft bg-sunken",
-    info: "text-info bg-info/10",
+    info: "text-info bg-info-soft",
   }[tone];
 
   return (
     <Link
       href={href}
       className={cn(
-        "rounded-[10px] border border-line bg-surface p-5 hover:border-brand/50 transition-colors group",
+        "rounded-surface border border-line bg-surface p-5 hover:border-brand/50 transition-colors group",
         toneClass,
       )}
     >
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[12px] text-ink-faint">{label}</p>
+          <p className="text-xs text-ink-soft">{label}</p>
           <p className="mt-1 tabular text-2xl font-semibold text-ink">{value}</p>
         </div>
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-[6px] border border-line/50 bg-surface/50 text-ink-faint group-hover:text-brand">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-control border border-line/50 bg-surface/50 text-ink-faint group-hover:text-brand">
           {icon}
         </div>
       </div>

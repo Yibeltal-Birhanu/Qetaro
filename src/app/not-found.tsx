@@ -10,7 +10,7 @@ export default function NotFound() {
       </span>
       <p className="eyebrow mt-5">404</p>
       <h1 className="display mt-2 text-4xl text-ink">This page could not be found</h1>
-      <p className="mt-2 max-w-md text-[14px] text-ink-soft">
+      <p className="mt-2 max-w-md text-sm text-ink-soft">
         The link may be old, or the business may no longer be listed. The directory is the
         best place to start again.
       </p>

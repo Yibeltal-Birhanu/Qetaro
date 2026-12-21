@@ -95,7 +95,7 @@ export default async function BusinessProfilePage({
     <div className="shell pb-10 pt-6">
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 rounded-[6px] py-1 text-[13px] font-medium text-ink-soft hover:text-ink"
+        className="inline-flex items-center gap-1.5 rounded-control py-1 text-ui font-medium text-ink-soft hover:text-ink"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />
         All businesses
@@ -103,7 +103,7 @@ export default async function BusinessProfilePage({
 
       <header className="mt-4 border-b border-line pb-7">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11.5px] font-medium text-ink-soft">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-micro font-medium text-ink-soft">
             <CategoryIcon category={profile.category} className="size-3" />
             {categoryLabel(profile.category)}
           </span>
@@ -111,11 +111,11 @@ export default async function BusinessProfilePage({
         </div>
         <h1 className="display mt-3 text-4xl text-ink sm:text-5xl">{profile.name}</h1>
         {profile.description ? (
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+          <p className="mt-3 max-w-2xl text-lead leading-relaxed text-ink-soft">
             {profile.description}
           </p>
         ) : null}
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-soft">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-ui text-ink-soft">
           {branch ? (
             <span className="inline-flex items-center gap-1.5">
               <MapPin aria-hidden="true" className="size-3.5 text-ink-faint" />
@@ -148,7 +148,7 @@ export default async function BusinessProfilePage({
                 <h2 id="services-heading" className="text-lg font-semibold text-ink">
                   Services
                 </h2>
-                <p className="text-[12.5px] text-ink-faint">{branch.name}</p>
+                <p className="text-xs text-ink-faint">{branch.name}</p>
               </div>
 
               {branch.services.length === 0 ? (
@@ -166,15 +166,15 @@ export default async function BusinessProfilePage({
                       className="flex flex-wrap items-center justify-between gap-3 py-4"
                     >
                       <div className="min-w-0">
-                        <h3 className="text-[14.5px] font-semibold text-ink">
+                        <h3 className="text-sm font-semibold text-ink">
                           {service.name}
                         </h3>
                         {service.description ? (
-                          <p className="mt-0.5 max-w-lg text-[13px] text-ink-soft">
+                          <p className="mt-0.5 max-w-lg text-ui text-ink-soft">
                             {service.description}
                           </p>
                         ) : null}
-                        <p className="tabular mt-1 flex items-center gap-3 text-[12.5px] text-ink-faint">
+                        <p className="tabular mt-1 flex items-center gap-3 text-xs text-ink-faint">
                           <span className="inline-flex items-center gap-1">
                             <Clock aria-hidden="true" className="size-3" />
                             {formatDuration(service.durationMinutes)}
@@ -186,7 +186,7 @@ export default async function BusinessProfilePage({
                         </p>
                       </div>
                       <div className="flex items-center gap-4">
-                        <span className="tabular text-[14px] font-medium text-ink">
+                        <span className="tabular text-sm font-medium text-ink">
                           {formatMoney(service.price, service.currency)}
                         </span>
                         <Link
@@ -221,23 +221,23 @@ export default async function BusinessProfilePage({
                   {branch.providers.map((provider) => (
                     <li
                       key={provider.id}
-                      className="flex items-start gap-3 rounded-[8px] border border-line bg-surface p-3.5"
+                      className="flex items-start gap-3 rounded-surface border border-line bg-surface p-3.5"
                     >
                       <span
                         aria-hidden="true"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-[13px] font-semibold text-brand-strong"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-ui font-semibold text-brand-ink"
                       >
                         {initials(provider.displayName)}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[14px] font-semibold text-ink">
+                        <p className="text-sm font-semibold text-ink">
                           {provider.displayName}
                         </p>
-                        <p className="text-[12.5px] text-ink-soft">
+                        <p className="text-xs text-ink-soft">
                           {provider.specialty ?? provider.title ?? "Provider"}
                         </p>
                         {provider.bio ? (
-                          <p className="mt-1 line-clamp-2 text-[12.5px] text-ink-faint">
+                          <p className="mt-1 text-xs text-ink-faint">
                             {provider.bio}
                           </p>
                         ) : null}
@@ -249,11 +249,11 @@ export default async function BusinessProfilePage({
             </section>
           </div>
 
-          <aside className="lg:col-span-4">
-            <div className="sticky top-6 space-y-4">
+          <aside className="min-w-0 lg:col-span-4">
+            <div className="sticky top-24 space-y-4">
               <Card className="p-5">
                 <p className="eyebrow">Book an appointment</p>
-                <p className="mt-2 text-[13.5px] leading-relaxed text-ink-soft">
+                <p className="mt-2 text-ui leading-relaxed text-ink-soft">
                   Choose a service, pick a provider, and see the times that are
                   genuinely free. Confirmation is instant.
                 </p>
@@ -291,20 +291,20 @@ export default async function BusinessProfilePage({
                       <li
                         key={weekday}
                         className={cn(
-                          "flex items-center justify-between py-1.5 text-[13px]",
+                          "flex items-center justify-between py-1.5 text-ui",
                           weekday === todayWeekday ? "font-semibold text-ink" : "text-ink-soft",
                         )}
                       >
                         <span>
                           {WEEKDAY_NAMES[weekday]}
                           {weekday === todayWeekday ? (
-                            <span className="ml-2 text-[11px] font-medium text-brand">Today</span>
+                            <span className="ml-2 text-micro font-medium text-brand">Today</span>
                           ) : null}
                         </span>
                         <span className="tabular">
                           {closed
                             ? "Closed"
-                            : `${minutesToLabel(hour.openMinute)} – ${minutesToLabel(hour.closeMinute)}`}
+                            : `${minutesToLabel(hour.openMinute)} - ${minutesToLabel(hour.closeMinute)}`}
                         </span>
                       </li>
                     );
@@ -314,13 +314,13 @@ export default async function BusinessProfilePage({
 
               <Card className="p-5">
                 <p className="eyebrow">Need to change a booking?</p>
-                <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
+                <p className="mt-2 text-ui leading-relaxed text-ink-soft">
                   Sign in to see your appointments, cancel, or move a booking before the
                   cancellation cutoff.
                 </p>
                 <Link
                   href="/appointments"
-                  className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:text-brand-strong"
+                  className="mt-3 inline-flex items-center gap-1 text-ui font-medium text-brand hover:text-brand-strong"
                 >
                   My appointments
                   <ChevronRight aria-hidden="true" className="size-3.5" />

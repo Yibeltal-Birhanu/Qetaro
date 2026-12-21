@@ -106,6 +106,7 @@ export function ApplicationActions({
         <div className="space-y-3">
           {error ? <Alert tone="danger">{error}</Alert> : null}
           <Field id="decision-type" label="Decision">
+            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
             <Select
               id="decision-type"
               value={decision}

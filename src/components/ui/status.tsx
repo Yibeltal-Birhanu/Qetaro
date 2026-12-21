@@ -38,7 +38,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11.5px] font-medium leading-5",
+        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-micro font-medium leading-5",
         TONE_CLASSES[tone],
         className,
       )}
@@ -86,12 +86,44 @@ export function VerifiedBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-success/25 bg-success-soft px-2 py-0.5 text-[11.5px] font-medium text-success",
+        "inline-flex items-center gap-1 rounded-full border border-success/25 bg-success-soft px-2 py-0.5 text-micro font-medium text-success",
         className,
       )}
     >
       <CircleCheck aria-hidden="true" className="size-3" />
       Verified business
     </span>
+  );
+}
+
+const VERIFICATION_LABEL: Record<string, string> = {
+  PENDING: "Pending review",
+  APPROVED: "Verified business",
+  REJECTED: "Rejected",
+  SUSPENDED: "Suspended",
+};
+
+export function VerificationPill({
+  status,
+  className,
+}: {
+  status: string;
+  className?: string;
+}) {
+  const normalized = status.toUpperCase();
+  if (normalized === "APPROVED") return <VerifiedBadge className={className} />;
+
+  const tone: StatusTone = normalized === "SUSPENDED" || normalized === "REJECTED" ? "danger" : "warning";
+  const icon =
+    normalized === "SUSPENDED" || normalized === "REJECTED" ? (
+      <Ban aria-hidden="true" className="size-3" />
+    ) : (
+      <Clock3 aria-hidden="true" className="size-3" />
+    );
+
+  return (
+    <StatusPill tone={tone} icon={icon} className={className}>
+      {VERIFICATION_LABEL[normalized] ?? status}
+    </StatusPill>
   );
 }

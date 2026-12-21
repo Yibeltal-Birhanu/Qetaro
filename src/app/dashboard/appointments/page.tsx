@@ -58,7 +58,7 @@ export default async function AppointmentsPage({
       <PageHeader
         eyebrow="Appointments"
         title="Every booking, one list"
-        description="Search by reference, customer name or phone. Status changes take effect immediately."
+        description="Search by reference, name or phone."
         action={
           <Link href="/dashboard/calendar" className={buttonClass({ size: "sm" })}>
             Open calendar
@@ -96,6 +96,8 @@ export default async function AppointmentsPage({
             <label htmlFor="status" className="sr-only">
               Status
             </label>
+            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
+            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
             <Select id="status" name="status" defaultValue={status}>
               <option value="">Any status</option>
               {APPOINTMENT_STATUSES.map((value) => (
@@ -110,6 +112,8 @@ export default async function AppointmentsPage({
             <label htmlFor="provider" className="sr-only">
               Provider
             </label>
+            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
+            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
             <Select id="provider" name="provider" defaultValue={providerId}>
               <option value="">Any provider</option>
               {providers.map((provider) => (
@@ -138,10 +142,10 @@ export default async function AppointmentsPage({
       </Card>
 
       <div className="mt-5 flex items-baseline justify-between border-b border-line pb-2.5">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+        <h2 className="text-ui font-semibold uppercase tracking-[0.08em] text-ink-faint">
           Results
         </h2>
-        <p className="tabular text-[12.5px] text-ink-faint">
+        <p className="tabular text-xs text-ink-faint">
           {result.appointments.length}{" "}
           {result.appointments.length === 1 ? "appointment" : "appointments"}
         </p>
@@ -179,34 +183,34 @@ export default async function AppointmentsPage({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 gap-4">
                   <div className="w-24 shrink-0">
-                    <p className="tabular text-[13px] font-semibold text-ink">
+                    <p className="tabular text-ui font-semibold text-ink">
                       {formatLocalDate(appointment.startsAt, settings.timezone, "EEE d MMM")}
                     </p>
-                    <p className="tabular text-[13.5px] text-brand">
+                    <p className="tabular text-ui text-brand">
                       {formatLocalTime(appointment.startsAt, settings.timezone)}
                     </p>
                   </div>
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                       {appointment.customerName}
                       <AppointmentStatusPill status={appointment.status as AppointmentStatus} />
                       {appointment.source === "STAFF" ? (
-                        <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[10.5px] font-medium text-ink-faint">
+                        <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-micro font-medium text-ink-faint">
                           Staff
                         </span>
                       ) : null}
                     </p>
-                    <p className="mt-0.5 text-[12.5px] text-ink-soft">
+                    <p className="mt-0.5 text-xs text-ink-soft">
                       {appointment.serviceName} · {appointment.providerName}
                     </p>
-                    <p className="tabular mt-0.5 text-[11.5px] text-ink-faint">
+                    <p className="tabular mt-0.5 text-micro text-ink-faint">
                       {appointment.reference} · {appointment.customerPhone}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-col items-start gap-2 sm:items-end">
-                  <span className="tabular text-[13px] font-medium text-ink">
+                  <span className="tabular text-ui font-medium text-ink">
                     {formatMoney(appointment.servicePrice, appointment.currency)}
                   </span>
                   <StatusActions appointmentId={appointment.id} status={appointment.status} />

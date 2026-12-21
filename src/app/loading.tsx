@@ -12,7 +12,7 @@ export default function Loading() {
         {Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}
-            className="h-28 animate-pulse rounded-[10px] border border-line bg-surface"
+            className="h-28 animate-pulse rounded-surface border border-line bg-surface"
           />
         ))}
       </div>

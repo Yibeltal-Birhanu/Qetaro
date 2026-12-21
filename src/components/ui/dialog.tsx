@@ -79,7 +79,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-6"
+      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-ink/45 sm:items-center sm:p-6"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -91,17 +91,17 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          "flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[14px] border border-line bg-surface shadow-xl sm:rounded-[10px]",
+          "animate-rise-in flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-surface border border-line bg-surface shadow-3 sm:rounded-surface",
           size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg",
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div>
-            <h2 id={titleId} className="text-[15px] font-semibold text-ink">
+            <h2 id={titleId} className="text-lead font-semibold text-ink">
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="mt-0.5 text-[13px] text-ink-faint">
+              <p id={descriptionId} className="mt-0.5 text-ui text-ink-faint">
                 {description}
               </p>
             ) : null}
@@ -110,7 +110,7 @@ export function Dialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-[6px] text-ink-faint hover:bg-sunken hover:text-ink"
+            className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-control text-ink-faint hover:bg-sunken hover:text-ink"
           >
             <X aria-hidden="true" className="size-4" />
           </button>
@@ -119,7 +119,7 @@ export function Dialog({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
 
         {footer ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-paper px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-sunken px-5 py-3.5">
             {footer}
           </div>
         ) : null}

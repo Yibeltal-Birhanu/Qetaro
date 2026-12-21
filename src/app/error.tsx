@@ -21,12 +21,12 @@ export default function GlobalError({
         <TriangleAlert aria-hidden="true" className="size-5" />
       </span>
       <h1 className="display mt-5 text-3xl text-ink">Something went wrong</h1>
-      <p className="mt-2 max-w-md text-[14px] text-ink-soft">
+      <p className="mt-2 max-w-md text-sm text-ink-soft">
         The page could not finish loading. If the local database is not running, start it
         and try again.
       </p>
       {error.digest ? (
-        <p className="tabular mt-2 text-[11.5px] text-ink-faint">Reference {error.digest}</p>
+        <p className="tabular mt-2 text-micro text-ink-faint">Reference {error.digest}</p>
       ) : null}
       <div className="mt-6">
         <Button onClick={reset}>Try again</Button>

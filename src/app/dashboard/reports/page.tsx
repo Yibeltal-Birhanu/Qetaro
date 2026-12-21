@@ -29,7 +29,7 @@ export default async function BusinessReportsPage({
   const report = await getBusinessReport(businessAccess.businessId, dateKey);
 
   return (
-    <div className="shell pb-10 pt-8">
+    <div >
       <PageHeader
         eyebrow="Business dashboard"
         title="Reports"
@@ -46,7 +46,7 @@ export default async function BusinessReportsPage({
 
       <BusinessReportsChart report={report} dateKey={dateKey} />
 
-      <p className="mt-8 text-[12px] text-ink-faint">
+      <p className="mt-8 text-xs text-ink-faint">
         Wait times and revenue figures are estimates. All amounts are in ETB.
         <Link
           href="/dashboard"

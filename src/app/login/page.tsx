@@ -23,11 +23,11 @@ export default async function LoginPage({
     <AuthShell
       eyebrow="Welcome back"
       title="Sign in to your appointments."
-      description="Use the mobile number you booked with. Your upcoming visits, references and cancellation options are waiting."
+      description="Use the mobile number you booked with."
     >
       <div className="mb-5">
         <h2 className="text-lg font-semibold text-ink">Sign in</h2>
-        <p className="mt-0.5 text-[13px] text-ink-faint">
+        <p className="mt-0.5 text-ui text-ink-faint">
           One account works for every business on Qetaro.
         </p>
       </div>
