@@ -1,0 +1,54 @@
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { apiError, apiJson, parseJson } from "@/lib/http";
+import { validationError } from "@/lib/errors";
+import { normalizeEthiopianPhone } from "@/lib/phone";
+import { resolveBusinessForRequest } from "@/modules/identity/access";
+import { createAppointment } from "@/modules/appointments/booking";
+import { findCustomerByPhone } from "@/modules/appointments/customer.service";
+
+const bodySchema = z.object({
+  businessId: z.string().uuid().optional(),
+  providerId: z.string().uuid("Choose a provider."),
+  serviceId: z.string().uuid("Choose a service."),
+  customerPhone: z.string().trim().min(7).max(24),
+  startsAt: z.string().datetime({ offset: true, message: "Choose a valid time." }),
+  customerNote: z.string().trim().max(300).optional().or(z.literal("")),
+});
+
+export async function POST(request: Request) {
+  try {
+    const user = await requireUser();
+    const body = await parseJson(request, bodySchema);
+    const access = await resolveBusinessForRequest(user.id, body.businessId);
+
+    const phone = normalizeEthiopianPhone(body.customerPhone);
+    if (!phone) {
+      throw validationError("Enter a valid Ethiopian mobile number, for example 0912 345 678.");
+    }
+
+    // Staff book registered customers only; no silent account creation.
+    const customer = await findCustomerByPhone(phone);
+    if (!customer) {
+      throw validationError(
+        "No Qetaro account uses that number. Ask the customer to create one before booking for them.",
+      );
+    }
+
+    const result = await createAppointment({
+      actorUserId: user.id,
+      customerId: customer.id,
+      source: "STAFF",
+      businessId: access.businessId,
+      providerId: body.providerId,
+      serviceId: body.serviceId,
+      branchId: null,
+      startsAt: new Date(body.startsAt),
+      customerNote: body.customerNote?.trim() || null,
+    });
+
+    return apiJson(request, { ...result, customerName: customer.fullName }, { status: 201 });
+  } catch (error) {
+    return apiError(request, error);
+  }
+}

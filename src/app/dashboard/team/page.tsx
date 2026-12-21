@@ -1,0 +1,60 @@
+import type { Metadata } from "next";
+import { Store } from "lucide-react";
+import { getSessionUser } from "@/lib/session";
+import { listBusinessAccess } from "@/modules/identity/access";
+import { listBusinessProviders } from "@/modules/scheduling/scheduling.service";
+import { getServiceCatalogue } from "@/modules/catalog/catalog.service";
+import { PageHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TeamManager } from "@/components/dashboard/team-manager";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Team" };
+
+export default async function TeamPage() {
+  const user = await getSessionUser();
+  const businesses = user ? await listBusinessAccess(user.id) : [];
+  const business = businesses[0];
+  if (!business) return null;
+
+  const [providers, catalogue] = await Promise.all([
+    listBusinessProviders(business.businessId),
+    getServiceCatalogue(business.businessId),
+  ]);
+
+  const branch = catalogue.branches[0];
+
+  if (!branch) {
+    return (
+      <div>
+        <PageHeader eyebrow="Team" title="Providers" />
+        <EmptyState
+          className="mt-6"
+          icon={Store}
+          title="No active branch"
+          description="A branch is needed before providers can be added."
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Team"
+        title="Providers"
+        description="Who customers can book with, when they work, and which services they offer."
+      />
+      <div className="mt-6">
+        <TeamManager
+          branchId={branch.id}
+          providers={providers}
+          services={catalogue.services
+            .filter((service) => service.active)
+            .map((service) => ({ id: service.id, name: service.name }))}
+        />
+      </div>
+    </div>
+  );
+}

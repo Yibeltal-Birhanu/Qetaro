@@ -1,0 +1,165 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { Building2, ShieldCheck } from "lucide-react";
+import { getSessionUser } from "@/lib/session";
+import { listApplications } from "@/modules/admin/admin.service";
+import { categoryLabel } from "@/lib/brand";
+import { formatLocalDate } from "@/lib/datetime";
+import { PageHeader, Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatusPill } from "@/components/ui/status";
+import { buttonClass } from "@/components/ui/button";
+import { ApplicationActions } from "@/components/admin/application-actions";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Business Verification" };
+
+const STATUS_TONE: Record<string, "neutral" | "info" | "success" | "warning" | "danger"> = {
+  PENDING_REVIEW: "warning",
+  APPROVED: "success",
+  REJECTED: "danger",
+  SUSPENDED: "neutral",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  PENDING_REVIEW: "Pending review",
+  APPROVED: "Approved",
+  REJECTED: "Rejected",
+  SUSPENDED: "Suspended",
+};
+
+export default async function VerificationPage() {
+  const user = await getSessionUser();
+  if (!user) redirect("/login?next=%2Fadmin%2Fverification");
+  if (!user.isPlatformAdmin) redirect("/");
+
+  const applications = await listApplications();
+  const pending = applications.filter((item) => item.verificationStatus === "PENDING_REVIEW");
+  const reviewed = applications.filter((item) => item.verificationStatus !== "PENDING_REVIEW");
+
+  return (
+    <div className="shell pb-10 pt-8">
+      <PageHeader
+        eyebrow="Platform administration"
+        title="Business verification"
+        description="Only approved businesses appear in the public directory. Check the details, then approve, reject or suspend."
+        action={
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink-soft">
+            <ShieldCheck aria-hidden="true" className="size-3.5 text-info" />
+            {pending.length} awaiting review
+          </span>
+        }
+      />
+
+      <section className="mt-8" aria-labelledby="pending-heading">
+        <div className="flex items-baseline justify-between border-b border-line pb-3">
+          <h2 id="pending-heading" className="text-lg font-semibold text-ink">
+            Pending
+          </h2>
+          <span className="tabular text-[12.5px] text-ink-faint">{pending.length}</span>
+        </div>
+
+        {pending.length === 0 ? (
+          <EmptyState
+            className="mt-4"
+            icon={ShieldCheck}
+            title="Nothing waiting for review"
+            description="New business applications will appear here. Approved businesses go live in the directory immediately."
+          />
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {pending.map((application) => (
+              <li key={application.id}>
+                <Card className="p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-[16px] font-semibold text-ink">
+                          {application.name}
+                        </h3>
+                        <StatusPill tone="warning">
+                          {STATUS_LABEL[application.verificationStatus] ?? application.verificationStatus}
+                        </StatusPill>
+                      </div>
+                      <p className="mt-1 text-[12.5px] text-ink-faint">
+                        {categoryLabel(application.category)} · {application.phone}
+                        {application.email ? ` · ${application.email}` : ""}
+                      </p>
+                      {application.description ? (
+                        <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-ink-soft">
+                          {application.description}
+                        </p>
+                      ) : null}
+                      <p className="tabular mt-2 text-[12px] text-ink-faint">
+                        {application.branchCount}{" "}
+                        {application.branchCount === 1 ? "branch" : "branches"} ·{" "}
+                        {application.serviceCount} services · {application.providerCount} providers · applied{" "}
+                        {formatLocalDate(application.createdAt, "Africa/Addis_Ababa", "d MMM yyyy")}
+                      </p>
+                    </div>
+                    <ApplicationActions
+                      businessId={application.id}
+                      status={application.verificationStatus}
+                    />
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-10" aria-labelledby="reviewed-heading">
+        <div className="flex items-baseline justify-between border-b border-line pb-3">
+          <h2 id="reviewed-heading" className="text-lg font-semibold text-ink">
+            Reviewed
+          </h2>
+          <span className="tabular text-[12.5px] text-ink-faint">{reviewed.length}</span>
+        </div>
+
+        {reviewed.length === 0 ? (
+          <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-faint">
+            <Building2 aria-hidden="true" className="size-4" />
+            No businesses have been reviewed yet.
+          </p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line">
+            {reviewed.map((application) => (
+              <li key={application.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div className="min-w-0">
+                  <Link
+                    href={`/b/${application.slug}`}
+                    className="text-[14px] font-semibold text-ink hover:text-brand"
+                  >
+                    {application.name}
+                  </Link>
+                  <p className="text-[12px] text-ink-faint">
+                    {categoryLabel(application.category)} · {application.phone}
+                    {application.verificationNote ? ` · ${application.verificationNote}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <StatusPill tone={STATUS_TONE[application.verificationStatus] ?? "neutral"}>
+                    {STATUS_LABEL[application.verificationStatus] ?? application.verificationStatus}
+                  </StatusPill>
+                  <ApplicationActions
+                    businessId={application.id}
+                    status={application.verificationStatus}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <p className="mt-8 text-[12px] text-ink-faint">
+        <Link href="/admin" className={buttonClass({ variant: "ghost", size: "sm" })}>
+          Back to overview
+        </Link>
+      </p>
+    </div>
+  );
+}

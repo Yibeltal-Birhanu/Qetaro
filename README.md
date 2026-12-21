@@ -1,0 +1,90 @@
+# Qetaro
+
+Qetaro (ቀጠሮ) is a multi-tenant appointment and queue platform for clinics, salons,
+barbershops and spas, starting in Hawassa, Ethiopia.
+
+The product rulebook for contributors and AI agents is `Qetaro_AGENT_RULES.md`. Read it
+before changing code. The full product specification lives in
+`docs/product/qetaro-spec-extract.txt`.
+
+## Stack
+
+- Next.js 15 (App Router, React 19, TypeScript strict), Tailwind CSS 4
+- PostgreSQL 17 via Prisma
+- Vitest for unit tests, a scripted HTTP smoke test for end-to-end checks
+
+Architecture decisions are recorded in `docs/architecture/architecture.md`.
+
+## Getting started (Windows)
+
+```powershell
+npm install
+
+# Start the local PostgreSQL (port 5433) and ensure the databases exist.
+npm run db:start
+
+# Apply migrations, then create demo data.
+npm run db:deploy      # or: npm run db:migrate  (development, can reset)
+npm run db:seed
+
+npm run dev            # http://localhost:3000
+```
+
+`db:start` uses the PostgreSQL binaries shipped by the embedded-postgres package in
+`node_modules` (or `.tools/postgres` if extracted there) and keeps its data in
+`.data/postgres`. No Windows service or administrator rights are needed. Stop it with
+`npm run db:stop`.
+
+### Demo accounts
+
+Seeded accounts share the password `QetaroDemo!2026`:
+
+| Phone | Role |
+| --- | --- |
+| `0900000001` | Platform admin |
+| `0911000001` | Clinic owner |
+| `0911000005` | Clinic receptionist |
+| `0911000002` | Salon owner |
+| `0911000003` | Barbershop owner |
+| `0912000001`–`0912000003` | Customers |
+
+## Checks
+
+```powershell
+npm run typecheck      # tsc --noEmit
+npx eslint .           # lint
+npm test               # unit tests
+npm run build          # production build
+npm run smoke          # HTTP checks; needs `npm run dev` running and a seeded database
+```
+
+`npm run smoke` exercises the real booking transaction, retry safety, concurrent
+booking, tenant isolation and page access rules against a running server.
+
+## Project layout
+
+```
+src/app/          pages and /api/v1 route handlers
+src/modules/      domain modules (identity, directory, catalog, scheduling,
+                  appointments, queue, notifications, audit, admin)
+src/components/   UI components
+src/lib/          shared helpers (session, db, errors, datetime, phone, password)
+prisma/           schema, migrations, seed
+scripts/          local database helper, smoke test
+docs/             product, architecture, API and database documentation
+```
+
+Module boundaries and rules: `docs/architecture/architecture.md`.
+API reference: `docs/api/api.md`. Database design: `docs/database/schema.md`.
+
+## Configuration
+
+Copy `.env.example` to `.env` and adjust. Never commit `.env`.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `TEST_DATABASE_URL` | Separate database for integration tests (they reset the schema) |
+| `SESSION_SECRET` | Long random value; sessions are opaque tokens hashed at rest |
+| `APP_URL` | Public base URL of the app |
+| `NODE_ENV` | `development` or `production` |

@@ -1,0 +1,1543 @@
+QETARO
+Digital Appointments and Queue Management Platform
+Complete Business, Product, Software Requirements, Architecture and Database Design Document
+Version 1.1
+4 December 2026
+Hawassa, Ethiopia
+Scope
+Clinics (appointments only), salons, barbershops and spas (appointments and walk-in queues).
+
+## Document control
+
+[TABLE 1]
+| Item | Value |
+| Product name | Qetaro (working brand name) |
+| Document | Business, Product, Software Requirements, Architecture and Database Design |
+| Version | 1.1, reorganized and expanded baseline specification |
+| Date | 4 December 2026 |
+| Initial geography | Hawassa, Ethiopia |
+| Primary language target | English and Amharic-ready; additional local language support later |
+| Product type | Multi-tenant SaaS platform; customer booking channel plus business operations tools |
+| Status | Proposed baseline; validate assumptions with pilot businesses |
+[/TABLE]
+
+## Revision history
+
+[TABLE 2]
+| Version | Date | Description |
+| 1.0 | 3 December 2026 | Baseline specification. |
+| 1.1 | 4 December 2026 | Reorganized for readability; added problem statement, business rules, calculation procedures, API conventions, security and threat overview, expanded testing, pilot plan, risk register and traceability; standardized presentation. |
+[/TABLE]
+
+## How to use this document
+This document is the baseline for discovery, design, implementation and acceptance testing. It is intentionally explicit about assumptions and operational limitations. Requirements marked as proposed must be validated with real Hawassa businesses before they are treated as contractual commitments.
+
+## Conventions
+
+[TABLE 3]
+| Convention | Meaning |
+| Must, Should, Could | Requirement priority for Version 1: required, important but may follow the pilot, optional. |
+| FR-nnn | Functional requirement identifier (Section 5). |
+| NFR-nnn | Non-functional requirement identifier (Section 6). |
+| BR-nnn and BQ-nnn | Appointment and queue business rule identifiers (Sections 4.9 and 4.10). |
+| AT-nnn | Acceptance test scenario identifier (Section 12). |
+| Proposed, default, illustrative | A value or figure offered as a starting point to be validated, not a verified fact. |
+[/TABLE]
+
+## Contents
+1. Executive summary and product scope	6
+1.1 Purpose of this document	6
+1.2 Problem statement	6
+1.3 Objectives	6
+1.4 Confirmed Version 1 scope	7
+1.5 Product principles	7
+1.6 Critical clinic limitation	7
+1.7 Scope exclusions for Version 1	8
+1.8 Success criteria for Version 1	8
+2. Business model and value proposition	10
+2.1 Customers and users	10
+2.2 Value proposition	10
+2.3 Revenue model hypotheses	10
+2.4 Go-to-market approach	11
+2.5 Alternatives and positioning	11
+3. Personas, roles and permissions	12
+3.1 Roles and responsibilities	12
+3.2 Persona profiles	12
+3.3 Authorization principles	13
+3.4 Suggested permission matrix	13
+3.5 Data visibility by role	13
+4. Product workflows and business rules	14
+4.1 Customer discovery workflow	14
+4.2 Clinic direct appointment workflow	14
+4.3 Clinic calendar synchronization responsibility	14
+4.4 Salon, barbershop and spa appointment workflow	15
+4.5 Walk-in queue workflow	16
+4.6 Appointments and queue tickets	16
+4.7 Appointment statuses	16
+4.8 Queue ticket statuses	17
+4.9 Appointment business rules	17
+4.10 Walk-in queue business rules	18
+4.11 Cancellation and rescheduling policy	19
+4.12 Operational edge cases	19
+5. Functional requirements	20
+5.1 Requirements register	20
+5.2 Business onboarding requirements	21
+5.3 Appointment availability requirements	22
+5.4 Availability calculation procedure	22
+5.5 Notification requirements	23
+5.6 Search and discovery requirements	24
+5.7 Reporting requirements	24
+5.8 Localization requirements	24
+6. Non-functional requirements	25
+6.1 Requirements register	25
+6.2 Privacy boundaries for clinics	25
+6.3 Availability disclaimer	26
+6.4 Planning assumptions for sizing	26
+7. User experience and screen inventory	27
+7.1 Customer application	27
+7.2 Business dashboard	27
+7.3 Super admin dashboard	27
+7.4 Key interaction rules	28
+7.5 Key screen specifications	28
+7.6 System states	28
+7.7 Accessibility and responsiveness	29
+8. System architecture and technology decisions	30
+8.1 Recommended technology stack	30
+8.2 Backend solution structure	31
+8.3 Domain modules	31
+8.4 Architectural rules	32
+8.5 Booking transaction and concurrency	32
+8.6 Notification outbox and background processing	33
+8.7 Real-time design	33
+8.8 Key technical decisions	33
+9. API design	34
+9.1 Conventions	34
+9.2 Public and customer endpoints	34
+9.3 Business endpoints	35
+9.4 Platform administration endpoints (proposed)	35
+9.5 Booking API example	35
+9.6 Error handling	36
+9.7 Real-time events	36
+9.8 Rate limits (proposed)	37
+10. Database design	38
+10.1 Entity groups	39
+10.2 Core table definitions	40
+10.3 Recommended additional tables	41
+10.4 Key relationships and cardinalities	41
+10.5 Booking overlap prevention	41
+10.6 Safe ticket numbering	42
+10.7 Suggested indexes and constraints	42
+10.8 Tenant isolation	42
+10.9 Example simplified SQL schema	42
+11. Security, privacy and operational controls	44
+11.1 Authentication	44
+11.2 Authorization and tenant security	44
+11.3 Data protection	44
+11.4 Auditability	44
+11.5 Abuse prevention	44
+11.6 Threat overview	45
+11.7 Data classification and retention (proposed)	45
+11.8 Incident response outline	46
+12. Testing strategy and acceptance criteria	47
+12.1 Test levels	47
+12.2 Critical acceptance scenarios	47
+12.3 Pilot success metrics	48
+12.4 Test data and environments	48
+13. Deployment, monitoring and backup	49
+13.1 Environments	49
+13.2 Deployment approach	49
+13.3 Backup and recovery	49
+13.4 Monitoring and alerting	49
+13.5 Release readiness checklist	50
+14. Rollout and implementation roadmap	51
+14.1 Phases	51
+14.2 Suggested MVP build order	51
+14.3 Pilot plan	51
+15. Risks, assumptions and open decisions	53
+15.1 Risk register	53
+15.2 Decisions to finalize before implementation	53
+15.3 Non-negotiable product truth	54
+Appendix A. Glossary	55
+Appendix B. Initial product backlog	56
+Appendix C. Recommended first pilot	57
+Appendix D. Requirements traceability	58
+Final note	59
+List of figures
+Figure 1. System context and participating actors	8
+Figure 2. Clinic booking journey	14
+Figure 3. Service-business walk-in queue lifecycle	16
+Figure 4. Recommended application architecture	30
+Figure 5. Booking transaction sequence	32
+Figure 6. Core logical ER diagram: identity, business structure and catalogue	38
+Figure 7. Core logical ER diagram: appointments, queue and supporting records	39
+
+## 1. Executive summary and product scope
+
+## 1.1 Purpose of this document
+Qetaro is a local digital platform that helps customers discover participating service businesses, book appointments and, where enabled, join a live walk-in queue. It gives businesses a practical way to publish services and availability, manage appointments, coordinate staff and understand customer flow.
+The initial launch is focused on Hawassa, Ethiopia. Qetaro begins with a small number of pilot businesses, learns their real operating practices and expands only after the product has proved useful. This document is the single baseline for discovery, design, implementation and acceptance testing.
+
+## 1.2 Problem statement
+The following problems are working hypotheses drawn from how appointment-based and queue-based businesses commonly operate. They must be confirmed through interviews and observation during Phase 0 (see Section 14) before they are treated as established facts.
+
+[TABLE 4]
+| Stakeholder | Current practice (hypothesis) | Resulting problem |
+| Customer | Calls or visits the business to ask for a free time; waits in person for walk-in service. | Wasted travel and waiting time; no visibility of availability; no reminder. |
+| Clinic reception | Keeps a paper book, a spreadsheet or existing software; answers repeated phone calls for availability. | Phone interruptions, double booking, missed appointments and no data on demand. |
+| Salon, barbershop or spa owner | Records appointments informally and manages walk-ins by sight or by a handwritten list. | Unfair ordering, unpredictable waiting, idle staff time and no operational reporting. |
+| Provider (doctor, stylist, barber) | Learns the schedule from reception, often at short notice. | Schedule misunderstandings and uneven workload. |
+[/TABLE]
+
+## 1.3 Objectives
+Let customers see real availability and book a confirmed appointment without calling, from a mobile-friendly website with no app installation.
+Give clinics a simple calendar through which they publish doctor availability and receive direct bookings, without replacing their existing management software.
+Give salons, barbershops and spas one operational screen for appointments, staff schedules and a walk-in queue.
+Reduce no-shows through reminders and clear cancellation policies.
+Give business owners basic reports on bookings, cancellations, no-shows and queue throughput.
+Prove value and willingness to pay with two or three pilot businesses before investing in billing, integrations or additional categories.
+
+## 1.4 Confirmed Version 1 scope
+
+[TABLE 5]
+| Business category | Appointment booking | Walk-in queue | Notes |
+| Private clinics | Yes | No | Direct booking from doctor availability published and maintained in Qetaro. |
+| Beauty salons | Yes | Yes | Services, staff, appointments and walk-in tickets. |
+| Barbershops | Yes | Yes | Simple service and staff selection; walk-in queue. |
+| Spas | Yes | Configurable | Appointment-first; queue can be enabled if the business uses walk-ins. |
+[/TABLE]
+
+## 1.5 Product principles
+Do not require clinics to replace or integrate their existing management software.
+Clinic bookings are confirmed immediately, and only against Qetaro's own availability calendar.
+Clinic staff must block in Qetaro any doctor time that is occupied by external appointments, walk-ins, leave or other commitments.
+Salons, barbershops and spas can use Qetaro as their operational system for appointments and walk-in queues.
+Customers can book from a mobile-friendly website without installing an application.
+Use one shared platform foundation, but keep clinic scheduling rules separate from service-business queue operations.
+Never promise accurate availability when the business does not maintain its calendar.
+Keep the first release small: validate real workflows before adding features.
+
+## 1.6 Critical clinic limitation
+
+[TABLE 6]
+| Operational dependency. For clinics that do not integrate their existing software, Qetaro cannot automatically know about appointments created elsewhere. The clinic must maintain a parallel availability calendar in Qetaro. This is an explicit operational dependency, not a technical detail that can be hidden. Clinic onboarding must train staff to block externally occupied times immediately. |
+[/TABLE]
+Figure 1. System context and participating actors
+
+## 1.7 Scope exclusions for Version 1
+The following items are outside Version 1. They are listed so that expectations are clear in sales, onboarding and development.
+Clinic walk-in queue management (clinics are appointment-only).
+Electronic medical records, diagnoses, prescriptions and laboratory results.
+Insurance claims and medical billing.
+Telemedicine and video consultations.
+AI doctor recommendations or medical decision support.
+Third-party clinic system integrations as a launch dependency.
+Complex payroll, inventory or accounting for salons and spas.
+Online payment processing for appointments (subscription billing is evaluated separately in Section 2.3).
+
+## 1.8 Success criteria for Version 1
+Version 1 is considered successful when the pilot demonstrates the outcomes below. The thresholds are proposals to be agreed with stakeholders before the pilot starts.
+
+[TABLE 7]
+| Outcome | Evidence | Proposed threshold |
+| Customers can complete a booking without help | Booking conversion and support requests during the pilot | Most bookings completed without staff assistance |
+| Clinic availability is trustworthy | Booking accuracy and calendar freshness | Booked slots found genuinely free in the large majority of cases |
+| Staff adopt the tool | Share of operational bookings and queue actions recorded in Qetaro | Staff use Qetaro as the primary record for pilot services |
+| Queue improves fairness and predictability | Queue throughput and estimate error | Estimates tuned to an agreed tolerance |
+| The business case is viable | Pilot businesses agreeing to a paid plan | At least some pilot businesses commit to a paid plan |
+[/TABLE]
+
+## 2. Business model and value proposition
+
+## 2.1 Customers and users
+Paying business customers: clinics, salons, barbershops and spas.
+End customers: patients, salon clients, barbershop customers and spa customers.
+Internal platform users: Qetaro support staff and super administrators.
+
+## 2.2 Value proposition
+
+[TABLE 8]
+| Audience | Value delivered |
+| Customer | Discover providers, compare services, view available times, book without calling, track queue position where enabled and receive reminders. |
+| Clinic | Online patient acquisition and direct appointment booking without replacing existing software; a simple calendar to publish availability. |
+| Salon, barbershop or spa owner | Centralized appointments, staff schedules, walk-in queue, customer notifications and operational reports. |
+| Receptionist | One operational screen for the day's appointments and queue actions; fewer paper-based coordination tasks. |
+| Service provider or doctor | A clear schedule, assigned appointments, availability controls and fewer scheduling misunderstandings. |
+[/TABLE]
+
+## 2.3 Revenue model hypotheses
+Potential revenue streams include monthly business subscriptions, paid onboarding, optional SMS bundles and premium multi-branch or reporting features. Pricing must be tested with local businesses; the figures below are hypotheses, not verified Hawassa market rates.
+
+[TABLE 9]
+| Plan idea | Illustrative price | Possible inclusions |
+| Starter | ETB 500 per month | Single branch, basic appointments, limited staff, basic dashboard. |
+| Professional | ETB 1,000 per month | More staff, appointment reminders, queue tools, reports. |
+| Multi-branch | Custom | Multiple branches, consolidated reporting, advanced permissions. |
+| Add-ons | Usage-based | SMS bundles, custom onboarding, premium support. |
+[/TABLE]
+Do not build subscription billing complexity before willingness to pay is validated. The pilot can begin with a free or discounted trial in exchange for structured feedback and permission to measure operational outcomes.
+
+## Pricing questions to test with owners
+Would the business prefer a monthly subscription, a per-booking fee or a combination?
+Which features justify the Professional tier: reminders, queue tools, reports or more staff accounts?
+What would the business pay for SMS reminders, and who bears the cost of messages?
+Is a free first month enough to commit staff time to the pilot?
+
+## 2.4 Go-to-market approach
+Interview business owners and receptionists; observe their current appointment and walk-in process.
+Recruit two or three pilot businesses with different but manageable workflows.
+Configure each business and train the owner, receptionist and staff.
+Run a controlled pilot for approximately 30 days.
+Measure booking completion, staff adoption, queue handling, no-shows, support requests and willingness to pay.
+Fix workflow problems before expanding to more businesses.
+
+## 2.5 Alternatives and positioning
+Qetaro competes primarily with existing habits rather than with other software. The comparison below is a hypothesis to be refined during discovery.
+
+[TABLE 10]
+| Alternative | Strength | Limitation | Qetaro position |
+| Phone calls and visits | Familiar; no technology needed. | Business hours only; interrupts staff; no reminders. | Self-service booking at any hour with confirmation and reminders. |
+| Paper appointment book | Cheap and simple. | Single physical location; no customer access; error-prone. | Digital calendar shared by staff and visible to customers. |
+| Messaging apps | Already used by customers. | Unstructured; double booking; no queue logic. | Structured availability and automatic conflict prevention. |
+| Generic spreadsheets | Flexible. | No customer-facing booking; manual upkeep. | Purpose-built scheduling with roles and audit trail. |
+[/TABLE]
+
+## 3. Personas, roles and permissions
+
+## 3.1 Roles and responsibilities
+
+[TABLE 11]
+| Role | Main responsibilities | Typical permissions |
+| Customer | Discover, book, cancel or reschedule, track queue and review service. | Manage own profile and own bookings and tickets only. |
+| Business owner | Configure business, staff, services, schedules, policies and reports. | Full access within own business and branches. |
+| Business manager | Daily operational oversight. | Manage appointments, staff schedules and branch operations as assigned. |
+| Receptionist | Create walk-in tickets, book for customers, block doctor availability and manage daily appointments. | Operational access; no subscription or owner-only settings unless granted. |
+| Employee or service provider | View assigned work, call next, start and complete service, manage own availability if permitted. | Own schedule and assigned queue actions. |
+| Doctor or clinic provider | View clinic appointments and working availability. | Own appointment schedule; limited patient booking information. |
+| Qetaro support | Help businesses troubleshoot. | Limited support access; sensitive access is audited and preferably time-bound. |
+| Super admin | Verify businesses, manage platform users, subscriptions, categories and platform settings. | Platform-wide administrative permissions. |
+[/TABLE]
+
+## 3.2 Persona profiles
+The personas below summarize who Qetaro is designed for. They are working assumptions to be replaced by findings from pilot interviews.
+
+[TABLE 12]
+| Persona | Goals | Frustrations | Design implications |
+| Customer (patient or client) | Find a suitable provider, see a free time, book quickly and be reminded. | Calling repeatedly; arriving to find a long wait or no availability. | Mobile-first flow; clear price and duration; visible confirmation and reference. |
+| Business owner | Fill the calendar, reduce no-shows, see how the business performs. | Lack of data; staff using informal methods. | Simple setup checklist; readable reports; control over policies. |
+| Receptionist | Handle walk-ins and phone requests quickly while keeping the calendar correct. | Switching between systems; interruptions. | One operational screen; fast block-time and walk-in actions. |
+| Provider | Know the day's schedule and focus on service. | Last-minute changes; unclear workload. | Concise daily view; own availability controls where permitted. |
+| Super admin | Keep the marketplace trustworthy and supportable. | Unverified or inactive businesses; unclear incidents. | Verification workflow; suspension with reason; audit trail. |
+[/TABLE]
+
+## 3.3 Authorization principles
+Every business-owned record must be scoped to a business and, where relevant, a branch.
+Membership is explicit: a user gains business access through a BusinessMember record.
+Roles are not interchangeable; enforce permissions on the server, not only by hiding interface buttons.
+Customer accounts may book across multiple businesses, but cannot access another customer's records.
+Support staff must not casually browse customer or clinic booking data; privileged access must be justified and logged.
+A user may hold different roles in different businesses; the role is evaluated per business and per branch.
+
+## 3.4 Suggested permission matrix
+
+[TABLE 13]
+| Capability | Owner | Manager | Receptionist | Provider | Customer |
+| Edit business profile | Yes | Limited | No | No | No |
+| Manage services | Yes | Yes | No | No | View |
+| Manage employees | Yes | Yes | No | No | No |
+| Manage schedules | Yes | Yes | Limited | Own (if allowed) | View slots |
+| Create appointment | Yes | Yes | Yes | No | Own booking |
+| Cancel or reschedule appointment | Yes | Yes | Yes | Limited | Own booking per policy |
+| Manage walk-in queue | Yes | Yes | Yes | Assigned actions | Join or view own ticket |
+| View reports | Yes | Yes | Limited | Own summary | No |
+| Manage subscription | Yes | No | No | No | No |
+[/TABLE]
+
+## 3.5 Data visibility by role
+
+[TABLE 14]
+| Data | Customer | Business staff | Qetaro support | Super admin |
+| Own profile and contact details | Yes | No | Only when assisting, audited | Platform administration only |
+| Appointments of a business | Own only | Within own business and branch | Only when assisting, audited | Metadata and counts; detail only by justified access |
+| Queue tickets of a branch | Own ticket | Within own branch | Only when assisting, audited | Counts |
+| Public business profile and services | Yes | Yes | Yes | Yes |
+| Audit logs | No | Own business, limited | Yes, read-only | Yes |
+[/TABLE]
+
+## 4. Product workflows and business rules
+
+## 4.1 Customer discovery workflow
+The customer opens the Qetaro website or mobile application.
+The customer selects a category or searches by business, service, doctor or location.
+The customer views the business profile, branch, contact details, service list, prices and business hours.
+The customer selects a service and then a staff member or provider where applicable.
+The customer chooses appointment booking or the walk-in queue, if the business supports that option.
+The customer receives a clear confirmation and can view booking or ticket details at any time.
+
+## 4.2 Clinic direct appointment workflow
+Figure 2. Clinic booking journey
+The clinic administrator creates doctor profiles and assigns specialties or services.
+The clinic configures each doctor's working hours, breaks, leave and appointment duration rules.
+Clinic staff enter external commitments as availability blocks or unavailable periods.
+Qetaro calculates bookable slots from the provider's schedule, existing Qetaro appointments and blocks.
+The patient selects a clinic, doctor, date and a displayed free time.
+The system revalidates the slot inside a database transaction to prevent two Qetaro users booking it simultaneously.
+The system creates a confirmed appointment and reserves the time.
+The patient receives a confirmation and reference number; reminders are scheduled.
+Clinic staff see the appointment in the Qetaro calendar and continue using their existing internal system as needed.
+
+## 4.3 Clinic calendar synchronization responsibility
+Without integration, Qetaro cannot observe external bookings. Clinic staff must maintain the Qetaro calendar. A practical routine: when an appointment is made by phone, at reception or in the clinic's existing system, staff immediately create a matching block in Qetaro. At the start of each day, reception checks that the Qetaro calendar matches the clinic's actual schedule.
+
+## Product support for calendar maintenance
+Provide a fast "Block time" action on the clinic dashboard.
+Allow recurring availability templates and one-off blocks for leave or meetings.
+Show a last-updated timestamp and a calendar freshness warning.
+Provide a daily schedule reconciliation checklist.
+Do not expose a slot as bookable if the clinic has marked the calendar as paused, or if it is stale beyond a configurable threshold.
+Make cancellation and rescheduling policies visible before booking.
+
+## Calendar freshness model (proposed)
+
+[TABLE 15]
+| State | Condition | Effect on customer booking | Effect on clinic dashboard |
+| Fresh | Calendar reviewed or edited within the freshness threshold. | Slots shown as bookable. | No warning. |
+| Review due | Threshold approaching (for example, no review today). | Slots remain bookable. | Reminder banner asking reception to confirm the day's calendar. |
+| Stale | Threshold exceeded without review or edit. | Direct booking paused for that doctor; clear message to the customer. | Prominent warning and one-click "Confirm calendar is current". |
+| Paused | Clinic paused booking manually. | Direct booking unavailable; contact details shown. | Status shown until resumed. |
+[/TABLE]
+
+## 4.4 Salon, barbershop and spa appointment workflow
+The business publishes services, prices, durations and eligible employees.
+The customer selects a branch, service, optional employee and an available slot.
+The system calculates slots using employee schedules, breaks, service duration and existing appointments.
+The customer confirms; the system reserves the slot transactionally.
+Staff see the booking in the calendar and can confirm operational details and mark it arrived, serving and completed.
+The customer receives reminders and status updates.
+
+## 4.5 Walk-in queue workflow
+Figure 3. Service-business walk-in queue lifecycle
+The customer joins a queue online, scans a QR code or asks reception to create a ticket.
+The system assigns a branch and day queue number and records the selected service.
+The queue engine estimates position and waiting time using active staff and service duration assumptions.
+Eligible staff call the next ticket; the customer is notified or sees the public display update.
+Staff mark the ticket as serving and then completed.
+Skipped, cancelled and no-show tickets are recorded with actor, timestamp and reason.
+
+## 4.6 Appointments and queue tickets
+Appointments represent reserved future capacity. Queue tickets represent customers waiting for immediate service. They are separate records with separate workflows. A business may use both, but Version 1 must define whether appointments take priority over walk-ins, how much capacity is reserved, and whether walk-ins are temporarily paused when appointment load is high (see rules BQ-003 and BQ-004 in Section 4.10).
+
+## 4.7 Appointment statuses
+
+[TABLE 16]
+| Status | Meaning | Allowed next states (typical) |
+| Confirmed | Slot has been reserved. | Arrived, Cancelled, Rescheduled, NoShow |
+| Arrived | Customer has checked in. | InService, Cancelled, NoShow |
+| InService | Service has started. | Completed |
+| Completed | Service finished. | Terminal |
+| Cancelled | Cancelled by customer or business. | Terminal; a new booking is required |
+| NoShow | Customer did not arrive within policy. | Terminal |
+| Rescheduled | Original booking replaced by a new booking. | Terminal; linked to the replacement appointment |
+[/TABLE]
+Only Confirmed, Arrived and InService appointments occupy provider time. Terminal states release the slot, subject to the cancellation policy.
+
+## 4.8 Queue ticket statuses
+
+[TABLE 17]
+| Status | Meaning | Allowed next states (typical) |
+| Waiting | Ticket is in the active queue. | Called, Skipped, Cancelled |
+| Called | Staff has called the customer. | Serving, Skipped, NoShow |
+| Serving | Service is in progress. | Completed |
+| Completed | Service is finished. | Terminal |
+| Skipped | Staff skipped the ticket with a reason; policy may allow re-entry. | Waiting (if policy allows), Cancelled |
+| NoShow | Customer did not respond within the configured grace period. | Terminal |
+| Cancelled | Customer or authorized staff cancelled the ticket. | Terminal |
+[/TABLE]
+
+## 4.9 Appointment business rules
+Defaults are proposals. Each value that is marked configurable is a setting owned by the business and stored in BusinessSettings.
+
+[TABLE 18]
+| ID | Rule | Detail | Default (proposed) |
+| BR-001 | Minimum lead time | A slot cannot be booked when its start is sooner than the lead time from now. | Configurable; for example 60 minutes |
+| BR-002 | Booking horizon | Slots further ahead than the horizon are not offered. | Configurable; for example 30 days |
+| BR-003 | Cancellation cutoff | Customers may cancel or reschedule until the cutoff before the start time; later changes need staff. | Configurable; for example 2 hours |
+| BR-004 | Slot interval | Start times are generated at a fixed interval within free time. | Configurable; 15 or 30 minutes |
+| BR-005 | Buffer time | Optional minutes added after a service before the next slot. | 0 minutes |
+| BR-006 | Late arrival grace | After the grace period a staff member may mark NoShow and release the slot. | Configurable; for example 15 minutes |
+| BR-007 | Active booking limit | A customer may hold a limited number of active future appointments per business to prevent abuse. | Configurable; for example 3 |
+| BR-008 | Reschedule | Rescheduling creates a new appointment, revalidates the slot and links the old booking as Rescheduled. | Always |
+| BR-009 | Pause booking | A business or provider can pause online booking without deleting the schedule. | Available |
+| BR-010 | Clinic calendar freshness | Clinic booking is withheld when the calendar is paused or stale (Section 4.3). | Threshold configurable |
+| BR-011 | Time zone | All times are displayed in Africa/Addis_Ababa and stored in UTC. | Fixed for Version 1 |
+| BR-012 | Reference number | Each appointment has a unique human-readable reference, for example QT-26-000123. | Always |
+| BR-013 | Provider eligibility | A service can be booked only with an employee who is assigned to that service. | Always |
+| BR-014 | Branch scoping | Services, providers and slots are always shown within one branch. | Always |
+[/TABLE]
+
+## 4.10 Walk-in queue business rules
+
+[TABLE 19]
+| ID | Rule | Detail | Default (proposed) |
+| BQ-001 | Queue numbering | Ticket numbers are sequential per branch per day and unique within that day. | Reset at local midnight |
+| BQ-002 | One active ticket | A customer may hold only one active ticket per branch. | Always |
+| BQ-003 | Ordering | Tickets are called in order of creation unless a priority policy applies. | First in, first out |
+| BQ-004 | Appointment priority | The business chooses whether due appointments take precedence over walk-ins and how much capacity is reserved. | Appointments first within their grace window |
+| BQ-005 | Call timeout | A called customer who does not respond within the grace period may be marked NoShow. | Configurable; for example 5 minutes |
+| BQ-006 | Skip | Skipping requires a reason; re-entry, if allowed, places the ticket at the end of the queue. | Reason required |
+| BQ-007 | Pause intake | Staff can pause new tickets when overloaded; existing tickets continue. | Available |
+| BQ-008 | Queue hours | Tickets can be created only while the branch is open and the queue is enabled. | Within business hours |
+| BQ-009 | Wait estimate | Estimated wait is an estimate, labelled as such, and never a promise. | See formula below |
+| BQ-010 | Eligibility | A ticket may be called only by staff eligible for the requested service. | Always |
+[/TABLE]
+
+## Wait estimate (proposed formula)
+For a waiting ticket, the estimated wait is the total expected duration of the tickets ahead of it, divided by the number of eligible staff currently active:
+estimated_wait_minutes =
+sum(duration_minutes of each ticket ahead)
+/ max(1, count of active eligible staff)
+Active staff are those who are on shift, not on a break and not currently marked unavailable. Appointments due soon for the same staff reduce the capacity that walk-ins can rely on. The pilot measures the difference between estimated and actual wait (Section 12.3) so that the formula can be tuned.
+
+## 4.11 Cancellation and rescheduling policy
+The policy is configured per business and shown to the customer before booking and in the confirmation message.
+Before the cutoff, the customer may cancel or reschedule from My Appointments and the slot is released immediately.
+After the cutoff, the customer must contact the business; staff may still cancel or reschedule with a recorded reason.
+A cancelled or rescheduled appointment keeps its history; nothing is hard-deleted.
+The system never silently changes an appointment time; any change generates a notification to the customer.
+
+## 4.12 Operational edge cases
+
+[TABLE 20]
+| Situation | Required behavior |
+| Concurrent booking: two customers select the same slot | Only one transaction succeeds; the other receives slot_unavailable and is offered nearby times. |
+| External clinic booking | Reception blocks the slot in Qetaro immediately; the time disappears from availability. |
+| Provider absence | Owner or manager blocks the schedule and contacts affected customers; existing appointments are listed for action. |
+| Late customer | Apply the published grace period and cancellation policy. |
+| Customer cancellation | Release the slot only if the cancellation policy permits. |
+| Staff break | Never offer slots that overlap the break. |
+| Service duration | Prevent overlapping appointments for the same provider. |
+| Internet interruption | Show a clear offline or unavailable state; never display a booking as confirmed unless the server confirmed it. |
+| Notification failure | The booking remains valid; retry the notification and show the reference in the customer's account. |
+| Queue overload | Staff may pause new walk-in tickets and communicate expected delays. |
+| Duplicate submission or retry | An idempotency key ensures one appointment is created even when the request is sent twice. |
+| Provider schedule changed after booking | Existing appointments are flagged for staff review; customers are never moved silently. |
+[/TABLE]
+
+## 5. Functional requirements
+Requirement identifiers are used for traceability and acceptance testing. Priority: Must = required for Version 1; Should = important but can follow the pilot; Could = optional. Requirements FR-025 to FR-036 extend the original baseline.
+
+## 5.1 Requirements register
+
+[TABLE 21]
+| ID | Module | Requirement | Description | Priority |
+| FR-001 | Identity | Account registration and login | Customer and business users can authenticate securely. | Must |
+| FR-002 | Directory | Business onboarding | Owner can submit a business profile and branches for review. | Must |
+| FR-003 | Directory | Business verification | Super admin can approve, reject or request changes. | Must |
+| FR-004 | Directory | Business profile | Owner can manage description, address, contact and opening hours. | Must |
+| FR-005 | Catalog | Service catalogue | Business can create services with duration, price and active status. | Must |
+| FR-006 | Catalog | Employee and provider management | Business can add staff, assign branches and service eligibility. | Must |
+| FR-007 | Scheduling | Schedules and breaks | Business can configure recurring availability and one-off exceptions. | Must |
+| FR-008 | Catalog | Doctor specialty | Clinic can categorize doctors by specialty and service. | Must |
+| FR-009 | Scheduling | Availability calculation | System generates slots from schedule, duration, appointments and blocks. | Must |
+| FR-010 | Appointments | Direct clinic booking | Patient can book an available doctor slot and receive immediate confirmation. | Must |
+| FR-011 | Scheduling | Clinic external-time blocking | Clinic staff can quickly block time occupied outside Qetaro. | Must |
+| FR-012 | Appointments | Appointment management | Authorized staff can view, cancel, reschedule and update attendance. | Must |
+| FR-013 | Appointments | Customer booking history | Customer can view their own upcoming and past bookings. | Must |
+| FR-014 | Queue | Walk-in queue | Eligible service businesses can create and manage queue tickets. | Must |
+| FR-015 | Queue | Queue actions | Staff can call, start, complete, skip, cancel and mark no-show. | Must |
+| FR-016 | Queue | Live updates | Queue and appointment changes are reflected without manual refresh where connected. | Should |
+| FR-017 | Notifications | Notifications | Confirmation and reminder notifications are delivered through configured channels. | Must |
+| FR-018 | Queue | QR join | Customer can scan a branch QR code to reach the queue join page. | Should |
+| FR-019 | Queue | Public queue display | Business can display anonymized ticket numbers and called status. | Should |
+| FR-020 | Reporting | Reports | Business can view basic appointment, queue and attendance metrics. | Must |
+| FR-021 | Feedback | Feedback | Customer can submit a rating after a completed service. | Could |
+| FR-022 | Subscriptions | Subscription management | Owner can view plan and renewal state. | Should |
+| FR-023 | Audit | Audit log | Important business and platform actions are recorded. | Must |
+| FR-024 | Directory | Branch management | Business can manage multiple branches with isolated schedules and queues. | Should |
+| FR-025 | Identity | Phone verification | Customers verify a phone number before sensitive actions such as booking. | Should |
+| FR-026 | Appointments | Booking on behalf of a customer | Staff can create an appointment for a customer who calls or visits. | Must |
+| FR-027 | Scheduling | Calendar freshness controls | Clinic calendar shows last-updated time and can be paused or flagged stale. | Must |
+| FR-028 | Queue | Queue intake control | Staff can pause and resume new walk-in tickets. | Must |
+| FR-029 | Directory | Business settings | Owner can configure booking rules, cancellation cutoff, grace periods and queue policy. | Must |
+| FR-030 | Directory | Shareable business link | Each business has a public page and link that can be shared or printed as a QR code. | Should |
+| FR-031 | Platform | Localization | Interface supports English and is prepared for Amharic; Ethiopian phone number validation. | Must |
+| FR-032 | Admin | Business suspension | Super admin can suspend and reactivate businesses and users with a recorded reason. | Must |
+| FR-033 | Appointments | Booking idempotency | Repeated submissions with the same key create one appointment. | Must |
+| FR-034 | Notifications | Notification preferences | Customers can choose notification channel and reminder timing within what the business offers. | Could |
+| FR-035 | Reporting | Exportable reports | Owner can export report data in a common spreadsheet format. | Could |
+| FR-036 | Support | Support access | Support staff access is time-bound, justified and fully audited. | Should |
+[/TABLE]
+
+## 5.2 Business onboarding requirements
+Capture legal or display name, category, contact phone, address and location, operating hours and owner details.
+Support one or more branches; each branch owns its own services, staff assignments and schedules.
+Require review before a new business appears publicly.
+Allow the business to configure booking rules: minimum lead time, maximum booking horizon, cancellation cutoff and slot duration.
+Provide a guided setup checklist so that a business cannot publish incomplete availability.
+
+## Onboarding checklist (guided setup)
+
+[TABLE 22]
+| Step | Completion rule |
+| 1. Business profile | Name, category, phone and description present. |
+| 2. Branch | At least one branch with address and business hours. |
+| 3. Services | At least one active service with duration and, if published, price. |
+| 4. Staff or doctors | At least one provider assigned to a service. |
+| 5. Schedules | Each provider has recurring working hours. |
+| 6. Policies | Cancellation cutoff, lead time and grace period set or defaults accepted. |
+| 7. Review | Submitted for super admin verification; becomes public only after approval. |
+[/TABLE]
+
+## 5.3 Appointment availability requirements
+Availability is calculated per provider, service, branch and date.
+Slot duration is based on service duration or provider-specific appointment duration.
+Do not show times outside working hours, during breaks, leave or blocks, or conflicting with appointments.
+Use a consistent local time zone for display (Africa/Addis_Ababa); store timestamps in UTC.
+Recheck availability at booking submission; a slot shown earlier may have been taken by another user.
+Use a database-level conflict prevention strategy, not only front-end checks.
+
+## 5.4 Availability calculation procedure
+The slot engine follows the same procedure for every provider and service so that results can be unit tested and reproduced.
+Convert the requested date to the branch's local day and find the provider's recurring schedule windows effective on that date.
+Intersect those windows with the branch's business hours.
+Subtract breaks, leave and availability blocks that overlap the day.
+Subtract active appointments (Confirmed, Arrived, InService) for the provider.
+For each remaining free interval, generate candidate start times at the configured slot interval, where start plus service duration plus buffer fits entirely inside the interval.
+Remove candidates earlier than now plus the minimum lead time or beyond the booking horizon.
+Return the slots with local display time and UTC instants.
+At booking time, repeat the conflict check inside the booking transaction (Section 8.5).
+function availableSlots(provider, service, date):
+windows = schedule(provider, date) INTERSECT businessHours(branch, date)
+free    = windows MINUS blocks(provider, date)
+MINUS activeAppointments(provider, date)
+slots   = []
+for interval in free:
+t = interval.start
+while t + service.duration + buffer <= interval.end:
+if t >= now + leadTime and t <= now + horizon:
+slots.add(t)
+t = t + slotInterval
+return slots
+
+## 5.5 Notification requirements
+
+[TABLE 23]
+| Event | Recipient | Message purpose |
+| Appointment booked | Customer | Confirmation, provider, branch, date, time and reference. |
+| Appointment reminder | Customer | Upcoming appointment reminder; configurable lead time. |
+| Appointment cancelled | Customer and relevant staff | Cancellation and next steps. |
+| Appointment rescheduled | Customer | New date and time and old booking reference. |
+| Queue ticket created | Customer | Ticket number, people ahead and estimated wait if available. |
+| Queue called | Customer | Customer should proceed to the service point. |
+| Queue completed | Customer | Service completion and feedback invitation. |
+[/TABLE]
+
+## Message content rules
+Messages are short, plain text and identify the business and branch.
+Messages never include diagnoses, treatment details or other clinical information.
+Every appointment message carries the booking reference and the cancellation policy cutoff where relevant.
+Messages are available in English and, once translated, Amharic.
+
+## Illustrative templates
+
+[TABLE 24]
+| Template key | Example text |
+| appointment.confirmed | Qetaro: Your appointment at {business}, {branch} with {provider} is confirmed for {date} at {time}. Reference {reference}. |
+| appointment.reminder | Reminder: appointment at {business} on {date} at {time}. Reference {reference}. Cancel before {cutoff} if you cannot attend. |
+| appointment.cancelled | Your appointment {reference} at {business} on {date} has been cancelled. You can book a new time in Qetaro. |
+| queue.created | Your ticket at {business} is {ticketNumber}. People ahead: {ahead}. Estimated wait: about {minutes} minutes. |
+| queue.called | Ticket {ticketNumber}: please proceed to the service point at {business}. |
+[/TABLE]
+
+## 5.6 Search and discovery requirements
+Search by business name, category, service name and, for clinics, doctor name or specialty.
+Filter by category, area or distance, and whether the business offers appointments, a walk-in queue or both.
+Show only verified, active businesses.
+Show enough information in results to compare: name, category, address, a short service summary and next available time where practical.
+Provide a stable, shareable business URL that works without logging in.
+
+## 5.7 Reporting requirements
+
+[TABLE 25]
+| Report | Content | Audience |
+| Daily operations | Today's appointments by status, active queue length, average wait so far. | Owner, manager, receptionist |
+| Bookings and attendance | Bookings created, completed, cancelled and no-shows by period, service and provider. | Owner, manager |
+| Queue throughput | Tickets completed per day and hour, skipped and no-show counts, estimate error. | Owner, manager |
+| Provider summary | Own appointments and completions. | Provider |
+| Platform health | Active businesses, bookings per day, notification failures. | Super admin |
+[/TABLE]
+
+## 5.8 Localization requirements
+Interface strings are externalized so Amharic and other local languages can be added without code changes.
+Phone numbers are validated against Ethiopian formats and stored in a normalized international form.
+Currency is Ethiopian birr (ETB); prices are optional and shown with the currency.
+Dates and times are displayed in the branch's local time; the design must allow for an alternative calendar display later.
+Text expansion and non-Latin scripts must not break layouts.
+
+## 6. Non-functional requirements
+
+## 6.1 Requirements register
+
+[TABLE 26]
+| ID | Attribute | Version 1 target or rule | Verification |
+| NFR-001 | Availability | Target 99.5% monthly service availability after the pilot; maintenance windows are announced. | Uptime monitoring and monthly report |
+| NFR-002 | Performance | Common API reads normally respond within 500 ms under expected pilot load; booking confirmation under 2 seconds, excluding external notification. | Load test and production latency metrics |
+| NFR-003 | Concurrency | Prevent double booking with transactional and database constraints. | Concurrency tests (AT-002) |
+| NFR-004 | Security | HTTPS, secure password hashing, access control, validation, rate limiting and audit logs. | Security tests and review |
+| NFR-005 | Privacy | Collect the minimum necessary personal data; do not collect clinical records or diagnoses in Version 1. | Data inventory review |
+| NFR-006 | Usability | Mobile-first interface; the key booking flow is usable without app installation. | Usability test with pilot users |
+| NFR-007 | Localization | Support English and prepare for Amharic; use Ethiopian phone number validation. | Localization checklist |
+| NFR-008 | Maintainability | Modular monolith, automated tests, documented APIs and database migrations. | Code review and CI results |
+| NFR-009 | Scalability | Support multiple businesses and branches without redesigning tenant isolation. | Design review and load test |
+| NFR-010 | Reliability | Booking and queue state changes are durable and auditable. | Integration tests and audit review |
+| NFR-011 | Accessibility | Readable contrast, keyboard-accessible controls, labels and clear validation messages. | Accessibility checklist |
+| NFR-012 | Backup | Automated database backups with periodic restore tests. | Restore test records |
+| NFR-013 | Observability | Structured logs with correlation identifiers; alerts on booking failures and notification backlog. | Monitoring review |
+| NFR-014 | Browser support | Current and previous major versions of mainstream mobile and desktop browsers. | Cross-browser test |
+| NFR-015 | Low bandwidth | Key pages remain usable on slow or intermittent mobile connections; payloads are kept small. | Throttled-network test |
+[/TABLE]
+
+## 6.2 Privacy boundaries for clinics
+Qetaro Version 1 is an appointment marketplace and scheduler, not an electronic medical record. Store only the information needed to identify the booking and contact the patient. Do not store diagnoses, prescriptions, laboratory results, medical histories or treatment notes. Clinic appointment information is sensitive and must be protected with strict tenant and role access controls.
+
+## 6.3 Availability disclaimer
+
+[TABLE 27]
+| Required wording. A displayed clinic slot is only as accurate as the clinic's Qetaro calendar. The product must communicate this operational model to the clinic and make calendar maintenance easy. Do not describe availability as synchronized with the clinic's other system unless an actual integration exists. |
+[/TABLE]
+
+## 6.4 Planning assumptions for sizing
+These assumptions guide early capacity decisions. They are placeholders to be replaced with measured pilot values.
+
+[TABLE 28]
+| Assumption | Planning value | Why it matters |
+| Number of pilot businesses | Two to three | Defines support load and initial data volume. |
+| Concurrent users per business | A handful of staff and a few customers at peak | Real-time connections and database load remain small. |
+| Peak pattern | Morning and early evening bursts | Booking conflicts are most likely at peak times. |
+| Data growth | Appointments and tickets accumulate daily; history is retained | Indexes and archiving policy must be planned early. |
+[/TABLE]
+
+## 7. User experience and screen inventory
+
+## 7.1 Customer application
+
+[TABLE 29]
+| Screen | Purpose | Key elements |
+| Home and discovery | Find businesses and services. | Search, categories, location, featured businesses. |
+| Search results | Compare relevant providers. | Business name, category, distance or address, service summary. |
+| Business profile | Understand the provider. | Description, branches, hours, services, contact. |
+| Doctor profile | Clinic doctor discovery. | Name, specialty, clinic, available dates. |
+| Service details | Choose a bookable service. | Description, price if published, duration. |
+| Availability calendar | Choose a free slot. | Date selector, free time slots, time zone. |
+| Booking confirmation | Confirm booking details. | Provider, date, time, branch, policy and confirm action. |
+| My appointments | Manage own bookings. | Upcoming, past, cancel or reschedule if allowed. |
+| Queue ticket | Track a walk-in ticket. | Ticket number, status, position, estimated wait. |
+| Notifications | Review updates. | Booking reminders and queue calls. |
+| Profile | Manage the account. | Name, phone, language, notification preferences. |
+[/TABLE]
+
+## 7.2 Business dashboard
+
+[TABLE 30]
+| Module | Screens and functions |
+| Overview | Today's appointments, active queue, upcoming bookings, quick actions. |
+| Calendar | Day and week view, provider filter, appointment creation, block time. |
+| Appointments | Search, filter, detail, cancel, reschedule, check-in, attendance. |
+| Queue | Waiting list, call next, serving, completed, skipped, pause intake. |
+| Services | Create and edit services, duration, price, active status. |
+| Staff and doctors | Profiles, specialties, branch assignment, service eligibility. |
+| Schedules | Recurring hours, breaks, leave, unavailable blocks. |
+| Customers | Minimal customer contact and booking history where permitted. |
+| Reports | Bookings, cancellations, no-shows, queue throughput and wait estimates. |
+| Settings | Booking rules, queue policy, notifications, business profile. |
+| Subscription | Plan, billing status and usage. |
+[/TABLE]
+
+## 7.3 Super admin dashboard
+Business application review and verification.
+Manage categories and public listings.
+Suspend and reactivate businesses and users with a reason.
+Manage plans and subscription status.
+View platform-level health and operational metrics.
+Support cases and audited administrative actions.
+
+## 7.4 Key interaction rules
+Always show the branch and provider being booked; avoid ambiguity when a business has multiple branches.
+Show price and duration before confirmation when the business publishes them.
+Explain why a slot is unavailable rather than failing silently.
+After a successful booking, show a reference number and confirmation status.
+Do not use a notification as the only source of truth; the booking must appear in My Appointments.
+Queue public displays must not reveal customer names or phone numbers.
+
+## 7.5 Key screen specifications
+
+## Clinic calendar and Block time action
+Day and week views per doctor with color-independent markers: appointments, blocks and breaks use distinct labels and patterns, not color alone.
+Block time is reachable in one action from any calendar cell and from the dashboard overview.
+The block dialog asks for provider, start, end and reason (external appointment, leave, meeting, other) and warns when it overlaps an existing Qetaro appointment.
+The calendar header shows the last-updated time and the freshness state from Section 4.3.
+
+## Booking confirmation
+Summarizes business, branch, provider, service, date, time, duration and price.
+Shows the cancellation cutoff in plain words.
+After submission displays the reference number and a clear Confirmed status, or a clear explanation if the slot was taken.
+
+## Queue ticket
+Large ticket number, current status, people ahead and an estimate labelled as approximate.
+Leave queue action with a confirmation step.
+Updates automatically when connected and shows a clear message when the connection is lost.
+
+## 7.6 System states
+
+[TABLE 31]
+| State | Behavior |
+| Loading | Show a placeholder and keep the layout stable; never show stale availability as current. |
+| Empty | Explain what is missing and offer the next action (for example, no slots on this date: show the next available date). |
+| Validation error | Show the message next to the field in plain language; keep the user's input. |
+| Slot taken | Explain that another customer booked it and offer nearby times. |
+| Offline or server error | State that the action was not completed; do not imply success; allow retry. |
+| Permission denied | Explain that the account lacks access and who can grant it. |
+[/TABLE]
+
+## 7.7 Accessibility and responsiveness
+Mobile-first layouts with touch targets large enough for reliable tapping.
+Text contrast that meets common accessibility guidance; information is never conveyed by color alone.
+All controls are reachable and operable by keyboard; focus is visible.
+Form fields have programmatic labels; errors are announced to assistive technology.
+The business dashboard works on a phone for core actions (call next, block time, view today).
+
+## 8. System architecture and technology decisions
+Recommended approach: a modular monolith. This is simpler to develop, deploy and operate than microservices, while preserving clear boundaries between booking, queue, business management and notifications.
+Figure 4. Recommended application architecture
+
+## 8.1 Recommended technology stack
+
+[TABLE 32]
+| Layer | Recommendation | Reason |
+| Customer mobile | Flutter (optional in the initial release) | Cross-platform mobile client; browser booking remains essential. |
+| Customer web and dashboard | Next.js or React | Responsive web experience and dashboard. |
+| Backend | ASP.NET Core Web API | Structured business logic, validation, authentication and API support. |
+| Database | PostgreSQL | Relational integrity, transactions, indexes and robust scheduling data. |
+| Real-time | SignalR | Live queue and dashboard updates. |
+| Background processing | Hosted service or job scheduler | Appointment reminders, notification retries and cleanup. |
+| Notifications | Email first; SMS provider after cost and availability validation | Reliable communication without assuming a specific local provider. |
+| File storage | Object storage for logos and images | Avoid storing large media blobs in relational tables. |
+| Deployment | One API service plus managed PostgreSQL | Lower operational complexity for the MVP. |
+| Monitoring | Structured logs, error tracking and uptime checks | Find production failures quickly. |
+[/TABLE]
+
+## 8.2 Backend solution structure
+Suggested .NET solution layout:
+Qetaro/
+src/
+Qetaro.Api/              controllers, authentication, middleware
+Qetaro.Domain/           entities, value objects, domain rules
+Qetaro.Application/      use cases, validation, policies
+Qetaro.Infrastructure/   database, notifications, storage
+Qetaro.Contracts/        request and response models
+apps/
+customer-web/
+business-dashboard/
+customer-mobile/         optional for the first pilot
+tests/
+Qetaro.UnitTests/
+Qetaro.IntegrationTests/
+docs/
+product/  architecture/  database/  api/
+
+## 8.3 Domain modules
+
+[TABLE 33]
+| Module | Owns |
+| Identity and Access | Users, authentication, sessions, memberships and roles. |
+| Business Directory | Businesses, categories, branches, verification and public profiles. |
+| Catalog | Services, specialties, employee and provider eligibility and prices. |
+| Scheduling | Schedules, breaks, exceptions, availability blocks and slot calculation. |
+| Appointments | Booking, rescheduling, cancellation, attendance and booking policies. |
+| Queue | Queue sessions, tickets, ordering, state transitions and queue events. |
+| Notifications | Templates, outbox, delivery attempts and preferences. |
+| Feedback | Ratings and comments after completed appointments and tickets. |
+| Subscriptions | Plans, subscription state and payment references. |
+| Audit and Reporting | Audit history and operational aggregates. |
+[/TABLE]
+Modules communicate through application-level interfaces and domain events inside the same process. A module never reads another module's tables directly; it calls that module's use cases.
+
+## 8.4 Architectural rules
+Keep domain rules out of controllers; controllers authenticate, validate request shape and call application use cases.
+Use database transactions for booking, queue ticket creation and status transitions.
+Do not create microservices for Version 1.
+Use background jobs for reminders; never delay a successful booking while waiting for SMS delivery.
+Use an outbox pattern so notifications are not lost when the API process stops after a database commit.
+Use migrations and seed data; do not manually modify production tables.
+
+## 8.5 Booking transaction and concurrency
+Figure 5. Booking transaction sequence
+The booking use case performs these actions in a single database transaction:
+Check the idempotency key; if the same key was already processed, return the earlier result.
+Load the provider, service and eligibility; confirm the business and branch are active and the calendar is not paused or stale.
+Re-run the availability check for the requested start time, including blocks.
+Insert the appointment. The database exclusion constraint (Section 10.5) rejects any overlap for the same provider even if two requests pass the earlier checks.
+Insert notification outbox rows and an audit entry in the same transaction.
+Commit and return the confirmed appointment and reference.
+If the database reports an overlap, the API translates it to a slot_unavailable response; no partial data remains.
+
+## 8.6 Notification outbox and background processing
+The outbox table records each message to send, its template, recipient, payload, scheduled time and status.
+A hosted background service polls for due messages, sends them through the configured provider and records each delivery attempt.
+Failed deliveries are retried with increasing delay up to a limit; permanent failures are flagged for support and never affect booking validity.
+Reminder messages are created when an appointment is confirmed and cancelled or rewritten when it changes.
+Jobs are idempotent: sending the same outbox row twice must not produce duplicate messages.
+
+## 8.7 Real-time design
+SignalR groups are scoped to a business and branch, and membership is verified when a connection joins a group.
+Events carry identifiers and minimal data; clients fetch details through the authorized API.
+Public queue displays use a separate anonymized channel exposing only ticket numbers and called status.
+If a connection drops, the client shows a clear state and refreshes from the API on reconnect.
+
+## 8.8 Key technical decisions
+
+[TABLE 34]
+| Decision | Alternatives considered | Rationale |
+| Modular monolith | Microservices | Smaller team, simpler deployment and debugging; boundaries preserved through modules. |
+| PostgreSQL | Document database | Strong transactions and range constraints suit scheduling. |
+| Exclusion constraint for overlaps | Application-only checks | Closes the race condition between concurrent requests. |
+| Outbox for notifications | Send inside the request | Prevents lost messages and keeps booking fast. |
+| Mobile web first | Native app first | No installation barrier; one codebase serves customers and staff. |
+| Email first, SMS after validation | SMS from day one | Provider cost and availability in Ethiopia must be verified. |
+| Store times in UTC | Store local time | Avoids ambiguity; display in Africa/Addis_Ababa. |
+[/TABLE]
+
+## 9. API design
+Use versioned REST endpoints under /api/v1. Return consistent error structures with machine-readable error codes. All business-scoped endpoints must enforce membership and branch access.
+
+## 9.1 Conventions
+
+[TABLE 35]
+| Topic | Convention |
+| Format | JSON request and response bodies; UTF-8. |
+| Authentication | Bearer access token in the Authorization header; short-lived tokens with refresh sessions if JWT is selected. |
+| Identifiers | UUIDs; never sequential identifiers that can be guessed. |
+| Time | ISO 8601 timestamps in UTC; display conversion is done by the client. |
+| Pagination | List endpoints accept page size and a cursor or page number, with a maximum page size. |
+| Filtering and sorting | Documented query parameters per endpoint. |
+| Idempotency | State-changing booking calls accept an idempotency key; repeated submissions return the original result. |
+| Versioning | Breaking changes require a new version prefix; additive changes stay within the current version. |
+| Correlation | Every response carries a correlation identifier that also appears in logs. |
+[/TABLE]
+
+## 9.2 Public and customer endpoints
+
+[TABLE 36]
+| Method | Endpoint | Purpose |
+| GET | /api/v1/businesses | Search and filter public businesses. |
+| GET | /api/v1/businesses/{businessId} | Business profile. |
+| GET | /api/v1/branches/{branchId}/services | List branch services. |
+| GET | /api/v1/branches/{branchId}/providers | List doctors and employees. |
+| GET | /api/v1/providers/{providerId}/availability?serviceId=&date= | Return available appointment slots. |
+| POST | /api/v1/appointments | Book a slot. |
+| GET | /api/v1/me/appointments | List the current customer's appointments. |
+| POST | /api/v1/appointments/{id}/cancel | Cancel own booking if policy allows. |
+| POST | /api/v1/appointments/{id}/reschedule | Reschedule own booking. |
+| POST | /api/v1/branches/{branchId}/queue-tickets | Join a walk-in queue where enabled. |
+| GET | /api/v1/me/queue-tickets/{id} | View own ticket status. |
+[/TABLE]
+
+## 9.3 Business endpoints
+
+[TABLE 37]
+| Method | Endpoint | Purpose |
+| POST | /api/v1/businesses | Create a business application. |
+| GET, PATCH | /api/v1/businesses/{id} | Read or update own business. |
+| POST | /api/v1/branches | Create a branch. |
+| POST, PATCH | /api/v1/services | Manage the service catalogue. |
+| POST, PATCH | /api/v1/providers | Manage employees and doctors. |
+| POST | /api/v1/providers/{id}/schedules | Create a recurring schedule. |
+| POST | /api/v1/providers/{id}/availability-blocks | Block external appointment, leave or unavailable time. |
+| GET | /api/v1/business/appointments | Search business appointments. |
+| POST | /api/v1/business/appointments/{id}/check-in | Mark the customer as arrived. |
+| POST | /api/v1/business/appointments/{id}/complete | Complete the appointment. |
+| POST | /api/v1/queue-tickets/{id}/call | Call the next customer. |
+| POST | /api/v1/queue-tickets/{id}/start | Start service. |
+| POST | /api/v1/queue-tickets/{id}/complete | Complete service. |
+| POST | /api/v1/queue-tickets/{id}/skip | Skip with a reason. |
+[/TABLE]
+
+## 9.4 Platform administration endpoints (proposed)
+
+[TABLE 38]
+| Method | Endpoint | Purpose |
+| GET | /api/v1/admin/business-applications | List applications awaiting verification. |
+| POST | /api/v1/admin/businesses/{id}/approve | Approve a business. |
+| POST | /api/v1/admin/businesses/{id}/reject | Reject with reasons or request changes. |
+| POST | /api/v1/admin/businesses/{id}/suspend | Suspend with a recorded reason. |
+| POST | /api/v1/admin/businesses/{id}/reactivate | Reactivate a suspended business. |
+| GET, POST | /api/v1/admin/categories | Manage business categories. |
+[/TABLE]
+
+## 9.5 Booking API example
+
+## Request
+POST /api/v1/appointments
+{
+"branchId": "uuid",
+"providerId": "uuid",
+"serviceId": "uuid",
+"startsAt": "2026-12-10T06:30:00Z",
+"customerNote": null,
+"idempotencyKey": "client-generated-unique-key"
+}
+
+## Success response
+{
+"appointmentId": "uuid",
+"reference": "QT-26-000123",
+"status": "Confirmed",
+"startsAt": "2026-12-10T06:30:00Z",
+"endsAt": "2026-12-10T07:00:00Z"
+}
+
+## Error response (slot taken)
+HTTP 409
+{
+"error": {
+"code": "slot_unavailable",
+"message": "The selected time is no longer available.",
+"correlationId": "uuid"
+}
+}
+
+## 9.6 Error handling
+
+[TABLE 39]
+| HTTP status | Example code | Meaning |
+| 400 | validation_error | Missing or invalid request values. |
+| 401 | unauthenticated | Login required. |
+| 403 | business_access_denied | User lacks permission for this business. |
+| 404 | resource_not_found | Business, provider, appointment or ticket not found. |
+| 409 | slot_unavailable | Slot was taken or conflicts with a block. |
+| 409 | state_conflict | Invalid state transition or stale update. |
+| 429 | rate_limited | Too many requests. |
+| 500 | unexpected_error | Unexpected server failure; log the correlation ID. |
+[/TABLE]
+For resources the caller is not allowed to see, return 404 rather than 403 where revealing existence would leak information (for example, another customer's appointment).
+
+## 9.7 Real-time events
+appointment.created, appointment.cancelled, appointment.rescheduled
+provider.availability.changed
+queue.ticket.created, queue.ticket.called, queue.ticket.started, queue.ticket.completed
+queue.paused, queue.resumed
+Use authenticated SignalR groups scoped to a business and branch; never broadcast private patient information to public displays.
+
+## 9.8 Rate limits (proposed)
+
+[TABLE 40]
+| Endpoint group | Limit style | Reason |
+| Login and account recovery | Per account and per address, strict | Brute-force protection. |
+| Public search | Per address, moderate | Prevent scraping. |
+| Availability | Per address and per user, moderate | Prevent abusive polling. |
+| Booking and queue join | Per user and per address, strict | Prevent slot hoarding and ticket flooding. |
+| Business dashboard APIs | Per user, generous | Normal operational use. |
+[/TABLE]
+
+## 10. Database design
+The database is relational and multi-tenant. The diagrams below show the principal entities and relationships in two parts: the structure of businesses, staff and services (Figure 6), and the transactional records that reference it (Figure 7). It is a logical design; exact SQL types, constraints and indexes must be finalized during implementation.
+Figure 6. Core logical ER diagram: identity, business structure and catalogue
+Figure 7. Core logical ER diagram: appointments, queue and supporting records
+
+## 10.1 Entity groups
+
+[TABLE 41]
+| Group | Entities | Purpose |
+| Identity | Users, BusinessMembers | Accounts and business-level authorization. |
+| Business directory | Businesses, Branches | Tenant boundary, category and operating locations. |
+| Catalog | Services, Employees, EmployeeServices | What can be booked and which providers can deliver it. |
+| Scheduling | EmployeeSchedules, AvailabilityBlocks | Recurring working hours and exceptions. |
+| Appointments | Appointments | Reserved time slots for clinics and service businesses. |
+| Queue | QueueTickets, QueueEvents | Immediate walk-in flow for eligible business categories. |
+| Communication | Notifications | Customer and staff notifications. |
+| Quality | Feedback | Post-service feedback. |
+| Governance | AuditLogs | Traceable changes and privileged actions. |
+[/TABLE]
+
+## 10.2 Core table definitions
+
+[TABLE 42]
+| Table | Important columns | Notes and constraints |
+| Users | id UUID PK, full_name, phone, email, password_hash, status, created_at | Phone and email uniqueness policy; never store plaintext passwords. |
+| Businesses | id UUID PK, name, category, description, phone, verification_status, created_at | Category is one of Clinic, Salon, Barbershop or Spa. |
+| BusinessMembers | id UUID PK, business_id FK, user_id FK, role, status | Unique (business_id, user_id); controls tenant membership. |
+| Branches | id UUID PK, business_id FK, name, address, latitude, longitude, timezone, status | Unique branch code per business; timezone defaults to Africa/Addis_Ababa. |
+| Employees | id UUID PK, branch_id FK, user_id nullable, display_name, active | Provider or employee profile; doctor specialty can be represented separately. |
+| Services | id UUID PK, branch_id FK, name, description, duration_minutes, price, active | Duration must be positive; price is decimal and currency is ETB. |
+| EmployeeServices | id UUID PK, employee_id FK, service_id FK | Unique employee and service pair. |
+| EmployeeSchedules | id UUID PK, employee_id FK, weekday, start_time, end_time, effective_from, effective_to | Recurring availability; validate start before end. |
+| AvailabilityBlocks | id UUID PK, employee_id FK, starts_at, ends_at, reason, created_by | External bookings, leave, breaks, meetings or unavailable time. |
+| Appointments | id UUID PK, branch_id FK, service_id FK, employee_id FK, customer_id FK, starts_at, ends_at, status, source, reference | Prevent overlapping active bookings for the same employee. |
+| QueueTickets | id UUID PK, branch_id FK, service_id FK, employee_id nullable, customer_id nullable, ticket_number, status, created_at | Enabled only for salon, barbershop and spa categories. |
+| QueueEvents | id UUID PK, ticket_id FK, from_status, to_status, actor_id, reason, created_at | Append-only event history. |
+| Notifications | id UUID PK, user_id nullable, business_id nullable, channel, template_key, payload, status, scheduled_at, sent_at | Use delivery attempts and outbox for reliable retry. |
+| Feedback | id UUID PK, business_id FK, customer_id FK, appointment_id nullable, ticket_id nullable, rating, comment, created_at | Require one completed source record; rating from 1 to 5. |
+| AuditLogs | id UUID PK, business_id nullable, actor_id, action, entity_type, entity_id, metadata, created_at | Record privileged and important changes. |
+[/TABLE]
+
+## 10.3 Recommended additional tables
+
+[TABLE 43]
+| Table | Why it is useful |
+| BusinessCategories | Avoid hard-coded category text and allow controlled categories. |
+| ProviderSpecialties | Clinic doctor specialties and searchable classification. |
+| AppointmentStatusHistory | Auditable appointment state changes. |
+| NotificationAttempts | Track each provider delivery attempt and failure. |
+| BusinessSettings | Booking horizon, cancellation cutoff, grace period and queue policies. |
+| Subscriptions and Plans | Commercial plan and billing state when monetization is enabled. |
+| BranchBusinessHours | Opening hours independent from employee schedules. |
+| RefreshTokens and Sessions | Secure session lifecycle if refresh-token authentication is used. |
+| QueueCounters | Per branch and day counter used to assign ticket numbers safely. |
+| IdempotencyKeys | Store processed booking keys and their results. |
+[/TABLE]
+
+## 10.4 Key relationships and cardinalities
+One User can belong to many Businesses through BusinessMembers; one Business has many members.
+One Business has many Branches; each Branch belongs to one Business.
+One Branch has many Services and Employees.
+Employees and Services are many-to-many through EmployeeServices.
+One Employee has many recurring Schedules and AvailabilityBlocks.
+One Appointment belongs to one Branch, Service, Employee or provider, and Customer.
+One QueueTicket belongs to one Branch and Service; employee assignment may be null until called.
+One QueueTicket has many QueueEvents.
+One Customer can have many Appointments, QueueTickets, Notifications and Feedback records.
+
+## 10.5 Booking overlap prevention
+Application-level slot checks are not enough. Two booking requests can pass the check at nearly the same time. PostgreSQL should enforce that active appointment ranges for the same employee never overlap, using an exclusion constraint on a time range. Availability blocks are checked in the same transaction.
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ALTER TABLE appointments
+ADD CONSTRAINT ex_appointments_no_overlap
+EXCLUDE USING gist (
+employee_id WITH =,
+tstzrange(starts_at, ends_at, '[)') WITH &&
+)
+WHERE (status IN ('Confirmed', 'Arrived', 'InService'));
+Because blocks live in a different table, a database constraint cannot compare them with appointments. Use one of these strategies and test it with concurrency tests:
+Lock the employee row (SELECT ... FOR UPDATE) at the start of both the booking transaction and the create-block transaction, then check for conflicts under that lock.
+Alternatively, represent blocks in the same range-constrained table as appointments so that a single exclusion constraint covers both.
+If a database approach without range constraints is used, lock the provider and day schedule row and perform conflict checks under an appropriate isolation level.
+
+## 10.6 Safe ticket numbering
+Queue numbers must be unique per branch and day even when several tickets are created at once. A counter row updated atomically provides this:
+INSERT INTO queue_counters (branch_id, queue_date, last_number)
+VALUES (:branch_id, :queue_date, 1)
+ON CONFLICT (branch_id, queue_date)
+DO UPDATE SET last_number = queue_counters.last_number + 1
+RETURNING last_number;
+
+## 10.7 Suggested indexes and constraints
+Unique lower-case normalized user email where email is present; unique normalized phone where product policy requires it.
+Index BusinessMembers (user_id, business_id) and BusinessMembers (business_id, role).
+Index Branches (business_id, status), Services (branch_id, active) and Employees (branch_id, active).
+Index Appointments (employee_id, starts_at, ends_at, status), Appointments (customer_id, starts_at) and Appointments (branch_id, starts_at).
+Index AvailabilityBlocks (employee_id, starts_at, ends_at).
+Index QueueTickets (branch_id, status, created_at) and enforce a unique queue number per branch and date.
+Check ends_at greater than starts_at; duration_minutes greater than 0; rating between 1 and 5.
+Use foreign keys and deliberate deletion rules; avoid cascading deletion of booking history.
+
+## 10.8 Tenant isolation
+Every query that reads or mutates business-owned data must include the authorized business or branch scope. Never trust a businessId supplied by the browser without checking the user's membership. Consider PostgreSQL row-level security as an additional defense, not a replacement for application authorization.
+
+## 10.9 Example simplified SQL schema
+CREATE TABLE users (
+id            UUID PRIMARY KEY,
+full_name     VARCHAR(160) NOT NULL,
+phone         VARCHAR(20)  NOT NULL UNIQUE,
+email         VARCHAR(254),
+password_hash TEXT NOT NULL,
+status        VARCHAR(20) NOT NULL DEFAULT 'Active',
+created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE businesses (
+id          UUID PRIMARY KEY,
+name        VARCHAR(160) NOT NULL,
+category    VARCHAR(30)  NOT NULL
+CHECK (category IN ('Clinic','Salon','Barbershop','Spa')),
+verification_status VARCHAR(20) NOT NULL,
+created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE branches (
+id          UUID PRIMARY KEY,
+business_id UUID NOT NULL REFERENCES businesses(id),
+name        VARCHAR(120) NOT NULL,
+address     TEXT NOT NULL,
+timezone    VARCHAR(60) NOT NULL DEFAULT 'Africa/Addis_Ababa',
+is_active   BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE employees (
+id           UUID PRIMARY KEY,
+branch_id    UUID NOT NULL REFERENCES branches(id),
+user_id      UUID REFERENCES users(id),
+display_name VARCHAR(120) NOT NULL,
+active       BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE services (
+id               UUID PRIMARY KEY,
+branch_id        UUID NOT NULL REFERENCES branches(id),
+name             VARCHAR(120) NOT NULL,
+duration_minutes INT NOT NULL CHECK (duration_minutes > 0),
+price            NUMERIC(12,2),
+active           BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE appointments (
+id          UUID PRIMARY KEY,
+branch_id   UUID NOT NULL REFERENCES branches(id),
+employee_id UUID NOT NULL REFERENCES employees(id),
+service_id  UUID NOT NULL REFERENCES services(id),
+customer_id UUID NOT NULL REFERENCES users(id),
+starts_at   TIMESTAMPTZ NOT NULL,
+ends_at     TIMESTAMPTZ NOT NULL,
+status      VARCHAR(20) NOT NULL,
+reference   VARCHAR(30) NOT NULL UNIQUE,
+CHECK (ends_at > starts_at)
+);
+The SQL above is illustrative, not a complete executable migration. Production must add the overlap exclusion constraint, indexes, status constraints, tenant scoping, audit history and the remaining tables.
+
+## 11. Security, privacy and operational controls
+
+## 11.1 Authentication
+Hash passwords using a modern adaptive password hashing algorithm such as Argon2id or the ASP.NET Core Identity supported password hasher.
+Use short-lived access tokens and securely managed refresh sessions if JWT is selected.
+Apply login rate limits and account recovery controls.
+Verify phone numbers before enabling sensitive account actions where practical.
+
+## 11.2 Authorization and tenant security
+Enforce role permissions in backend use cases and API policies.
+Scope all business data by authorized membership.
+Prevent insecure direct object reference: guessing another appointment UUID must not reveal it.
+Use separate public and authenticated endpoints; expose only public business information.
+
+## 11.3 Data protection
+Use HTTPS for every environment beyond local development.
+Encrypt database backups and restrict production database access.
+Do not log passwords, access tokens, full patient notes or unnecessary personal information.
+Collect minimal appointment data; avoid clinical records in Version 1.
+Define retention and deletion policies with legal review before launch.
+Maintain an incident response contact and procedure.
+
+## 11.4 Auditability
+Record actor, business, action, entity type, entity ID, timestamp and safe metadata for the actions below. Audit logs are append-only for ordinary business users.
+
+[TABLE 44]
+| Category | Audited actions |
+| Appointments | Creation, cancellation, rescheduling, attendance updates and staff overrides. |
+| Scheduling | Availability blocking, provider schedule changes and calendar pause or confirmation. |
+| Queue | Skips, no-shows, reopenings and intake pause. |
+| Business administration | Profile changes, settings changes, role changes and membership changes. |
+| Platform administration | Verification decisions, business suspension and reactivation, support access. |
+[/TABLE]
+
+## 11.5 Abuse prevention
+Rate-limit public search, login, booking and QR queue endpoints.
+Use idempotency keys for booking submissions to avoid duplicate appointments on retry.
+Prevent customers from creating many active queue tickets for the same branch where policy disallows it.
+Validate uploaded image type and size; scan uploads where supported.
+Protect public queue screens from displaying customer personal information.
+
+## 11.6 Threat overview
+
+[TABLE 45]
+| Threat | Example | Primary controls |
+| Cross-tenant access | A receptionist from one business reads another business's appointments. | Membership checks on every request; tenant-scoped queries; tests AT-006. |
+| Insecure direct object reference | A customer guesses an appointment identifier. | UUIDs, ownership checks, 404 for unauthorized resources. |
+| Credential attacks | Password guessing or credential stuffing. | Adaptive hashing, rate limits, lockout and recovery controls. |
+| Slot hoarding | A script books many slots or creates many tickets. | Booking limits, rate limiting, phone verification. |
+| Data leakage on public screens | Queue display shows names or phone numbers. | Anonymized channel exposing ticket numbers only. |
+| Injection and malformed input | Crafted input in search or forms. | Parameterized queries, validation, output encoding. |
+| Unsafe uploads | Malicious file posing as a logo. | Type and size validation, separate storage, scanning where supported. |
+| Excessive support access | Staff browse patient bookings casually. | Time-bound justified access with full audit. |
+| Loss of data | Failed migration or deleted database. | Backups, restore tests, backward-compatible migrations. |
+[/TABLE]
+
+## 11.7 Data classification and retention (proposed)
+Retention periods must be set with legal review before launch. The table shows the proposed classification only.
+
+[TABLE 46]
+| Data | Classification | Handling |
+| Account identity and contact details | Personal | Minimum collected; protected by access control; deletion on valid request subject to retention rules. |
+| Appointment records | Personal and sensitive for clinics | Tenant and role scoped; no clinical content; retained for operational and audit needs. |
+| Queue tickets and events | Operational | Retained for reporting; public views anonymized. |
+| Audit logs | Operational and security | Append-only to business users; long retention. |
+| Notification payloads | Personal | Short, non-clinical content; delivery attempts retained for diagnostics. |
+| Logs and metrics | Operational | No credentials or personal notes; bounded retention. |
+[/TABLE]
+
+## 11.8 Incident response outline
+Detect: monitoring alert, user report or staff observation.
+Triage: assign severity and an incident lead; record the start time.
+Contain: disable affected feature or access; rotate credentials if exposed.
+Investigate: use logs and audit records to determine scope.
+Communicate: notify affected businesses and, where required, customers and authorities, as legal review dictates.
+Recover and review: restore service, document root cause and add preventive actions.
+
+## 12. Testing strategy and acceptance criteria
+
+## 12.1 Test levels
+
+[TABLE 47]
+| Test level | What to verify |
+| Unit tests | Slot calculation, cancellation policy, queue ordering, role policy and status transitions. |
+| Integration tests | Database transactions, overlapping bookings, tenant isolation and notification outbox. |
+| API tests | Request validation, authorization, error responses and idempotency. |
+| UI tests | Booking journey, calendar interactions, responsive layouts and accessibility. |
+| Concurrency tests | Two users attempting to book the same slot; only one succeeds. |
+| Security tests | Cross-tenant access, IDOR, brute-force protection, injection and unsafe uploads. |
+| Performance tests | Availability and booking latency at expected and peak pilot load. |
+| Pilot and user acceptance | Real receptionist and customer workflows in participating Hawassa businesses. |
+[/TABLE]
+
+## 12.2 Critical acceptance scenarios
+
+[TABLE 48]
+| ID | Scenario | Expected result |
+| AT-001 | Clinic direct booking | Given a doctor has an open slot, when a patient books it, then the appointment is immediately confirmed and the slot becomes unavailable. |
+| AT-002 | Concurrent clinic booking | Given one free slot, when two customers book simultaneously, exactly one booking succeeds and the other receives slot_unavailable. |
+| AT-003 | External clinic commitment | Given a receptionist blocks a time for an external appointment, that time no longer appears as available. |
+| AT-004 | Schedule break | Given a provider has a break, no generated slot overlaps the break. |
+| AT-005 | Provider eligibility | A customer cannot book a service with an employee not assigned to that service. |
+| AT-006 | Tenant isolation | A receptionist from Business A cannot view or modify Business B's appointments. |
+| AT-007 | Customer privacy | A customer can see only their own bookings and tickets. |
+| AT-008 | Queue lifecycle | A valid ticket can transition Waiting, Called, Serving, Completed and each transition is recorded. |
+| AT-009 | Invalid queue transition | A completed ticket cannot be called again without an authorized explicit reopen workflow. |
+| AT-010 | Notification failure | If SMS fails after booking, the appointment remains confirmed and the notification is retried. |
+| AT-011 | Supported categories only | Only the categories Clinic, Salon, Barbershop and Spa can be selected or onboarded in Version 1. |
+| AT-012 | Clinic no queue | A clinic business cannot enable walk-in queue features in Version 1. |
+| AT-013 | Idempotent booking | Submitting the same booking twice with the same idempotency key creates exactly one appointment. |
+| AT-014 | Stale clinic calendar | When a clinic calendar is stale or paused, direct booking for that doctor is unavailable and the customer sees a clear message. |
+| AT-015 | Cancellation cutoff | A customer cannot self-cancel after the cutoff; staff can cancel with a recorded reason. |
+| AT-016 | Queue number uniqueness | Tickets created concurrently at one branch receive unique sequential numbers for the day. |
+| AT-017 | Public display privacy | The public queue display shows only ticket numbers and called status. |
+| AT-018 | Reschedule linkage | Rescheduling marks the original as Rescheduled, links it to the new appointment and notifies the customer. |
+| AT-019 | Time zone display | Appointments display in Africa/Addis_Ababa while being stored in UTC. |
+| AT-020 | Audit coverage | Cancellations, blocks, skips and role changes each create an audit entry with actor and timestamp. |
+[/TABLE]
+
+## 12.3 Pilot success metrics
+
+[TABLE 49]
+| Metric | Definition and purpose |
+| Booking conversion | Completed bookings divided by booking flow starts. |
+| Booking conflict rate | Attempts rejected because the slot was already taken. |
+| Calendar freshness | How recently clinic availability was reviewed or updated. |
+| No-show rate | Appointments marked no-show divided by confirmed appointments. |
+| Queue throughput | Tickets completed per business per day. |
+| Average wait estimate error | Difference between estimated and actual wait; tune estimates carefully. |
+| Staff adoption | Share of operational bookings and queue actions recorded in Qetaro. |
+| Customer satisfaction | Post-service rating and qualitative feedback. |
+| Willingness to pay | Pilot businesses that agree to a paid plan. |
+[/TABLE]
+
+## 12.4 Test data and environments
+Use synthetic or anonymized data in local and staging environments; never copy production personal data.
+Seed scripts create sample businesses of each category, providers, services and schedules.
+Time-dependent tests use a controllable clock so lead times, cutoffs and grace periods can be verified deterministically.
+Concurrency tests run against a real PostgreSQL instance, not an in-memory substitute.
+
+## 13. Deployment, monitoring and backup
+
+## 13.1 Environments
+
+[TABLE 50]
+| Environment | Purpose | Data rules |
+| Local development | Developer machines. | Seed or fake data only. |
+| Staging | Pre-release testing and user acceptance. | Synthetic or anonymized data. |
+| Production | Real businesses and customers. | Restricted access, backups, monitoring and change control. |
+[/TABLE]
+
+## 13.2 Deployment approach
+Build and test the API and frontend in continuous integration.
+Apply database migrations to staging and run integration tests.
+Verify that configuration and secrets are supplied through environment or secret management.
+Deploy the API and web application.
+Run health checks and a smoke test for search, availability and booking.
+Monitor logs, errors, database health and notification failures.
+Use a rollback plan for application releases; database migrations must be backward-compatible where practical.
+
+## 13.3 Backup and recovery
+Automated daily database backups at minimum; consider point-in-time recovery if the provider supports it.
+Encrypt backups and restrict who can restore them.
+Test restoration periodically; a backup that has never been restored is not proven.
+Document the recovery time objective (RTO) and recovery point objective (RPO) before production onboarding.
+Keep uploaded business assets backed up or stored in durable object storage.
+
+## 13.4 Monitoring and alerting
+
+[TABLE 51]
+| Signal | Why it matters | Alert condition (proposed) |
+| API availability and latency | Customers cannot book if the API is down or slow. | Uptime check failure; sustained latency above the NFR-002 target. |
+| Booking conflict and transaction failure rate | Detects scheduling defects or abusive activity. | Unusual increase against baseline. |
+| Database connections and query performance | Prevents saturation. | Connection pool near limit; slow query threshold exceeded. |
+| Background job failures | Reminders may stop. | Job failure or growing outbox backlog. |
+| Notification delivery failures | Customers may miss confirmations. | Failure rate above agreed threshold. |
+| SignalR connection health | Live queue screens depend on it. | Drop in connected clients. |
+| Login and booking spikes | Possible abuse. | Rate far above baseline. |
+[/TABLE]
+
+## 13.5 Release readiness checklist
+All Must requirements have passing acceptance tests.
+Security tests, including cross-tenant checks, have passed.
+Backups are configured and a restore has been tested.
+Monitoring and alerting are active and an on-call contact is named.
+Support contact, onboarding material and manual fallback instructions are available to pilot businesses.
+Legal review of privacy notice, terms and retention is complete.
+
+## 14. Rollout and implementation roadmap
+The schedule below is a planning baseline for a small development team. Durations are indicative and must be adjusted after requirements interviews and technical spikes.
+
+## 14.1 Phases
+
+[TABLE 52]
+| Phase | Work | Exit criteria | Indicative duration |
+| 0. Discovery | Interview businesses, observe current workflows, validate pricing and calendar maintenance willingness. | Validated workflows, pilot candidates, signed-off scope. | 2 to 3 weeks |
+| 1. Foundation | Repository, CI, authentication, business and branch model, roles and tenant isolation. | Users and business members work securely. | 2 to 3 weeks |
+| 2. Directory and catalog | Business profiles, branches, services, employees or providers and specialties. | Businesses can publish accurate public profiles. | 2 weeks |
+| 3. Scheduling | Recurring schedules, breaks, availability blocks, slot calculation and conflict protection. | Slot engine passes unit and concurrency tests. | 3 weeks |
+| 4. Appointments | Customer booking, cancellation and reschedule, business calendar and reminders. | Clinic and service-business appointment journey works end to end. | 3 weeks |
+| 5. Queue | Walk-in ticket creation, QR entry, staff actions and live updates. | Salon, barbershop and spa queue lifecycle works. | 3 weeks |
+| 6. Dashboard and reports | Operational dashboards, basic metrics, audit history and support tools. | Pilot owners can operate without developer intervention. | 2 weeks |
+| 7. Hardening | Security, privacy, performance, backups, user acceptance and bug fixing. | Release checklist passed. | 2 to 3 weeks |
+| 8. Pilot | Onboard two or three businesses, train staff, measure usage and iterate. | Evidence of adoption and willingness to pay. | About 4 weeks |
+[/TABLE]
+
+## 14.2 Suggested MVP build order
+Build identity, business, branch and membership foundations.
+Build the service and provider catalogue and schedules.
+Build availability calculation and appointment booking before queue complexity.
+Pilot clinic booking with one clinic that agrees to maintain its Qetaro calendar.
+Build queue features for a salon or barbershop pilot.
+Add reminders, QR join and reports after the core workflows are reliable.
+Add a mobile app only if the mobile web experience and pilot feedback justify it.
+
+## 14.3 Pilot plan
+
+## Selection criteria
+The owner is willing to give structured feedback and let staff change a small part of their routine.
+At least one receptionist or staff member is available to be trained and to act as the day-to-day contact.
+For a clinic: willingness to keep the Qetaro calendar aligned with the real doctor schedule.
+Adequate internet connectivity and a device for staff to use during opening hours.
+
+## Four-week timeline
+
+[TABLE 53]
+| Week | Focus | Activities |
+| Before week 1 | Setup | Configure business, services, staff and schedules; train owner, receptionist and providers; agree the manual fallback. |
+| Week 1 | Guided use | Daily check-in with the receptionist; fix configuration problems quickly; watch calendar freshness. |
+| Week 2 | Normal operation | Reduce support visits; review bookings, conflicts and notification delivery. |
+| Week 3 | Optimization | Tune policies, reminders and queue rules from observed behavior. |
+| Week 4 | Evaluation | Collect metrics, interview owner, staff and customers; discuss paid plan. |
+[/TABLE]
+
+## Go or no-go criteria
+No unresolved double-booking or cross-tenant data exposure.
+Staff use Qetaro as the primary record for the pilot services.
+The owner can explain the value and states a willingness to continue or pay.
+Support effort is sustainable for the planned number of businesses.
+
+## 15. Risks, assumptions and open decisions
+
+## 15.1 Risk register
+
+[TABLE 54]
+| Risk or assumption | Impact | Mitigation or decision |
+| Clinic calendar is not kept current | Patients may book a time that is not actually free. | Make calendar maintenance a clinic onboarding requirement; quick block-time interface; freshness warning; pause booking if stale. |
+| Clinic staff resist a second dashboard | Low adoption and unreliable availability. | Keep the clinic workflow extremely small; interview receptionists; demonstrate value; do not require integration. |
+| Business willingness to pay is unknown | Revenue model may fail. | Test price with real owners before building billing. |
+| Customers do not install an app | Low booking adoption. | Prioritize mobile web, QR and shareable business links. |
+| SMS costs or provider availability | Reminders may be expensive or unreliable. | Start with in-app and email where practical; validate SMS provider and costs before promising it. |
+| Double booking under concurrency | Loss of trust. | Transactional booking plus database overlap protection. |
+| Staff share accounts | Poor audit trail and security. | Individual staff accounts and role-based access. |
+| Internet outages | Businesses may not access the dashboard. | Document a manual fallback; reconcile actions when online; do not silently accept unconfirmed bookings. |
+| Too many categories at launch | Product becomes complex. | Pilot clinics and service businesses separately; expand after validation. |
+| Misleading wait estimates | Customers lose trust in the queue. | Label estimates as approximate; measure error during the pilot; tune the formula. |
+| Data protection obligations unclear | Legal exposure. | Obtain legal review of privacy, retention and terms before launch. |
+[/TABLE]
+
+## 15.2 Decisions to finalize before implementation
+
+[TABLE 55]
+| Decision | Recommendation |
+| Will clinic bookings be instantly confirmed for all providers, or can a clinic pause direct booking when its calendar is not current? | Allow pause and stale-calendar protection. |
+| Will patients need an account before booking, or can they book with a verified phone number? | Lightweight phone verification. |
+| Can customers cancel or reschedule themselves, and what is the cutoff? | Set per-business policy. |
+| Will clinics publish consultation prices? | Make price optional and transparent. |
+| Will staff be able to book on behalf of a walk-in patient? | Yes, but clinic Version 1 remains appointment-only; staff can create a future appointment, not a live queue ticket. |
+| Which notification channels are available and affordable in Ethiopia? | Validate before selecting a provider. |
+| Will Qetaro charge businesses monthly, per booking or both? | Validate through interviews. |
+| Should appointments take priority over walk-ins in the queue, and how much capacity is reserved? | Decide per pilot business during onboarding; default to appointments first within their grace window. |
+| What are the data retention periods? | Set with legal review before production. |
+[/TABLE]
+
+## 15.3 Non-negotiable product truth
+
+[TABLE 56]
+| Statement. For a clinic without integration, Qetaro can provide direct booking only if clinic staff keep Qetaro's calendar aligned with the real doctor schedule. There is no technical method for Qetaro to know about appointments in a disconnected system automatically. This limitation must be explicit in sales, onboarding and product operations. |
+[/TABLE]
+
+## Appendix A. Glossary
+
+[TABLE 57]
+| Term | Meaning |
+| Business | A clinic, salon, barbershop or spa using Qetaro. |
+| Branch | A physical location belonging to a business. |
+| Provider or employee | A doctor, barber, stylist, therapist or other service worker. |
+| Service | A bookable offering such as consultation, haircut or facial. |
+| Availability slot | A time interval that can be reserved for a service and provider. |
+| Availability block | A period during which a provider cannot be booked. |
+| Appointment | A reservation for a future date and time. |
+| Queue ticket | A place in an immediate walk-in service queue. |
+| Tenant isolation | Ensuring one business cannot access another business's private data. |
+| Idempotency key | A unique request key that prevents duplicate booking creation on retries. |
+| Outbox | A durable record of an event to be processed asynchronously, such as sending a reminder. |
+| Calendar freshness | How recently a clinic confirmed or edited its Qetaro availability. |
+| Exclusion constraint | A PostgreSQL constraint that prevents overlapping ranges for the same key. |
+| Modular monolith | A single deployable application organized into well-separated modules. |
+| RTO and RPO | Recovery time objective and recovery point objective: how long recovery may take and how much data loss is tolerable. |
+[/TABLE]
+
+## Appendix B. Initial product backlog
+
+[TABLE 58]
+| Epic | Initial user story | Acceptance focus |
+| Discovery | As a customer, I can search businesses by category and location so I can find a provider. | Results show only verified, active businesses. |
+| Clinic booking | As a patient, I can view a doctor's available times and book one directly. | AT-001, AT-002 |
+| Clinic calendar | As a receptionist, I can block time for external appointments so Qetaro does not offer it. | AT-003, AT-014 |
+| Service booking | As a customer, I can book a salon service with a selected employee. | AT-004, AT-005 |
+| Queue | As a customer, I can join a walk-in queue and receive a ticket. | AT-008, AT-016 |
+| Queue operations | As staff, I can call, start and complete the next ticket. | AT-008, AT-009 |
+| Business setup | As an owner, I can configure branches, services, staff and schedules. | Guided checklist completes. |
+| Notifications | As a customer, I receive booking confirmation and reminders. | AT-010 |
+| Administration | As a super admin, I can verify businesses before public listing. | AT-011 |
+| Reporting | As an owner, I can see bookings, cancellations, no-shows and queue activity. | Report figures match recorded data. |
+| Self-service changes | As a customer, I can cancel or reschedule within the policy cutoff. | AT-015, AT-018 |
+| Privacy | As a customer, I see only my own records and public screens show no personal data. | AT-006, AT-007, AT-017 |
+[/TABLE]
+
+## Appendix C. Recommended first pilot
+A balanced pilot can include one private clinic willing to maintain a Qetaro doctor calendar, one salon and one barbershop. Keep the pilot small enough to support closely. For the clinic, measure calendar freshness and booking accuracy; for service businesses, measure queue throughput and staff adoption. Do not onboard a clinic that refuses the calendar-maintenance responsibility.
+
+## Appendix D. Requirements traceability
+The matrix links the main functional requirements to the modules, interfaces and acceptance scenarios that realize and verify them.
+
+[TABLE 59]
+| Requirement | Module | Principal interface | Acceptance |
+| FR-001, FR-025 | Identity and Access | Authentication endpoints | AT-007 |
+| FR-002 to FR-004, FR-029, FR-032 | Business Directory | Business and admin endpoints | AT-011 |
+| FR-005, FR-006, FR-008 | Catalog | Services and providers endpoints | AT-005 |
+| FR-007, FR-009, FR-011, FR-027 | Scheduling | Schedules, blocks and availability endpoints | AT-003, AT-004, AT-014 |
+| FR-010, FR-012, FR-013, FR-026, FR-033 | Appointments | Appointment endpoints | AT-001, AT-002, AT-013, AT-015, AT-018 |
+| FR-014, FR-015, FR-018, FR-019, FR-028 | Queue | Queue ticket endpoints and real-time events | AT-008, AT-009, AT-012, AT-016, AT-017 |
+| FR-016 | Real-time | SignalR hubs | AT-008 |
+| FR-017, FR-034 | Notifications | Outbox and background jobs | AT-010 |
+| FR-020, FR-035 | Audit and Reporting | Reporting endpoints | Report validation |
+| FR-021 | Feedback | Feedback endpoint | Feedback validation |
+| FR-022 | Subscriptions | Subscription endpoints | Plan display |
+| FR-023, FR-036 | Audit and Reporting | Audit log | AT-020 |
+| FR-024, FR-030, FR-031 | Business Directory and platform | Branch endpoints and localization | AT-019 |
+[/TABLE]
+
+## Final note
+This document is a detailed Version 1 baseline, not a substitute for interviews, legal review or a technical design review. Before coding, validate the clinic calendar process with receptionists and validate service-business queue rules with owners and employees. Update the specification when real operating practices differ from the assumptions here.

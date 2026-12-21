@@ -1,0 +1,206 @@
+import "server-only";
+
+import { db } from "@/lib/db";
+import { notFound } from "@/lib/errors";
+import { formatMoney } from "@/lib/datetime";
+
+export interface BusinessListItem {
+  id: string;
+  name: string;
+  slug: string;
+  category: "CLINIC" | "SALON" | "BARBERSHOP" | "SPA";
+  description: string | null;
+  area: string | null;
+  address: string;
+  serviceCount: number;
+  providerCount: number;
+  fromPrice: string | null;
+}
+
+export interface BusinessSearchParams {
+  q?: string;
+  category?: "CLINIC" | "SALON" | "BARBERSHOP" | "SPA";
+  limit?: number;
+}
+
+export async function searchBusinesses(params: BusinessSearchParams): Promise<BusinessListItem[]> {
+  const limit = Math.min(Math.max(params.limit ?? 24, 1), 50);
+  const q = params.q?.trim();
+
+  const businesses = await db.business.findMany({
+    where: {
+      verificationStatus: "APPROVED",
+      ...(params.category ? { category: params.category } : {}),
+      branches: { some: { isActive: true } },
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              { description: { contains: q, mode: "insensitive" } },
+              { branches: { some: { area: { contains: q, mode: "insensitive" } } } },
+              {
+                branches: {
+                  some: {
+                    services: {
+                      some: { active: true, name: { contains: q, mode: "insensitive" } },
+                    },
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    },
+    include: {
+      branches: {
+        where: { isActive: true },
+        orderBy: { createdAt: "asc" },
+        take: 1,
+        include: {
+          services: {
+            where: { active: true },
+            select: { price: true, currency: true },
+          },
+          employees: { where: { active: true }, select: { id: true } },
+        },
+      },
+    },
+    orderBy: [{ category: "asc" }, { name: "asc" }],
+    take: limit,
+  });
+
+  return businesses.flatMap((business) => {
+    const branch = business.branches[0];
+    if (!branch) return [];
+    const prices = branch.services
+      .map((s) => (s.price === null ? null : Number(s.price)))
+      .filter((v): v is number => v !== null && !Number.isNaN(v));
+    const minPrice = prices.length > 0 ? Math.min(...prices) : null;
+
+    return [
+      {
+        id: business.id,
+        name: business.name,
+        slug: business.slug,
+        category: business.category,
+        description: business.description,
+        area: branch.area,
+        address: branch.address,
+        serviceCount: branch.services.length,
+        providerCount: branch.employees.length,
+        fromPrice:
+          minPrice === null
+            ? null
+            : `from ${formatMoney(minPrice, branch.services[0]?.currency ?? "ETB")}`,
+      },
+    ];
+  });
+}
+
+export interface BusinessProfile {
+  id: string;
+  name: string;
+  slug: string;
+  category: "CLINIC" | "SALON" | "BARBERSHOP" | "SPA";
+  description: string | null;
+  phone: string;
+  email: string | null;
+  branches: {
+    id: string;
+    name: string;
+    address: string;
+    area: string | null;
+    timezone: string;
+    hours: { weekday: number; openMinute: number; closeMinute: number; isClosed: boolean }[];
+    services: {
+      id: string;
+      name: string;
+      description: string | null;
+      durationMinutes: number;
+      price: string | null;
+      currency: string;
+      providerIds: string[];
+    }[];
+    providers: {
+      id: string;
+      displayName: string;
+      title: string | null;
+      specialty: string | null;
+      bio: string | null;
+    }[];
+  }[];
+}
+
+export async function getBusinessProfile(slug: string): Promise<BusinessProfile> {
+  const business = await db.business.findFirst({
+    where: { slug, verificationStatus: "APPROVED" },
+    include: {
+      branches: {
+        where: { isActive: true },
+        orderBy: { createdAt: "asc" },
+        include: {
+          hours: { orderBy: { weekday: "asc" } },
+          services: {
+            where: { active: true },
+            orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+            include: { employeeServices: { select: { employeeId: true } } },
+          },
+          employees: {
+            where: { active: true },
+            orderBy: { displayName: "asc" },
+            select: {
+              id: true,
+              displayName: true,
+              title: true,
+              specialty: true,
+              bio: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!business) throw notFound("That business could not be found.");
+
+  return {
+    id: business.id,
+    name: business.name,
+    slug: business.slug,
+    category: business.category,
+    description: business.description,
+    phone: business.phone,
+    email: business.email,
+    branches: business.branches.map((branch) => ({
+      id: branch.id,
+      name: branch.name,
+      address: branch.address,
+      area: branch.area,
+      timezone: branch.timezone,
+      hours: branch.hours.map((h) => ({
+        weekday: h.weekday,
+        openMinute: h.openMinute,
+        closeMinute: h.closeMinute,
+        isClosed: h.isClosed,
+      })),
+      services: branch.services.map((service) => ({
+        id: service.id,
+        name: service.name,
+        description: service.description,
+        durationMinutes: service.durationMinutes,
+        price: service.price === null ? null : service.price.toString(),
+        currency: service.currency,
+        providerIds: service.employeeServices.map((es) => es.employeeId),
+      })),
+      providers: branch.employees,
+    })),
+  };
+}
+
+export async function listVerifiedBusinessSlugs(): Promise<{ slug: string }[]> {
+  return db.business.findMany({
+    where: { verificationStatus: "APPROVED", branches: { some: { isActive: true } } },
+    select: { slug: true },
+    orderBy: { name: "asc" },
+  });
+}

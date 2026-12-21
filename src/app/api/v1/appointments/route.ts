@@ -1,0 +1,36 @@
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { apiError, apiJson, parseJson } from "@/lib/http";
+import { createAppointment } from "@/modules/appointments/booking";
+
+const bodySchema = z.object({
+  branchId: z.string().uuid().optional(),
+  providerId: z.string().uuid("Choose a provider."),
+  serviceId: z.string().uuid("Choose a service."),
+  startsAt: z.string().datetime({ offset: true, message: "Choose a valid time." }),
+  customerNote: z.string().trim().max(300).optional().or(z.literal("")),
+  idempotencyKey: z.string().trim().min(8).max(120).optional(),
+});
+
+export async function POST(request: Request) {
+  try {
+    const user = await requireUser();
+    const body = await parseJson(request, bodySchema);
+
+    const result = await createAppointment({
+      actorUserId: user.id,
+      customerId: user.id,
+      source: "ONLINE",
+      providerId: body.providerId,
+      serviceId: body.serviceId,
+      branchId: body.branchId ?? null,
+      startsAt: new Date(body.startsAt),
+      customerNote: body.customerNote?.trim() || null,
+      idempotencyKey: body.idempotencyKey ?? null,
+    });
+
+    return apiJson(request, result, { status: result.replayed ? 200 : 201 });
+  } catch (error) {
+    return apiError(request, error);
+  }
+}

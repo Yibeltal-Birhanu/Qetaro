@@ -1,0 +1,142 @@
+import "server-only";
+
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { conflict, unauthenticated, validationError } from "@/lib/errors";
+import { hashPassword, verifyPassword } from "@/lib/password";
+import { normalizeEthiopianPhone } from "@/lib/phone";
+import { createSessionForUser, destroyCurrentSession } from "@/lib/session";
+import { isPrismaUniqueViolation } from "@/modules/identity/access";
+import { recordAudit } from "@/modules/audit/service";
+
+const COMMON_PASSWORDS = new Set([
+  "password",
+  "password1",
+  "12345678",
+  "123456789",
+  "qwerty12",
+  "qwerty123",
+  "iloveyou",
+  "admin123",
+]);
+
+export const registerInputSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your full name.").max(160),
+  phone: z.string().trim().min(7).max(24),
+  email: z.string().trim().email("Enter a valid email address.").max(254).optional().or(z.literal("")),
+  password: z.string().min(8, "Use at least 8 characters.").max(200),
+});
+
+export type RegisterInput = z.infer<typeof registerInputSchema>;
+
+export const loginInputSchema = z.object({
+  phone: z.string().trim().min(7).max(24),
+  password: z.string().min(1).max(200),
+});
+
+export type LoginInput = z.infer<typeof loginInputSchema>;
+
+export function assertPasswordPolicy(password: string): void {
+  if (password.length < 8) throw validationError("Use a password of at least 8 characters.");
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    throw validationError("Include at least one letter and one number in your password.");
+  }
+  if (COMMON_PASSWORDS.has(password.toLowerCase())) {
+    throw validationError("That password is too common. Choose another one.");
+  }
+}
+
+export interface AuthResult {
+  userId: string;
+  fullName: string;
+  phone: string;
+  isPlatformAdmin: boolean;
+}
+
+export async function registerCustomer(input: RegisterInput): Promise<AuthResult> {
+  const phone = normalizeEthiopianPhone(input.phone);
+  if (!phone) {
+    throw validationError("Enter a valid Ethiopian mobile number, for example 0912 345 678.");
+  }
+
+  assertPasswordPolicy(input.password);
+  const passwordHash = await hashPassword(input.password);
+  const email = input.email && input.email.length > 0 ? input.email.toLowerCase() : null;
+
+  let user: { id: string; fullName: string; phone: string; isPlatformAdmin: boolean };
+  try {
+    user = await db.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          fullName: input.fullName.trim(),
+          phone,
+          email,
+          passwordHash,
+        },
+        select: { id: true, fullName: true, phone: true, isPlatformAdmin: true },
+      });
+      await recordAudit(tx, {
+        actorId: created.id,
+        action: "user.registered",
+        entityType: "user",
+        entityId: created.id,
+        metadata: { channel: "web" },
+      });
+      return created;
+    });
+  } catch (error) {
+    if (isPrismaUniqueViolation(error)) {
+      throw conflict("An account already exists for this phone number.");
+    }
+    throw error;
+  }
+
+  await createSessionForUser(user.id);
+
+  return {
+    userId: user.id,
+    fullName: user.fullName,
+    phone: user.phone,
+    isPlatformAdmin: user.isPlatformAdmin,
+  };
+}
+
+export async function login(input: LoginInput): Promise<AuthResult> {
+  const phone = normalizeEthiopianPhone(input.phone);
+  //401 for every credential failure so the response never reveals whether the
+  // account exists.
+  const invalid = unauthenticated("The phone number or password is not correct.");
+  if (!phone) throw invalid;
+
+  const user = await db.user.findUnique({
+    where: { phone },
+    select: {
+      id: true,
+      fullName: true,
+      phone: true,
+      passwordHash: true,
+      status: true,
+      isPlatformAdmin: true,
+    },
+  });
+
+  if (!user) throw invalid;
+  const valid = await verifyPassword(user.passwordHash, input.password);
+  if (!valid) throw invalid;
+  if (user.status !== "ACTIVE") {
+    throw conflict("This account is suspended. Contact support.");
+  }
+
+  await createSessionForUser(user.id);
+
+  return {
+    userId: user.id,
+    fullName: user.fullName,
+    phone: user.phone,
+    isPlatformAdmin: user.isPlatformAdmin,
+  };
+}
+
+export async function logout(): Promise<void> {
+  await destroyCurrentSession();
+}
