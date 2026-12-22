@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Mail, Phone, User } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { apiPost, ApiRequestError } from "@/lib/client";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { normalizeEthiopianPhone } from "@/lib/phone";
 import { loginDestination } from "@/lib/safe-next";
 import { Alert } from "@/components/ui/alert";
 
@@ -18,6 +19,7 @@ export function AuthForm({
   next: string;
 }) {
   const router = useRouter();
+  const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -26,20 +28,27 @@ export function AuthForm({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
+    if (pending) return;
     setFormError(null);
     setFieldErrors({});
 
     const data = new FormData(event.currentTarget);
+    const phone = String(data.get("phone") ?? "");
+    if (!normalizeEthiopianPhone(phone)) {
+      setFieldErrors({ phone: "Enter an Ethiopian mobile number, such as 0912 345 678." });
+      event.currentTarget.querySelector<HTMLInputElement>("#phone")?.focus();
+      return;
+    }
+    setPending(true);
     const payload = isRegister
       ? {
           fullName: String(data.get("fullName") ?? ""),
-          phone: String(data.get("phone") ?? ""),
+          phone,
           email: String(data.get("email") ?? ""),
           password: String(data.get("password") ?? ""),
         }
       : {
-          phone: String(data.get("phone") ?? ""),
+          phone,
           password: String(data.get("password") ?? ""),
         };
 
@@ -71,130 +80,92 @@ export function AuthForm({
   const otherHref = isRegister ? `/login${nextQuery}` : `/register${nextQuery}`;
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-5">
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
 
-      {isRegister ? (
-        <>
-          <Field id="fullName" label="Full name" required error={fieldErrors.fullName}>
-            <Input
-              id="fullName"
-              name="fullName"
-              autoComplete="name"
-              required
-              aria-invalid={Boolean(fieldErrors.fullName)}
-              aria-describedby={fieldErrors.fullName ? "fullName-error" : undefined}
-              placeholder="Hanna Bekele"
-              leftIcon={<User aria-hidden="true" className="size-4" />}
-            />
-          </Field>
+      {isRegister && (
+        <Field id="fullName" label="Full name" error={fieldErrors.fullName}>
+          <Input
+            id="fullName"
+            name="fullName"
+            autoComplete="name"
+            required
+            minLength={2}
+            maxLength={160}
+            aria-invalid={Boolean(fieldErrors.fullName)}
+            aria-describedby={fieldErrors.fullName ? "fullName-error" : undefined}
+            className="h-12 text-base"
+          />
+        </Field>
+      )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field
-              id="email"
-              label="Email address"
-              error={fieldErrors.email}
-              hint="Optional. Used for receipts and updates."
-            >
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={fieldErrors.email ? "email-error" : "email-hint"}
-                placeholder="you@example.com"
-                leftIcon={<Mail aria-hidden="true" className="size-4" />}
-              />
-            </Field>
-
-            <Field
-              id="phone"
-              label="Mobile number"
-              required
-              error={fieldErrors.phone}
-              hint="Ethiopian mobile number, for example 0912 345 678."
-            >
-              <Input
-                id="phone"
-                name="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                required
-                aria-invalid={Boolean(fieldErrors.phone)}
-                aria-describedby={
-                  fieldErrors.phone ? "phone-error" : "phone-hint"
-                }
-                placeholder="0912 345 678"
-                leftIcon={<Phone aria-hidden="true" className="size-4" />}
-              />
-            </Field>
-          </div>
-        </>
-      ) : null}
-
-      <Field
-        id="phone"
-        label="Mobile number"
-        required
-        error={fieldErrors.phone}
-        hint={!isRegister ? "Sign in with your registered mobile number." : undefined}
-      >
+      <Field id="phone" label="Mobile number" error={fieldErrors.phone}>
         <Input
           id="phone"
           name="phone"
           type="tel"
-          inputMode="tel"
-          autoComplete="tel"
+          autoComplete={isRegister ? "tel" : "username"}
           required
+          maxLength={24}
           aria-invalid={Boolean(fieldErrors.phone)}
-          aria-describedby={
-            fieldErrors.phone ? "phone-error" : !isRegister ? "phone-hint" : undefined
-          }
+          aria-describedby={fieldErrors.phone ? "phone-error" : undefined}
           placeholder="0912 345 678"
-          leftIcon={<Phone aria-hidden="true" className="size-4" />}
+          className="h-12 text-base"
         />
       </Field>
+
+      {isRegister && (
+        <Field id="email" label="Email address (optional)" error={fieldErrors.email}>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? "email-error" : undefined}
+            className="h-12 text-base"
+          />
+        </Field>
+      )}
 
       <Field
         id="password"
         label="Password"
-        required
         error={fieldErrors.password}
-        hint={
-          isRegister
-            ? "At least 8 characters, with one letter and one number."
-            : undefined
-        }
+        hint={isRegister ? "Use at least 8 characters, including a letter and a number." : undefined}
       >
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete={isRegister ? "new-password" : "current-password"}
-          required
-          minLength={isRegister ? 8 : undefined}
-          aria-invalid={Boolean(fieldErrors.password)}
-          aria-describedby={
-            fieldErrors.password ? "password-error" : isRegister ? "password-hint" : undefined
-          }
-          placeholder={isRegister ? "Choose a password" : "Your password"}
-        />
+        <div className="relative">
+          <Input
+            id="password"
+            name="password"
+            type={visible ? "text" : "password"}
+            autoComplete={isRegister ? "new-password" : "current-password"}
+            required
+            minLength={isRegister ? 8 : undefined}
+            maxLength={200}
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? "password-error" : isRegister ? "password-hint" : undefined}
+            className="h-12 pr-14 text-base"
+          />
+          <button
+            type="button"
+            onClick={() => setVisible(!visible)}
+            aria-label={visible ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-control text-ink-soft hover:text-brand"
+          >
+            {visible ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+          </button>
+        </div>
       </Field>
 
-      <Button type="submit" loading={pending} className="w-full">
-        {pending ? (
-          isRegister ? "Creating account" : "Signing in"
-        ) : (
-          <>
-            {isRegister ? "Create account" : "Sign in"}
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </>
-        )}
+      <Button type="submit" loading={pending} className="h-12 w-full text-base">
+        {pending
+          ? isRegister ? "Creating account" : "Signing in"
+          : isRegister ? "Create account" : "Sign in"}
       </Button>
 
-      <p className="text-center text-ui text-ink-faint">
+      <p className="text-center text-sm text-ink-soft">
         {isRegister ? "Already have an account?" : "New to Qetaro?"}{" "}
         <Link href={otherHref} className="font-medium text-brand hover:text-brand-strong">
           {isRegister ? "Sign in" : "Create an account"}

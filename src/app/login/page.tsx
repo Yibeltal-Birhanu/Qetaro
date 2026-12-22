@@ -24,16 +24,9 @@ export default async function LoginPage({
 
   return (
     <AuthShell
-      eyebrow="Welcome back"
-      title="Sign in to your appointments."
-      description="Use the mobile number you booked with."
+      title="Sign in"
+      description="Use the mobile number linked to your Qetaro account."
     >
-      <div className="mb-5">
-        <h2 className="text-lg font-semibold text-ink">Sign in</h2>
-        <p className="mt-0.5 text-ui text-ink-faint">
-          One account works for every business on Qetaro.
-        </p>
-      </div>
       <AuthForm mode="login" next={explicitNext} />
     </AuthShell>
   );

@@ -3,12 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-/**
- * Public pages get the sticky top menu and footer. The dashboard and admin
- * workspaces are sidebar-only, so they render without site chrome. The header
- * and footer are server-rendered and passed in as props; this component only
- * decides where they appear.
- */
+// Account forms and workspaces provide their own navigation.
 export function AppChrome({
   header,
   footer,
@@ -19,7 +14,9 @@ export function AppChrome({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const workspace =
+  const standalone =
+    pathname === "/login" ||
+    pathname === "/register" ||
     pathname === "/dashboard" ||
     pathname.startsWith("/dashboard/") ||
     pathname === "/admin" ||
@@ -27,11 +24,11 @@ export function AppChrome({
 
   return (
     <>
-      {workspace ? null : header}
+      {standalone ? null : header}
       <main id="main" className="flex-1">
         {children}
       </main>
-      {workspace ? null : footer}
+      {standalone ? null : footer}
     </>
   );
 }

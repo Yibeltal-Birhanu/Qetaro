@@ -1,109 +1,34 @@
-"use client";
-
-import { useRef } from "react";
-import { Check, Clock3, ShieldCheck } from "lucide-react";
-
-/**
- * Layered 3D hero scene: a booking confirmation in front, a queue ticket and a
- * slot strip behind, two floating chips, and a receding grid plane. Pure CSS
- * depth (perspective and translateZ), with a slow float per layer and a pointer
- * tilt on fine pointers. Decorative, so it is hidden from assistive technology;
- * motion stops entirely under prefers-reduced-motion.
- */
-export function HeroScene() {
-  const stageRef = useRef<HTMLDivElement>(null);
-
-  function tilt(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.pointerType === "touch") return;
-    const stage = stageRef.current;
-    if (!stage) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-    stage.style.setProperty("--scene-ry", (x * 7).toFixed(2));
-    stage.style.setProperty("--scene-rx", (-y * 5).toFixed(2));
-  }
-
-  function resetTilt() {
-    const stage = stageRef.current;
-    if (!stage) return;
-    stage.style.setProperty("--scene-ry", "0");
-    stage.style.setProperty("--scene-rx", "0");
-  }
-
+/** Lake Hawassa, drawn in layers from the distant ridge to the near shore. */
+export function LakeScene({ className }: { className?: string }) {
   return (
-    <div
-      className="q-scene"
-      aria-hidden="true"
-      onPointerMove={tilt}
-      onPointerLeave={resetTilt}
-    >
-      <div className="q-scene-stage" ref={stageRef}>
-        <div className="q-scene-plane" />
-
-        {/* Queue ticket, behind and above */}
-        <div className="q-scene-card q-scene-back q-bob-alt">
-          <p className="eyebrow">Now serving</p>
-          <div className="mt-1 flex items-end justify-between gap-3">
-            <span className="tabular text-2xl font-semibold text-ink">A-12</span>
-            <span className="text-micro text-ink-faint">2 min ago</span>
-          </div>
-          <p className="mt-1 text-xs text-ink-soft">Your ticket: A-14</p>
-        </div>
-
-        {/* Booking confirmation, in front */}
-        <div className="q-scene-card q-scene-front q-bob">
-          <div className="flex items-center gap-2">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
-              <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
-            </span>
-            <span className="text-xs font-semibold text-ink">
-              Booking confirmed
-            </span>
-          </div>
-          <p className="mt-2 text-base font-semibold tracking-[-0.01em] text-ink">
-            Facial treatment
-          </p>
-          <p className="text-ui text-ink-soft">Lulu Beauty Lounge</p>
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2">
-            <span className="flex items-center gap-1.5 text-xs text-ink-faint">
-              <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />
-              Today, 3:30 PM
-            </span>
-            <span className="tabular text-xs font-medium text-ink-soft">
-              QTR-4821
-            </span>
-          </div>
-        </div>
-
-        {/* Slot strip, behind and below */}
-        <div className="q-scene-card q-scene-mid q-bob-slow">
-          <div className="flex items-center gap-2.5">
-            <span className="tabular rounded-full border border-line bg-sunken px-1 py-0.5 text-micro text-ink-soft">
-              2:00
-            </span>
-            <span className="tabular rounded-full border border-brand/40 bg-brand-soft px-1 py-0.5 text-micro font-semibold text-brand-ink">
-              3:30
-            </span>
-            <span className="tabular rounded-full border border-line bg-sunken px-1 py-0.5 text-micro text-ink-soft">
-              5:00
-            </span>
-          </div>
-        </div>
-
-        {/* Floating chips */}
-        <div className="q-scene-chip q-scene-chip-a q-bob-alt rounded-full border border-line bg-surface px-2.5 py-1 shadow-2">
-          <ShieldCheck aria-hidden="true" className="size-3.5 text-brand" />
-          <span className="text-xs font-medium text-ink-soft">
-            Verified institution
-          </span>
-        </div>
-        <div className="q-scene-chip q-scene-chip-b q-bob rounded-full border border-line bg-surface px-2 py-1 shadow-2">
-          <span className="size-1.5 shrink-0 rounded-full bg-success" />
-          <span className="text-xs font-medium text-ink-soft">4 waiting</span>
-        </div>
-      </div>
-    </div>
+    <svg className={className} viewBox="0 0 660 340" fill="none" aria-hidden="true">
+      <circle cx="366" cy="128" r="75" fill="#efae65" />
+      <path fill="#fff9e9" d="M72 112q20-7 55-8 26-23 66-4 28-1 39 9l72 3zm306-32 42-5q19-16 44-3 22-1 39 8z" />
+      <path fill="#aec7bb" d="M0 181l89-32 36 4 55-17 52 17 31-5 46 11 40-6 71 12 91-42 46 17 103-27v114H0z" />
+      <path fill="#699c91" d="M0 160q67-12 113 6t75 4l50-8q41-4 107 30l102-20 56-24 44 3 113-31v92H0z" />
+      <path fill="#39776d" d="M0 175q79-23 137 2l75 12 70 9H0zm363 23 113-19 55-15 129-16v59z" />
+      <path fill="#92c9be" d="M0 198h660v142H0z" />
+      <path fill="#d0e5ce" d="M0 204h464l-177 7 118 3-196 5 71 4-280 8zm0 48 140-8 59 2-49 4 178 4-328 6z" />
+      <path fill="#ffe0a1" d="M298 199h141l-91 6 53 1-82 3 51-7zm23 14 83-2-38 5h-54zm12 8h64l-70 4zm-9 11 52-2-15 4zm11 10h42l-31 3z" />
+      <path fill="#4d9b90" d="M660 204l-220 5 108 8-126 7 104 3-67 5 201 6zM0 284l177-15 113 3-86 5 173 6 135-30 148-1v88H0z" />
+      <g stroke="#fff4d8" strokeWidth="2" strokeLinecap="round">
+        <path d="M134 233h42m31-6h20m150 24h21m-12 12h45m-252 30h60m51-7h23m-50 20h79" />
+      </g>
+      <g fill="#123f3c">
+        <path d="M219 240q42 5 98-3l-12 10h-69z" />
+        <circle cx="269" cy="221" r="4" />
+        <path d="M259 242l4-15q8-6 11 1l2 14z" />
+        <path stroke="#123f3c" strokeWidth="2.5" d="M267 230l14 4 7-6m-9-5 22 32" />
+      </g>
+      <path d="M204 85q14-1 22 8 6-12 20-14m-3 27q10-2 17 5 4-9 15-11m-5-40q9 0 14 6 4-8 13-9" stroke="#235950" strokeWidth="3" strokeLinecap="round" />
+      <path fill="#24665a" d="M660 224q-58-5-76 9l-94 13-38 16 208 14z" />
+      <g fill="#123f3c">
+        <path d="M660 340H241q45-21 102-22 29-19 78-18 57-24 106-18l65-21 68-7z" />
+        <path d="M520 290q21-46 13-113l-52-41-40-5 4-5 38 3-18-24 7-2 24 30 37 26-4-47 8-5 7 52 32-29 18-37 8 6-15 32 45-19 5 6-55 24-33 38q-6 66 6 107z" />
+        <path d="M390 125q-13-8 8-16 2-11 25-12 9-11 33-6 0-14 29-16 19-13 48-8 27-9 41 2 22-8 36 7 32-2 50 16v29q-10 9-42 5-14 8-37-2l-13-10q-26 6-43-3l-23 1q-6 14-31 13-11 9-34 4-35 7-47-4z" />
+        <path d="M414 305q-4-27-18-46 24 13 27 35 0-31 13-44l-5 40q9-21 27-26l-23 40zm147-17q15-48 7-72 16 12 11 43 14-32 35-42-22 31-27 59z" />
+      </g>
+      <path fill="#236356" d="M392 114q8-14 31-17 9-11 33-6 0-14 29-16 19-13 48-8 27-9 41 2 22-8 36 7 32-2 50 16l-42-5-20 4q-29-13-65-1l-44 3-25 13z" />
+    </svg>
   );
 }

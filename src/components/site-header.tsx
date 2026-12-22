@@ -64,7 +64,7 @@ export function SiteHeader({ user, staff }: {
           <NavLink href="/appointments">My appointments</NavLink>
         </>
       )}
-      {user && <NavLink href="/dashboard" matchPrefix>Dashboard</NavLink>}
+      {staff && <NavLink href="/dashboard" matchPrefix>Dashboard</NavLink>}
       {user?.isPlatformAdmin && (
         <NavLink href="/admin" matchPrefix>
           <ShieldCheck aria-hidden="true" className="size-3.5" />
@@ -76,23 +76,23 @@ export function SiteHeader({ user, staff }: {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper">
-      <div className="shell flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
-        <div className="flex items-center gap-6">
+      <div className="shell flex min-h-16 flex-wrap items-center justify-between gap-x-1 gap-y-2 py-2">
+        <div className="flex items-center gap-4">
           <Link
             href={staff ? "/dashboard" : "/"}
             className="flex items-center gap-2.5 rounded-control py-1"
             aria-label="Qetaro home"
           >
             <BrandMark className="size-7" />
-            <BrandWordmark />
+            <BrandWordmark withAmharic={false} />
           </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
+          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {links}
           </nav>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1">
           {user ? (
             <>
               <span className="hidden max-w-40 truncate text-ui text-ink-faint md:inline">
@@ -109,7 +109,7 @@ export function SiteHeader({ user, staff }: {
                 Sign in
               </Link>
               <Link href="/register" className={buttonClass({ size: "sm" })}>
-                Create account
+                Sign up
               </Link>
             </>
           )}
@@ -118,7 +118,7 @@ export function SiteHeader({ user, staff }: {
 
       <nav
         aria-label="Main, compact"
-        className="shell flex items-center gap-1 overflow-x-auto border-t border-line py-1.5 sm:hidden"
+        className="shell flex items-center gap-1 overflow-x-auto border-t border-line py-1.5 md:hidden"
       >
         {links}
       </nav>
