@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { FileCheck2 } from "lucide-react";
+import { idFileMessage, maxIdBytes } from "@/lib/id-upload";
 import { Field, Input } from "@/components/ui/field";
 
 export function IdentityFields() {
@@ -21,16 +22,16 @@ export function IdentityFields() {
           autoComplete="off" required aria-describedby="tin-hint" />
       </Field>
       <Field id="idPhoto" label="Photo of the owner’s ID" error={error}
-        hint="Upload a clear JPEG or PNG up to 5 MB. Include all four corners and keep the name and photo readable.">
+        hint="Upload a clear JPEG or PNG up to 5 MB. Large photos are resized on your device. Keep all four corners visible.">
         <input type="file" name="idPhoto" id="idPhoto" accept="image/png,image/jpeg" required
           aria-describedby={error ? "idPhoto-error" : "idPhoto-hint"}
           className="block w-full min-w-0 cursor-pointer rounded-control border border-dashed border-line-strong p-3 text-sm file:mr-3 file:rounded-control file:bg-brand-soft file:px-3 file:py-2 file:font-medium file:text-brand-ink"
           onChange={(event) => {
             const input = event.currentTarget;
             const file = input.files?.[0];
-            const invalid = file && (file.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png"].includes(file.type));
+            const invalid = file && (file.size > maxIdBytes || !["image/jpeg", "image/png"].includes(file.type));
             if (invalid) input.value = "";
-            setError(invalid ? "Select a JPEG or PNG up to 5 MB." : "");
+            setError(invalid ? idFileMessage : "");
             setPreview(file && !invalid ? URL.createObjectURL(file) : "");
           }} />
       </Field>

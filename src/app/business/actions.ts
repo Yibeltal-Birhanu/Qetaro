@@ -12,12 +12,12 @@ import { cancelCheckout, startCheckout, verifyCheckout } from "@/modules/billing
 import { db } from "@/lib/db";
 
 export async function businessAction(form: FormData) {
-  const user = await requireUser();
-  if (user.isPlatformAdmin) return "Use a separate owner account.";
-  const [member] = await listMemberships(user.id);
   const action = form.get("action");
   let destination = "/business";
   try {
+    const user = await requireUser();
+    if (user.isPlatformAdmin) return "Use a separate owner account.";
+    const [member] = await listMemberships(user.id);
     if (!member && action === "apply") {
       await applyForBusiness(user.id, form);
     } else if (member?.role === "OWNER" && action === "identity") {
