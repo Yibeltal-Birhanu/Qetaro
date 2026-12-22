@@ -5,6 +5,19 @@ import 'package:qetaro_customer/main.dart';
 
 class TestApi extends CustomerApi {
   bool booked = false;
+  @override
+  Future<bool> openCheckout(String url) async => true;
+  Data get deposit => {
+    'id': 'txn',
+    'status': 'PENDING',
+    'startsAt': when,
+    'amount': '125.00',
+    'balance': '125.00',
+    'checkoutUrl': 'https://checkout.chapa.co/test',
+    'expiresAt': DateTime.now()
+        .add(const Duration(minutes: 10))
+        .toIso8601String(),
+  };
   final business = {
     'name': 'Lake Studio',
     'slug': 'lake',
@@ -67,8 +80,12 @@ class TestApi extends CustomerApi {
         expect(body!['idempotencyKey'], isNotEmpty);
         expect(body['startsAt'], when);
         expect(body['providerId'], 'sam');
+        expect(body['expectedTotal'], '250');
+        return {'deposit': deposit};
+      case 'customer/deposits':
+        expect(body!['id'], 'txn');
         booked = true;
-        return {'reference': 'QA123'};
+        return {...deposit, 'status': 'PAID', 'reference': 'QA123'};
       case 'customer/appointments':
         return {
           'upcoming': [
@@ -101,6 +118,13 @@ class TestApi extends CustomerApi {
 }
 
 void main() {
+  test('Odd santim rounds up the deposit without overcharging', () {
+    expect(quote({'price': '101.01', 'currency': 'ETB'}), (
+      due: '50.51',
+      balance: '50.50',
+    ));
+    expect(quote({'price': null, 'currency': 'ETB'}), isNull);
+  });
   testWidgets('New customer registration from Account', (tester) async {
     final api = TestApi();
     await tester.pumpWidget(Qetaro(api: api));
@@ -150,11 +174,14 @@ void main() {
     await tap('Lake Studio');
     await tap('Haircut');
     await tap('12:00 PM');
-    await tap('Review appointment');
+    await tap('Continue');
     await tester.enterText(find.byType(TextField).at(0), '0912345678');
     await tester.enterText(find.byType(TextField).at(1), 'example123');
     await tap('Sign in');
-    await tap('Confirm booking');
+    expect(find.textContaining('ETB 125.00 due'), findsOneWidget);
+    await tap('Pay ETB 125.00 with Chapa');
+    expect(api.booked, isFalse);
+    await tap('Check payment');
     expect(find.text('Booking confirmed'), findsOneWidget);
     await tap('View appointments');
     await tap('Reschedule');

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -36,6 +37,15 @@ class CustomerApi {
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 8);
   final user = ValueNotifier<Data?>(null);
   String? _token;
+
+  Future<bool> openCheckout(String url) async {
+    final uri = Uri.parse(url);
+    if (uri.scheme != 'https' ||
+        !(uri.host == 'chapa.co' || uri.host.endsWith('.chapa.co'))) {
+      return false;
+    }
+    return launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   Future<void> restore() async {
     try {

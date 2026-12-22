@@ -410,9 +410,11 @@ class _ProfileState extends State<Profile> {
     ),
   );
   Widget service(Data b, Data branch, Data s) {
+    final payment = quote(s);
     final providers = rows(
       branch['providers'],
     ).where((p) => s['providerIds'].contains(p['id'])).toList();
+    if (payment == null) providers.clear();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: panel(
@@ -427,10 +429,16 @@ class _ProfileState extends State<Profile> {
                     Text(s['description'], style: small),
                   Text(
                     providers.isEmpty
-                        ? 'Currently unavailable'
+                        ? payment == null
+                              ? 'Call the branch for a price'
+                              : 'Currently unavailable'
                         : "${s['durationMinutes']} min   ·   ${cost(s)}",
                     style: small.copyWith(color: teal),
                   ),
+                  if (payment != null &&
+                      payment.due != "0.00" &&
+                      providers.isNotEmpty)
+                    Text("ETB ${payment.due} to book (50%)", style: small),
                 ],
               ),
             ),

@@ -50,6 +50,8 @@ class _BookingState extends State<Booking> {
     }
     final when = selection!;
     final moving = widget.original != null;
+    final price = quote(widget.service);
+    final paying = !moving && price != null && price.due != '0.00';
     final proceed = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -62,7 +64,11 @@ class _BookingState extends State<Booking> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                moving ? 'Review new time' : 'Review appointment',
+                moving
+                    ? 'Review new time'
+                    : paying
+                    ? 'Your deposit'
+                    : 'Review appointment',
                 style: heading,
               ),
               gap,
@@ -90,9 +96,17 @@ class _BookingState extends State<Booking> {
               ),
               gap,
               Text(
-                "Booking for ${widget.api.user.value?['fullName']}",
+                "Booking for ${widget.api.user.value?['fullName']} \u00b7 ${widget.api.user.value?['phone']}",
                 style: small,
               ),
+              if (paying) ...[
+                gap,
+                Text('Pay 50% now', style: title),
+                Text(
+                  'ETB ${price.balance} due at the branch. Your time is held for up to 10 minutes. Payment confirms your appointment. If you cancel, your deposit goes to manual refund review.',
+                  style: small,
+                ),
+              ],
               if (moving)
                 const Text(
                   'Your previous booking will be replaced.',
@@ -101,7 +115,13 @@ class _BookingState extends State<Booking> {
               gap,
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: Text(moving ? 'Confirm new time' : 'Confirm booking'),
+                child: Text(
+                  moving
+                      ? 'Confirm new time'
+                      : paying
+                      ? 'Pay ETB ${price.due} with Chapa'
+                      : 'Confirm booking',
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
@@ -124,10 +144,30 @@ class _BookingState extends State<Booking> {
             'serviceId': widget.service['id'],
             'branchId': widget.branch['id'],
             'idempotencyKey': key,
+            'expectedTotal': widget.service['price'].toString(),
           },
         },
       );
       if (!mounted) return;
+      if (receipt['deposit'] != null) {
+        final deposit = receipt['deposit'] as Data;
+        final done = await open<bool>(
+          context,
+          Checkout(widget.api, deposit, launch: true),
+        );
+        if (!mounted) return;
+        if (done == true || deposit['status'] == 'PENDING') {
+          Navigator.pop(context, true);
+        } else {
+          refresh();
+        }
+        return;
+      }
+      if (paying) {
+        throw const Failure(
+          'Could not verify your payment. Check Appointments before retrying.',
+        );
+      }
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
@@ -168,7 +208,13 @@ class _BookingState extends State<Booking> {
           padding: gutter,
           child: FilledButton(
             onPressed: selection == null || busy ? null : review,
-            child: Text(busy ? 'Saving…' : 'Review appointment'),
+            child: Text(
+              busy
+                  ? 'Saving…'
+                  : widget.original == null
+                  ? 'Continue'
+                  : 'Review appointment',
+            ),
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import 'api.dart';
 
 part 'explore.dart';
 part 'booking.dart';
+part 'payment.dart';
 part 'account.dart';
 
 const pine = Color(0xff093d38),
@@ -241,7 +242,7 @@ class Splash extends StatelessWidget {
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: Duration(
-            milliseconds: MediaQuery.disableAnimationsOf(context) ? 1 : 1250,
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 1 : 1550,
           ),
           onEnd: done,
           builder: (context, t, child) {
@@ -298,18 +299,18 @@ class Mark extends CustomPainter {
       false,
       pen,
     );
-    final v = Curves.easeOut.transform(((t - .35) * 3).clamp(0, 1));
+    final turn = Curves.easeInOutCubic.transform((t / .91).clamp(0, 1));
+    canvas.translate(48, 46);
+    canvas.rotate((turn - 1) * math.pi / 3);
+    canvas.drawLine(Offset.zero, const Offset(0, -17), pen..strokeWidth = 7);
+    canvas.rotate((turn - 1) * math.pi * 5 / 3);
+    final tail = Curves.easeOut.transform(((t - .80) * 5).clamp(0, 1));
     canvas.drawLine(
-      const Offset(48, 46),
-      Offset(48, 46 - v * 17),
-      pen..strokeWidth = 7,
-    );
-    canvas.drawLine(
-      const Offset(48, 46),
-      Offset(48 + 34 * v, 46 + 35 * v),
+      Offset.zero,
+      Offset(17 + 17 * tail, 17 + 18 * tail),
       pen
         ..color = gold
-        ..strokeWidth = 11,
+        ..strokeWidth = 9 + 2 * tail,
     );
   }
 

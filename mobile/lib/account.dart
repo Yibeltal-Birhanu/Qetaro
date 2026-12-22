@@ -207,7 +207,7 @@ class _PersonalState extends State<Personal> {
       builder: (ctx) => AlertDialog(
         title: const Text('Cancel appointment?'),
         content: Text(
-          "${a['service']['name']}\n${visitTime(a['startsAt'])} EAT\n\n${a['cancellationPolicyText'] ?? 'This will release your time slot.'}",
+          "${a['service']['name']}\n${visitTime(a['startsAt'])} EAT\n\n${a['cancellationPolicyText'] ?? 'This will release your time slot.'}${a['deposit'] == null ? '' : '\nThe deposit will be reviewed for a refund.'}",
         ),
         actions: [
           TextButton(
@@ -264,6 +264,13 @@ class _PersonalState extends State<Personal> {
             "${a['provider']['displayName']} · ${a['service']['durationMinutes']} min · ${cost(a['service'])}",
             style: small,
           ),
+          if (a['deposit'] != null)
+            Text(
+              a['deposit']['review']
+                  ? 'Deposit under refund review'
+                  : "Paid ETB ${a['deposit']['paid']}  /  Balance ETB ${a['deposit']['balance']}",
+              style: small.copyWith(color: teal),
+            ),
           if (!past && a['cancellationPolicyText'] != null)
             Text(a['cancellationPolicyText'], style: small),
           Wrap(
@@ -396,10 +403,42 @@ class _PersonalState extends State<Personal> {
                     visits ??= widget.api.call('customer/appointments'),
                     refresh,
                     (data) {
+                      final deposits = past
+                          ? <Data>[]
+                          : rows(data['deposits'] ?? []);
                       final list = rows(data[past ? 'past' : 'upcoming']);
                       return Column(
                         children: [
-                          if (list.isEmpty) ...[
+                          for (final deposit in deposits)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: panel(
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(
+                                    deposit['status'] == 'REVIEW'
+                                        ? 'Refund review'
+                                        : deposit['status'] == 'EXPIRED'
+                                        ? 'Hold ended'
+                                        : 'Finish payment',
+                                    style: title,
+                                  ),
+                                  subtitle: Text(
+                                    "${visitTime(deposit['startsAt'])}\nETB ${deposit['amount']} deposit",
+                                  ),
+                                  trailing: const Icon(Icons.chevron_right),
+                                ),
+                                color: mint,
+                                tap: () async {
+                                  await open<bool>(
+                                    context,
+                                    Checkout(widget.api, deposit),
+                                  );
+                                  await refresh();
+                                },
+                              ),
+                            ),
+                          if (list.isEmpty && deposits.isEmpty) ...[
                             feedbackBox(
                               past
                                   ? 'No past appointments.'
