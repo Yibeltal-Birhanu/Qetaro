@@ -2,6 +2,10 @@
 
 Flutter app for Android and iOS. Customers can browse the verified Hawassa directory without an account. The app asks them to sign in or register when they review a booking. Appointment times use East Africa Time (UTC+3). The server determines availability, booking ownership, cancellation and rescheduling eligibility.
 
+## Hosted app
+
+The app defaults to [the Render API](https://qetaro-api-1y6o.onrender.com/api/v1/health). Run `flutter run` to use the hosted service. The [website](https://qetaro.vercel.app) shares the same database. Use a local build for demo accounts and test data.
+
 ## Local development
 
 Use the database setup in the [project README](../README.md). Run the Next.js API from the repository root in one terminal.
@@ -15,10 +19,10 @@ If port 3078 already serves the updated app, use that instance. Start the Androi
 ```powershell
 cd mobile
 flutter pub get
-flutter run
+flutter run --dart-define=QETARO_API_URL=http://10.0.2.2:3078
 ```
 
-The debug build uses the Android emulator's host alias `10.0.2.2:3078` or the iOS simulator's `localhost:3078`. iOS requires Xcode on macOS. For a USB-connected Android device with debugging enabled, use a local port forward.
+The command above uses the Android emulator's host alias. For the iOS simulator use `--dart-define=QETARO_API_URL=http://localhost:3078`. iOS requires Xcode on macOS. For a USB-connected Android device with debugging enabled, use a local port forward.
 
 ```powershell
 adb reverse tcp:3078 tcp:3078

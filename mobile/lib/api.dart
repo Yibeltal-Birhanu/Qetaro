@@ -25,13 +25,11 @@ class Failure implements Exception {
 class CustomerApi {
   static const _store = FlutterSecureStorage();
   static const _cookie = 'qetaro_session';
-  static const _configured = String.fromEnvironment('QETARO_API_URL');
   final origin = Uri.parse(
-    _configured.isNotEmpty
-        ? _configured
-        : Platform.isAndroid
-        ? 'http://10.0.2.2:3078'
-        : 'http://localhost:3078',
+    const String.fromEnvironment(
+      'QETARO_API_URL',
+      defaultValue: 'https://qetaro-api-1y6o.onrender.com',
+    ),
   );
   late final _key = 'qetaro.${origin.origin}';
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 8);
@@ -91,8 +89,13 @@ class CustomerApi {
         request.headers.contentType = ContentType.json;
         request.add(utf8.encode(jsonEncode(body)));
       }
+      // The free Render instance can take a minute to wake up after inactivity.
       const wait = Duration(seconds: 15);
-      final response = await request.close().timeout(wait);
+      final response = await request.close().timeout(
+        origin.host.endsWith('.onrender.com')
+            ? const Duration(seconds: 90)
+            : wait,
+      );
       final raw = await utf8.decoder.bind(response).join().timeout(wait);
       final status = response.statusCode;
       if ((status == 401 || status == 403) &&
