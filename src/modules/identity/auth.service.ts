@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { conflict, unauthenticated, validationError } from "@/lib/errors";
+import { conflict, forbidden, unauthenticated, validationError } from "@/lib/errors";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { normalizeEthiopianPhone } from "@/lib/phone";
 import { createSessionForUser, destroyCurrentSession } from "@/lib/session";
@@ -120,7 +120,7 @@ export async function registerCustomer(input: RegisterInput): Promise<AuthResult
   };
 }
 
-export async function login(input: LoginInput): Promise<AuthResult> {
+export async function login(input: LoginInput, customerOnly = false): Promise<AuthResult> {
   const phone = normalizeEthiopianPhone(input.phone);
   //401 for every credential failure so the response never reveals whether the
   // account exists.
@@ -146,6 +146,10 @@ export async function login(input: LoginInput): Promise<AuthResult> {
     throw conflict("This account is suspended. Contact support.");
   }
 
+  const home = await defaultHome(user.id, user.isPlatformAdmin);
+  if (customerOnly && home !== "/appointments") {
+    throw forbidden("Use a customer account to sign in to the Qetaro app.");
+  }
   await createSessionForUser(user.id);
 
   return {
@@ -153,7 +157,7 @@ export async function login(input: LoginInput): Promise<AuthResult> {
     fullName: user.fullName,
     phone: user.phone,
     isPlatformAdmin: user.isPlatformAdmin,
-    home: await defaultHome(user.id, user.isPlatformAdmin),
+    home,
   };
 }
 
