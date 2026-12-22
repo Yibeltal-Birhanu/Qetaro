@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { resolveBusinessForRequest } from "@/modules/identity/access";
+import { listBusinessAccess } from "@/modules/identity/access";
 import { getActor } from "@/lib/auth";
 import { getBusinessReport } from "@/modules/appointments/report.service";
 import { formatLocalDate } from "@/lib/datetime";
@@ -25,7 +25,8 @@ export default async function BusinessReportsPage({
   const today = new Date().toISOString().slice(0, 10);
   const dateKey = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today;
 
-  const businessAccess = await resolveBusinessForRequest(actor.userId);
+  const [businessAccess] = await listBusinessAccess(actor.userId);
+  if (!businessAccess) return null;
   const report = await getBusinessReport(businessAccess.businessId, dateKey);
 
   return (

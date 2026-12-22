@@ -1,5 +1,6 @@
 import "server-only";
 
+import { publicAccess } from "@/modules/billing/plans";
 import { db } from "@/lib/db";
 import { notFound } from "@/lib/errors";
 import { formatMoney } from "@/lib/datetime";
@@ -29,7 +30,7 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
 
   const businesses = await db.business.findMany({
     where: {
-      verificationStatus: "APPROVED",
+      AND: [publicAccess()],
       ...(params.category ? { category: params.category } : {}),
       branches: { some: { isActive: true } },
       ...(q
@@ -133,7 +134,7 @@ export interface BusinessProfile {
 
 export async function getBusinessProfile(slug: string): Promise<BusinessProfile> {
   const business = await db.business.findFirst({
-    where: { slug, verificationStatus: "APPROVED" },
+    where: { slug, ...publicAccess() },
     include: {
       branches: {
         where: { isActive: true },
@@ -199,7 +200,7 @@ export async function getBusinessProfile(slug: string): Promise<BusinessProfile>
 
 export async function listVerifiedBusinessSlugs(): Promise<{ slug: string }[]> {
   return db.business.findMany({
-    where: { verificationStatus: "APPROVED", branches: { some: { isActive: true } } },
+    where: { ...publicAccess(), branches: { some: { isActive: true } } },
     select: { slug: true },
     orderBy: { name: "asc" },
   });

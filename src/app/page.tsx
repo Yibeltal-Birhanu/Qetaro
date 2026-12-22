@@ -143,6 +143,13 @@ export default async function HomePage({
             })}
           </ul>
         )}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-surface bg-brand-soft p-6">
+          <div>
+            <h2 className="text-title font-semibold">Run a business in Hawassa?</h2>
+            <p className="mt-1 text-sm text-ink-soft">Set up your services, staff and booking hours.</p>
+          </div>
+          <Link href="/business" className={buttonClass()}>Register a business</Link>
+        </div>
       </section>
     </form>
   );

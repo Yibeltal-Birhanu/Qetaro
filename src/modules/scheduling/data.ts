@@ -1,5 +1,6 @@
 import "server-only";
 
+import { canOperate } from "@/modules/billing/plans";
 import type { Prisma } from "@prisma/client";
 import { endOfLocalDay, startOfLocalDay, weekdayOfDateKey } from "@/lib/datetime";
 import { ACTIVE_APPOINTMENT_STATUSES } from "@/modules/appointments/status";
@@ -92,7 +93,7 @@ export async function loadProviderDay(
     },
   });
 
-  if (!employee || !employee.active || !employee.branch.isActive) return null;
+  if (!employee || !employee.active || !employee.branch.isActive || !canOperate(employee.branch.business)) return null;
 
   const timezone = employee.branch.timezone;
   const dayStart = startOfLocalDay(dateKey, timezone);

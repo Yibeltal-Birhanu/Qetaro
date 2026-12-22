@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { BusinessCategory, VerificationStatus } from "@prisma/client";
+import { canOperate } from "@/modules/billing/plans";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "@/modules/audit/service";
@@ -14,6 +15,8 @@ export interface AdminApplication {
   email: string | null;
   description: string | null;
   verificationStatus: VerificationStatus;
+  listed: boolean;
+  address: string;
   verificationNote: string | null;
   createdAt: string;
   branchCount: number;
@@ -37,6 +40,7 @@ export async function listApplications(status?: string): Promise<AdminApplicatio
       branches: {
         select: {
           id: true,
+          address: true,
           services: { select: { id: true } },
           employees: { select: { id: true } },
         },
@@ -54,6 +58,8 @@ export async function listApplications(status?: string): Promise<AdminApplicatio
     email: business.email,
     description: business.description,
     verificationStatus: business.verificationStatus,
+    listed: business.verificationStatus === "APPROVED" && canOperate(business),
+    address: business.branches[0]?.address ?? "",
     verificationNote: business.verificationNote,
     createdAt: business.createdAt.toISOString(),
     branchCount: business.branches.length,
@@ -157,7 +163,7 @@ export interface PlatformOverview {
   businessesByCategory: { category: string; count: number }[];
   businessesByStatus: { status: string; count: number }[];
   appointmentsByStatus: { status: string; count: number }[];
-  recentBusinesses: AdminApplication[];
+  recentBusinesses: Omit<AdminApplication, "listed" | "address">[];
 }
 
 export async function getPlatformOverview(): Promise<PlatformOverview> {

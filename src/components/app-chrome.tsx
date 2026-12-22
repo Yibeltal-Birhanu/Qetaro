@@ -15,6 +15,7 @@ export function AppChrome({
 }) {
   const pathname = usePathname();
   const standalone =
+    pathname === "/business" ||
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/dashboard" ||

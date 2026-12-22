@@ -96,7 +96,7 @@ export default async function AdminPage() {
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="min-w-0 break-words">
                   <h3 className="text-sm font-semibold">
-                    {item.verificationStatus === "APPROVED" ? (
+                    {item.listed ? (
                       <Link href={`/b/${item.slug}`} className="hover:text-brand hover:underline">
                         {item.name}
                       </Link>
@@ -105,7 +105,9 @@ export default async function AdminPage() {
                   <p className="mt-1 text-xs text-ink-soft">{categoryLabel(item.category)} · {item.phone}</p>
                   {item.verificationNote && <p className="mt-1 text-ui">{item.verificationNote}</p>}
                 </div>
-                <VerificationPill status={item.verificationStatus} />
+                {item.verificationStatus === "APPROVED" && !item.listed ? (
+                  <span className="text-sm font-medium text-warning">Payment required</span>
+                ) : <VerificationPill status={item.verificationStatus} />}
               </li>
             ))}
           </ul>

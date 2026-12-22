@@ -66,7 +66,7 @@ export default async function VerificationPage() {
             className="mt-4"
             icon={ShieldCheck}
             title="Nothing waiting for review"
-            description="New applications appear here. Approved businesses go live immediately."
+            description="New applications appear here. New businesses also need a paid plan to go live."
           />
         ) : (
           <ul className="mt-4 space-y-3">
@@ -87,6 +87,7 @@ export default async function VerificationPage() {
                         {categoryLabel(application.category)} · {application.phone}
                         {application.email ? ` · ${application.email}` : ""}
                       </p>
+                      <p className="mt-1 text-sm text-ink-soft">{application.address}</p>
                       {application.description ? (
                         <p className="mt-2 max-w-2xl text-ui leading-relaxed text-ink-soft">
                           {application.description}
@@ -129,12 +130,15 @@ export default async function VerificationPage() {
             {reviewed.map((application) => (
               <li key={application.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <div className="min-w-0">
-                  <Link
+                  {application.listed ? <Link
                     href={`/b/${application.slug}`}
                     className="text-sm font-semibold text-ink hover:text-brand"
                   >
                     {application.name}
-                  </Link>
+                  </Link> : <span className="text-sm font-semibold">{application.name}</span>}
+                  {application.verificationStatus === "APPROVED" && !application.listed && (
+                    <p className="text-sm text-warning">Payment required</p>
+                  )}
                   <p className="text-xs text-ink-faint">
                     {categoryLabel(application.category)} · {application.phone}
                     {application.verificationNote ? ` · ${application.verificationNote}` : ""}

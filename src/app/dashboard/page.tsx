@@ -28,6 +28,9 @@ import type { AppointmentStatus } from "@/modules/appointments/status";
 import { buttonClass } from "@/components/ui/button";
 import { StatusActions } from "@/components/dashboard/status-actions";
 import { ConfirmCalendarButton } from "@/components/dashboard/confirm-calendar";
+import { businessTypes } from "@/lib/business-types";
+import { categoryLabel } from "@/lib/brand";
+import { requiresCalendarMaintenance } from "@/modules/queue/rules";
 import { cn } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +47,8 @@ export default async function DashboardPage({
   const business = businesses[0];
   if (!business) return null;
 
+  const type = businessTypes[business.category];
+  const clinic = requiresCalendarMaintenance(business.category);
   const settings = await getSettingsView(business.businessId);
   const today = localDateKey(new Date(), settings.timezone);
   const resolved = await searchParams;
@@ -57,11 +62,17 @@ export default async function DashboardPage({
 
   const calendar = `/dashboard/calendar?date=${dateKey}`;
   const { counts } = overview;
+  const quickLink = {
+    CLINIC: { href: calendar, label: "Manage blocked time" },
+    SPA: { href: "/dashboard/settings", label: "Set turnover time" },
+    BARBERSHOP: { href: "/dashboard/queue", label: "Manage walk-ins" },
+    SALON: { href: "/dashboard/team", label: "Assign stylists" },
+  }[business.category];
 
   return (
     <div>
       <PageHeader
-        eyebrow={overview.branch.name}
+        eyebrow={`${categoryLabel(business.category)} / ${overview.branch.name}`}
         title={isToday ? "Today’s schedule" : "Daily schedule"}
         description={formatLongDate(dateKey, overview.timezone)}
         action={
@@ -106,7 +117,17 @@ export default async function DashboardPage({
         </Alert>
       ) : null}
 
-      {overview.freshness !== "FRESH" || overview.bookingPaused ? (
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-surface border border-line bg-surface p-4">
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 className="font-semibold">{type.services}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{type.guidance}</p>
+        </div>
+        <Link href={quickLink.href} className={buttonClass({ variant: "secondary" })}>
+          {quickLink.label}
+        </Link>
+      </div>
+
+      {(clinic && overview.freshness !== "FRESH") || overview.bookingPaused ? (
         <div className="mt-5 space-y-2">
           {overview.bookingPaused ? (
             <Alert tone="warning" title="Online booking is paused">
@@ -114,7 +135,7 @@ export default async function DashboardPage({
               when you are ready.
             </Alert>
           ) : null}
-          {overview.freshness === "REVIEW_DUE" ? (
+          {clinic && overview.freshness === "REVIEW_DUE" ? (
             <Alert
               tone="warning"
               title="The calendar is due for a review"
@@ -123,7 +144,7 @@ export default async function DashboardPage({
               Bookings still work, but confirm the calendar to keep availability
               trustworthy.
             </Alert>
-          ) : overview.freshness === "STALE" ? (
+          ) : clinic && overview.freshness === "STALE" ? (
             <Alert
               tone="danger"
               title="Online booking is paused until the calendar is reviewed"
@@ -134,7 +155,7 @@ export default async function DashboardPage({
             </Alert>
           ) : null}
         </div>
-      ) : (
+      ) : clinic ? (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-surface border border-line bg-surface px-4 py-2.5">
           <p className="flex items-center gap-2 text-xs text-ink-soft">
             <CalendarDays aria-hidden="true" className="size-4 text-ink-faint" />
@@ -146,7 +167,7 @@ export default async function DashboardPage({
           </p>
           <ConfirmCalendarButton label="Review again" />
         </div>
-      )}
+      ) : null}
 
       <dl className="my-6 grid grid-cols-2 gap-px overflow-hidden rounded-surface border border-line bg-line shadow-1 sm:grid-cols-3 xl:grid-cols-6">
         {[
@@ -268,7 +289,7 @@ export default async function DashboardPage({
               <li className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-ui text-ink-soft">
                   <Users aria-hidden="true" className="size-4 text-ink-faint" />
-                  Providers
+                  {type.team}
                 </span>
                 <span className="tabular text-ui font-medium text-ink">
                   {overview.providerCount}
@@ -277,7 +298,7 @@ export default async function DashboardPage({
               <li className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-ui text-ink-soft">
                   <Wrench aria-hidden="true" className="size-4 text-ink-faint" />
-                  Services
+                  {type.services}
                 </span>
                 <span className="tabular text-ui font-medium text-ink">
                   {overview.serviceCount}
@@ -298,14 +319,14 @@ export default async function DashboardPage({
                 href="/dashboard/services"
                 className="flex items-center justify-between rounded-control px-1 py-1 text-ui text-ink-soft hover:text-ink"
               >
-                Manage services
+                Manage {type.services.toLowerCase()}
                 <ChevronRight aria-hidden="true" className="size-3.5" />
               </Link>
               <Link
                 href="/dashboard/team"
                 className="flex items-center justify-between rounded-control px-1 py-1 text-ui text-ink-soft hover:text-ink"
               >
-                Manage team and schedules
+                {type.team} and schedules
                 <ChevronRight aria-hidden="true" className="size-3.5" />
               </Link>
               <Link

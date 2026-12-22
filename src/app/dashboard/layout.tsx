@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ExternalLink, Store } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
-import { listBusinessAccess } from "@/modules/identity/access";
+import { listMemberships } from "@/modules/identity/access";
 import { categoryLabel } from "@/lib/brand";
 import { DashboardNav } from "@/components/dashboard/nav";
 import { Workspace } from "@/components/workspace";
@@ -23,19 +23,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const user = await getSessionUser();
   if (!user) redirect("/login?next=%2Fdashboard");
 
-  const businesses = await listBusinessAccess(user.id);
+  const businesses = await listMemberships(user.id);
   const business = businesses[0];
 
+  if (business && !business.enabled) redirect("/business");
   if (!business) {
     return (
       <div className="shell py-12">
         <EmptyState
           icon={Store}
           title="No business linked to this account"
-          description="This account is not linked to a business yet. Ask a Qetaro administrator to link one."
+          description="This account is not linked to a business yet. Register your business to get started."
           action={
-            <Link href="/" className={buttonClass({ variant: "secondary" })}>
-              Browse businesses
+            <Link href="/business" className={buttonClass({ variant: "secondary" })}>
+              Register a business
             </Link>
           }
         />
@@ -46,7 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <Workspace
       home="/dashboard"
-      navigation={<DashboardNav />}
+      navigation={<DashboardNav category={business.category} billing={!business.legacyAccess && business.role === "OWNER"} />}
       identity={
         <>
           <div className="min-w-0">

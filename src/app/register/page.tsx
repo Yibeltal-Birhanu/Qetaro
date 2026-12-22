@@ -24,8 +24,8 @@ export default async function RegisterPage({
 
   return (
     <AuthShell
-      title="Create your account"
-      description="Book appointments and manage upcoming visits."
+      title={explicitNext === "/business" ? "Create owner account" : "Create your account"}
+      description={explicitNext === "/business" ? "Next, add your business and opening hours." : "Book appointments and manage upcoming visits."}
     >
       <AuthForm mode="register" next={explicitNext} />
     </AuthShell>

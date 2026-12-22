@@ -8,7 +8,7 @@ import { normalizeEthiopianPhone } from "@/lib/phone";
 import { createSessionForUser, destroyCurrentSession } from "@/lib/session";
 import {
   isPrismaUniqueViolation,
-  listBusinessAccess,
+  listMemberships,
 } from "@/modules/identity/access";
 import { recordAudit } from "@/modules/audit/service";
 
@@ -67,7 +67,7 @@ export async function defaultHome(
   isPlatformAdmin: boolean,
 ): Promise<string> {
   if (isPlatformAdmin) return "/admin";
-  const access = await listBusinessAccess(userId);
+  const access = await listMemberships(userId);
   return access.length > 0 ? "/dashboard" : "/appointments";
 }
 

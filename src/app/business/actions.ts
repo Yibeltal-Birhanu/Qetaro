@@ -1,0 +1,41 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { AppError } from "@/lib/errors";
+import { listMemberships } from "@/modules/identity/access";
+import { applyForBusiness } from "@/modules/onboarding/service";
+import { cancelCheckout, startCheckout, verifyCheckout } from "@/modules/billing/chapa";
+import { db } from "@/lib/db";
+
+export async function businessAction(form: FormData) {
+  const user = await requireUser();
+  if (user.isPlatformAdmin) return "Use a separate owner account.";
+  const [member] = await listMemberships(user.id);
+  const action = form.get("action");
+  let destination = "/business";
+  try {
+    if (!member && action === "apply") {
+      await applyForBusiness(user.id, form);
+    } else if (member?.role === "OWNER" && action === "checkout") {
+      destination = await startCheckout(user.id, member.businessId, Number(form.get("months")));
+    } else if (member?.role === "OWNER" && action === "cancel") {
+      await cancelCheckout(user.id, member.businessId, z.string().uuid().parse(form.get("payment")));
+    } else if (member?.role === "OWNER" && action === "verify") {
+      const id = z.string().uuid().parse(form.get("payment"));
+      const confirmed = await verifyCheckout(id, member.businessId);
+      if (!confirmed) {
+        const payment = await db.businessPayment.findFirst({ where: { id, businessId: member.businessId } });
+        if (payment?.status !== "FAILED") return "Payment is still pending. Wait a moment and check again.";
+      }
+    } else {
+      return "This action is unavailable for your account.";
+    }
+  } catch (error) {
+    return error instanceof AppError ? error.message : "Could not complete the request. Refresh and try again.";
+  }
+  revalidatePath("/", "layout");
+  redirect(destination);
+}

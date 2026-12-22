@@ -1,3 +1,4 @@
+import { businessTypes } from "@/lib/business-types";
 import type { Metadata } from "next";
 import { Store } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
@@ -17,6 +18,7 @@ export default async function TeamPage() {
   const businesses = user ? await listBusinessAccess(user.id) : [];
   const business = businesses[0];
   if (!business) return null;
+  const type = businessTypes[business.category];
 
   const [providers, catalogue] = await Promise.all([
     listBusinessProviders(business.businessId),
@@ -28,7 +30,7 @@ export default async function TeamPage() {
   if (!branch) {
     return (
       <div>
-        <PageHeader eyebrow="Team" title="Providers" />
+        <PageHeader eyebrow="Team" title={type.team} />
         <EmptyState
           className="mt-6"
           icon={Store}
@@ -43,11 +45,12 @@ export default async function TeamPage() {
     <div>
       <PageHeader
         eyebrow="Team"
-        title="Providers"
-        description="Who customers can book with, and when they work."
+        title={type.team}
+        description={type.guidance}
       />
       <div className="mt-6">
         <TeamManager
+          category={business.category}
           branchId={branch.id}
           providers={providers}
           services={catalogue.services

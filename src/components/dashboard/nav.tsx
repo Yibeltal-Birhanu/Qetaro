@@ -7,11 +7,15 @@ import {
   CalendarDays,
   ClipboardList,
   LayoutDashboard,
+  ListOrdered,
+  CreditCard,
   Settings2,
   Users,
   Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { businessTypes } from "@/lib/business-types";
+import { supportsWalkInQueue, type BusinessCategory } from "@/modules/queue/rules";
 import { cn } from "@/lib/ui";
 
 const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
@@ -24,7 +28,17 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard/settings", label: "Settings", icon: Settings2 },
 ];
 
-export function DashboardNav() {
+export function DashboardNav({ category, billing }: { category: BusinessCategory; billing: boolean }) {
+  const type = businessTypes[category];
+  const items = ITEMS.map((item) => {
+    if (item.href === "/dashboard/team") return { ...item, label: type.team };
+    if (item.href === "/dashboard/services") return { ...item, label: type.services };
+    return item;
+  });
+  if (supportsWalkInQueue(category)) {
+    items.splice(2, 0, { href: "/dashboard/queue", label: "Walk-ins", icon: ListOrdered });
+  }
+  if (billing) items.push({ href: "/business", label: "Subscription", icon: CreditCard });
   const pathname = usePathname();
 
   return (
@@ -32,7 +46,7 @@ export function DashboardNav() {
       aria-label="Business dashboard"
       className="flex gap-1 overflow-x-auto lg:flex-col"
     >
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const active =
           item.href === "/dashboard"
             ? pathname === "/dashboard"

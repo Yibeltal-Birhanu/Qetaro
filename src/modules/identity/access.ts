@@ -1,5 +1,6 @@
 import "server-only";
 
+import { canOperate } from "@/modules/billing/plans";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { forbidden, notFound } from "@/lib/errors";
@@ -12,6 +13,8 @@ export interface BusinessAccess {
   category: "CLINIC" | "SALON" | "BARBERSHOP" | "SPA";
   verificationStatus: string;
   role: MemberRole;
+  enabled: boolean;
+  legacyAccess: boolean;
 }
 
 const MANAGE_ROLES: MemberRole[] = ["OWNER", "MANAGER"];
@@ -39,8 +42,8 @@ export async function requireBusinessAccess(
   if (options.manage && !canManageBusiness(member.role)) {
     throw forbidden("Only an owner or manager can change this.");
   }
-  if (member.business.verificationStatus === "SUSPENDED") {
-    throw forbidden("This business is suspended.");
+  if (!canOperate(member.business)) {
+    throw forbidden("Business access is inactive. Ask the owner to check verification and billing.");
   }
 
   return {
@@ -50,10 +53,18 @@ export async function requireBusinessAccess(
     category: member.business.category,
     verificationStatus: member.business.verificationStatus,
     role: member.role,
+    enabled: canOperate(member.business),
+    legacyAccess: member.business.legacyAccess,
   };
 }
 
+// Keep the same primary tenant even when it is awaiting payment.
 export async function listBusinessAccess(userId: string): Promise<BusinessAccess[]> {
+  const memberships = await listMemberships(userId);
+  return memberships[0]?.enabled ? memberships.filter((item) => item.enabled) : [];
+}
+
+export async function listMemberships(userId: string): Promise<BusinessAccess[]> {
   const members = await db.businessMember.findMany({
     where: { userId, status: "ACTIVE" },
     include: { business: true },
@@ -67,6 +78,8 @@ export async function listBusinessAccess(userId: string): Promise<BusinessAccess
     category: member.business.category,
     verificationStatus: member.business.verificationStatus,
     role: member.role,
+    enabled: canOperate(member.business),
+    legacyAccess: member.business.legacyAccess,
   }));
 }
 
@@ -74,9 +87,10 @@ export async function requirePrimaryBusiness(
   userId: string,
   options: { manage?: boolean } = {},
 ): Promise<BusinessAccess> {
-  const memberships = await listBusinessAccess(userId);
+  const memberships = await listMemberships(userId);
   const first = memberships[0];
   if (!first) throw forbidden("Your account is not linked to a business yet.");
+  if (!first.enabled) throw forbidden("Business access is inactive.");
   if (options.manage && !canManageBusiness(first.role)) {
     throw forbidden("Only an owner or manager can change this.");
   }

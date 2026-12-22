@@ -1,3 +1,4 @@
+import { businessTypes } from "@/lib/business-types";
 import type { Metadata } from "next";
 import { getSessionUser } from "@/lib/session";
 import { listBusinessAccess } from "@/modules/identity/access";
@@ -17,6 +18,7 @@ export default async function ServicesPage() {
   const businesses = user ? await listBusinessAccess(user.id) : [];
   const business = businesses[0];
   if (!business) return null;
+  const type = businessTypes[business.category];
 
   const catalogue = await getServiceCatalogue(business.businessId);
   const branch = catalogue.branches[0];
@@ -24,7 +26,7 @@ export default async function ServicesPage() {
   if (!branch) {
     return (
       <div>
-        <PageHeader eyebrow="Catalogue" title="Services" />
+        <PageHeader eyebrow="Catalogue" title={type.services} />
         <EmptyState
           className="mt-6"
           icon={Store}
@@ -55,11 +57,12 @@ export default async function ServicesPage() {
     <div>
       <PageHeader
         eyebrow="Catalogue"
-        title="Services"
-        description={`What customers can book at ${branch.name}. Keep durations honest so the calendar does not overrun.`}
+        title={type.services}
+        description={type.guidance}
       />
       <div className="mt-6">
         <ServiceManager
+          category={business.category}
           branchId={branch.id}
           services={services}
           providers={providers.map((provider) => ({

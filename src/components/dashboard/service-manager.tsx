@@ -1,5 +1,6 @@
 "use client";
 
+import { businessTypes } from "@/lib/business-types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Clock, Pencil, Plus, Users, Wrench } from "lucide-react";
@@ -44,14 +45,17 @@ const blankForm: FormState = {
 };
 
 export function ServiceManager({
+  category,
   branchId,
   services,
   providers,
 }: {
+  category: keyof typeof businessTypes;
   branchId: string;
   services: EditableService[];
   providers: { id: string; displayName: string }[];
 }) {
+  const type = businessTypes[category];
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<EditableService | null>(null);
@@ -59,9 +63,9 @@ export function ServiceManager({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function openCreate() {
+  function openCreate(name = "", durationMinutes = 30) {
     setEditing(null);
-    setForm({ ...blankForm, providerIds: providers.map((provider) => provider.id) });
+    setForm({ ...blankForm, name, durationMinutes: String(durationMinutes) });
     setError(null);
     setOpen(true);
   }
@@ -118,9 +122,18 @@ export function ServiceManager({
           {services.length} {services.length === 1 ? "service" : "services"} · prices in
           Ethiopian Birr
         </p>
-        <Button size="sm" onClick={openCreate} leadingIcon={<Plus className="size-4" />}>
+        <Button size="sm" onClick={() => openCreate()} leadingIcon={<Plus className="size-4" />}>
           New service
         </Button>
+      </div>
+
+      <div className="my-4 flex flex-wrap items-center gap-2">
+        <span className="text-sm text-ink-soft">Start from a template</span>
+        {type.templates.map(([name, minutes]) => (
+          <Button key={name} variant="secondary" onClick={() => openCreate(name, minutes)}>
+            {name} ({minutes} min)
+          </Button>
+        ))}
       </div>
 
       {services.length === 0 ? (
@@ -130,7 +143,7 @@ export function ServiceManager({
           title="No services yet"
           description="Add the treatments customers can book. Each needs a duration."
           action={
-            <Button size="sm" onClick={openCreate}>
+            <Button size="sm" onClick={() => openCreate()}>
               Add the first service
             </Button>
           }
@@ -162,7 +175,7 @@ export function ServiceManager({
                     <span className="inline-flex items-center gap-1">
                       <Users aria-hidden="true" className="size-3" />
                       {service.providerCount}{" "}
-                      {service.providerCount === 1 ? "provider" : "providers"}
+                      {service.providerCount === 1 ? type.person : type.team.toLowerCase()}
                     </span>
                     <span>{service.appointmentCount} bookings</span>
                   </p>
@@ -191,7 +204,7 @@ export function ServiceManager({
         open={open}
         onClose={() => (pending ? undefined : setOpen(false))}
         title={editing ? "Edit service" : "New service"}
-        description="Duration sets how much provider time is reserved. Providers only appear in the public booking flow for services they offer."
+        description={`Choose which ${type.team.toLowerCase()} offer this service. Duration reserves their time on the calendar.`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
@@ -271,7 +284,7 @@ export function ServiceManager({
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {providers.length === 0 ? (
                 <p className="text-xs text-ink-faint">
-                  No providers yet. Add them under Team.
+                  Add your first {type.person} under {type.team}.
                 </p>
               ) : (
                 providers.map((provider) => (

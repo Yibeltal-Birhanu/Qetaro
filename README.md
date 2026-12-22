@@ -15,6 +15,10 @@ before changing code. The full product specification lives in
 
 Architecture decisions are recorded in `docs/architecture/architecture.md`.
 
+## Business registration
+
+Owners register at `/business`. See [business setup, Chapa plans and deployment](docs/business-onboarding.md).
+
 ## Getting started (Windows)
 
 ```powershell
@@ -84,7 +88,7 @@ Copy `.env.example` to `.env` and adjust. Never commit `.env`.
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string |
-| `TEST_DATABASE_URL` | Separate database for integration tests (they reset the schema) |
+| `TEST_DATABASE_URL` | Dedicated local qetaro_test database with migrations applied |
 | `SESSION_SECRET` | Long random value; sessions are opaque tokens hashed at rest |
 | `APP_URL` | Public base URL of the app |
 | `NODE_ENV` | `development` or `production` |

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  CreditCard,
   LayoutDashboard,
   ShieldCheck,
 } from "lucide-react";
@@ -14,6 +15,7 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/reports", label: "Reports", icon: BarChart3 },
   { href: "/admin/verification", label: "Verification", icon: ShieldCheck },
+  { href: "/admin/billing", label: "Payments", icon: CreditCard },
 ];
 
 export function AdminNav() {

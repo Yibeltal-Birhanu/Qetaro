@@ -93,6 +93,9 @@ export function SiteHeader({ user, staff }: {
         </div>
 
         <div className="ml-auto flex items-center gap-1">
+          {!user && (
+            <Link href="/business" className="mr-2 hidden text-sm font-medium text-brand hover:underline lg:inline">For businesses</Link>
+          )}
           {user ? (
             <>
               <span className="hidden max-w-40 truncate text-ui text-ink-faint md:inline">

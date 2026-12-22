@@ -9,8 +9,8 @@ export function SiteFooter() {
           <BrandMark className="size-6" /> Qetaro <span lang="am">ቀጠሮ</span>
         </Link>
         <p>Hawassa, Ethiopia · All times in East Africa Time</p>
-        <Link href="/dashboard" className="font-medium text-brand hover:underline">
-          Business dashboard
+        <Link href="/business" className="font-medium text-brand hover:underline">
+          Register a business
         </Link>
       </div>
     </footer>

@@ -335,6 +335,7 @@ async function seedBusiness(business: DemoBusiness, ownerId: string): Promise<vo
       verificationNote: null,
     },
     create: {
+      legacyAccess: true,
       slug: business.slug,
       name: business.name,
       category: business.category,

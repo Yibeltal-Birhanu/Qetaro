@@ -1,5 +1,6 @@
 "use client";
 
+import { businessTypes } from "@/lib/business-types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CalendarClock, Plus, Trash2, UserPlus, Users } from "lucide-react";
@@ -32,14 +33,17 @@ export interface TeamProvider {
 }
 
 export function TeamManager({
+  category,
   branchId,
   providers,
   services,
 }: {
+  category: keyof typeof businessTypes;
   branchId: string;
   providers: TeamProvider[];
   services: { id: string; name: string }[];
 }) {
+  const type = businessTypes[category];
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
@@ -157,11 +161,11 @@ export function TeamManager({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-ink-faint">
-          {providers.length} {providers.length === 1 ? "provider" : "providers"}. Availability
+          {providers.length} {providers.length === 1 ? type.person : type.team.toLowerCase()}. Availability
           is the overlap of the branch hours and the provider&apos;s weekly schedule.
         </p>
         <Button size="sm" onClick={() => setOpen(true)} leadingIcon={<UserPlus className="size-4" />}>
-          Add provider
+          Add {type.person}
         </Button>
       </div>
 
@@ -175,7 +179,7 @@ export function TeamManager({
         <EmptyState
           className="mt-5"
           icon={Users}
-          title="No providers yet"
+          title={`No ${type.team.toLowerCase()} yet`}
           description="Add each person customers can book with, then give them a weekly schedule."
           action={
             <Button size="sm" onClick={() => setOpen(true)}>
@@ -362,8 +366,8 @@ export function TeamManager({
       <Dialog
         open={open}
         onClose={() => (pending ? undefined : setOpen(false))}
-        title="Add a provider"
-        description="A provider is anyone customers can book with: a doctor, nurse, stylist or therapist."
+        title={`Add a ${type.person}`}
+        description={`Add a ${type.person} and select the services they offer.`}
         size="lg"
         footer={
           <>
@@ -371,7 +375,7 @@ export function TeamManager({
               Cancel
             </Button>
             <Button type="submit" form="provider-form" loading={pending}>
-              Add provider
+              Add {type.person}
             </Button>
           </>
         }
@@ -390,7 +394,7 @@ export function TeamManager({
                 required
               />
             </Field>
-            <Field id="provider-title" label="Role" hint="Optional, for example Dentist.">
+            <Field id="provider-title" label="Role" hint={`Optional, for example senior ${type.person}.`}>
               <Input
                 id="provider-title"
                 value={form.title}
