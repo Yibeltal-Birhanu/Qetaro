@@ -1,0 +1,427 @@
+part of 'main.dart';
+
+class SignIn extends StatefulWidget {
+  final CustomerApi api;
+  const SignIn(this.api, {super.key});
+  @override
+  State<SignIn> createState() => _SignInState();
+}
+
+class _SignInState extends State<SignIn> {
+  final name = TextEditingController(),
+      phone = TextEditingController(),
+      password = TextEditingController();
+  bool register = false, busy = false, hide = true;
+  String? error;
+  @override
+  void dispose() {
+    name.dispose();
+    phone.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    if (busy) return;
+    if ((register && name.text.trim().length < 2) ||
+        phone.text.trim().length < 7 ||
+        password.text.isEmpty) {
+      setState(() => error = 'Complete all fields with your details.');
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.api.call(
+        register ? 'auth/register' : 'customer/login',
+        body: {
+          if (register) 'fullName': name.text.trim(),
+          'phone': phone.text.trim(),
+          'password': password.text,
+        },
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on Failure catch (e) {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !busy,
+    child: Scaffold(
+      appBar: AppBar(),
+      body: SafeArea(
+        child: ListView(
+          padding: gutter,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: pine,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: CustomPaint(
+                  size: const Size.square(46),
+                  painter: Mark(1),
+                ),
+              ),
+            ),
+            gap,
+            Text(
+              register ? 'Create your account' : 'Welcome back',
+              style: heading.copyWith(fontSize: 30),
+            ),
+            const Text(
+              'Book and manage your appointments with your Ethiopian phone number.',
+              style: small,
+            ),
+            gap,
+            if (register) ...[
+              TextField(
+                controller: name,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Full name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+              ),
+              gap,
+            ],
+            TextField(
+              controller: phone,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Phone number',
+                hintText: '0912 345 678',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
+            ),
+            gap,
+            TextField(
+              controller: password,
+              obscureText: hide,
+              onSubmitted: (_) => submit(),
+              decoration: InputDecoration(
+                labelText: 'Password',
+                helperText: register
+                    ? '8+ characters, including a letter and a number'
+                    : null,
+                helperMaxLines: 2,
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  tooltip: hide ? 'Show password' : 'Hide password',
+                  onPressed: () => setState(() => hide = !hide),
+                  icon: Icon(
+                    hide
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                ),
+              ),
+            ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            gap,
+            FilledButton(
+              onPressed: busy ? null : submit,
+              child: Text(
+                busy
+                    ? 'Please wait…'
+                    : register
+                    ? 'Create account'
+                    : 'Sign in',
+              ),
+            ),
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => setState(() {
+                      register = !register;
+                      error = null;
+                    }),
+              child: Text(
+                register
+                    ? 'Already registered? Sign in'
+                    : 'New to Qetaro? Create account',
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class Personal extends StatefulWidget {
+  final CustomerApi api;
+  final bool appointments;
+  final Future<void> restore;
+  final VoidCallback switchTab;
+  const Personal(
+    this.api,
+    this.appointments,
+    this.restore,
+    this.switchTab, {
+    super.key,
+  });
+  @override
+  State<Personal> createState() => _PersonalState();
+}
+
+class _PersonalState extends State<Personal> {
+  bool past = false, busy = false;
+  Future<Data>? visits;
+  Future<void> refresh() async {
+    if (!mounted) return;
+    setState(() {
+      visits = widget.api.call('customer/appointments');
+    });
+    try {
+      await visits;
+    } on Failure {
+      /* rendered inline */
+    }
+  }
+
+  Future<void> cancel(Data a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel appointment?'),
+        content: Text(
+          "${a['service']['name']}\n${visitTime(a['startsAt'])} EAT\n\n${a['cancellationPolicyText'] ?? 'This will release your time slot.'}",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep booking'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Yes, cancel'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || ok != true) return;
+    setState(() => busy = true);
+    try {
+      await widget.api.call("appointments/${a['id']}/cancel", body: {});
+      if (mounted) notice(context, 'Appointment cancelled.');
+    } on Failure catch (e) {
+      if (mounted) notice(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+    if (widget.api.user.value != null) await refresh();
+  }
+
+  Widget visit(Data a) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: panel(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "${a['status'].toString().replaceAll('_', ' ')}   ·   ${a['reference']}",
+            style: small.copyWith(
+              color: teal,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(a['service']['name'], style: heading),
+          Text(
+            "${a['business']['name']} · ${a['branch']['name']}",
+            style: small,
+          ),
+          Text(a['branch']['address'], style: small),
+          gap,
+          Text(
+            "${visitTime(a['startsAt'])} EAT",
+            style: title.copyWith(fontSize: 15),
+          ),
+          Text(
+            "${a['provider']['displayName']} · ${a['service']['durationMinutes']} min · ${cost(a['service'])}",
+            style: small,
+          ),
+          if (!past && a['cancellationPolicyText'] != null)
+            Text(a['cancellationPolicyText'], style: small),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (a['canReschedule'])
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final ok = await open<bool>(
+                            context,
+                            Booking(
+                              widget.api,
+                              a['business'],
+                              a['branch'],
+                              a['service'],
+                              [a['provider']],
+                              original: a['id'],
+                            ),
+                          );
+                          if (ok == true) await refresh();
+                        },
+                  child: const Text('Reschedule'),
+                ),
+              if (a['canCancel'])
+                TextButton(
+                  onPressed: busy ? null : () => cancel(a),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(color: Color(0xffad362b)),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: widget.restore,
+    builder: (context, s) {
+      if (s.connectionState != ConnectionState.done) return loading();
+      return ValueListenableBuilder<Data?>(
+        valueListenable: widget.api.user,
+        builder: (context, user, _) {
+          if (user == null) visits = null;
+          return RefreshIndicator(
+            onRefresh: () => user != null && widget.appointments
+                ? refresh()
+                : Future.value(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: gutter,
+              children: [
+                Text(
+                  widget.appointments ? 'Appointments' : 'Account',
+                  style: heading.copyWith(fontSize: 29),
+                ),
+                gap,
+                if (user == null) ...[
+                  feedbackBox(
+                    'Sign in to book a visit, change a time or view previous appointments.',
+                    icon: Icons.event_available_outlined,
+                  ),
+                  FilledButton(
+                    onPressed: () => open<bool>(context, SignIn(widget.api)),
+                    child: const Text('Sign in or register'),
+                  ),
+                ] else if (!widget.appointments) ...[
+                  panel(
+                    Row(
+                      children: [
+                        const CircleAvatar(
+                          backgroundColor: mint,
+                          child: Icon(Icons.person_outline, color: teal),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(user['fullName'], style: title),
+                              Text(user['phone'], style: small),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  gap,
+                  ListTile(
+                    onTap: widget.switchTab,
+                    leading: const Icon(Icons.calendar_today_outlined),
+                    title: const Text('My appointments'),
+                    trailing: const Icon(Icons.chevron_right),
+                  ),
+                  ListTile(
+                    enabled: !busy,
+                    onTap: () async {
+                      setState(() => busy = true);
+                      try {
+                        await widget.api.logout();
+                      } on Exception {
+                        if (context.mounted) {
+                          notice(
+                            context,
+                            'Signed out locally. Could not confirm server logout.',
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => busy = false);
+                      }
+                    },
+                    leading: const Icon(Icons.logout),
+                    title: const Text('Sign out'),
+                  ),
+                ] else ...[
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Upcoming')),
+                      ButtonSegment(value: true, label: Text('History')),
+                    ],
+                    selected: {past},
+                    onSelectionChanged: (v) => setState(() => past = v.first),
+                  ),
+                  gap,
+                  result(
+                    visits ??= widget.api.call('customer/appointments'),
+                    refresh,
+                    (data) {
+                      final list = rows(data[past ? 'past' : 'upcoming']);
+                      return Column(
+                        children: [
+                          if (list.isEmpty) ...[
+                            feedbackBox(
+                              past
+                                  ? 'No past appointments.'
+                                  : 'No upcoming appointments.',
+                              icon: Icons.event_available_outlined,
+                            ),
+                            FilledButton(
+                              onPressed: widget.switchTab,
+                              child: const Text('Explore businesses'),
+                            ),
+                          ],
+                          for (final a in list) visit(a),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+}

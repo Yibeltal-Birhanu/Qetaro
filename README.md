@@ -92,3 +92,7 @@ Copy `.env.example` to `.env` and adjust. Never commit `.env`.
 | `SESSION_SECRET` | Long random value; sessions are opaque tokens hashed at rest |
 | `APP_URL` | Public base URL of the app |
 | `NODE_ENV` | `development` or `production` |
+
+## Customer mobile app
+
+See [Flutter setup and local testing](mobile/README.md) for the Android and iOS booking app.

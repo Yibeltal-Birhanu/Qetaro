@@ -1,0 +1,34 @@
+# Qetaro for customers
+
+Flutter app for Android and iOS. Customers can browse the verified Hawassa directory without an account. The app asks them to sign in or register when they review a booking. Appointment times use East Africa Time (UTC+3). The server determines availability, booking ownership, cancellation and rescheduling eligibility.
+
+## Local development
+
+Use the database setup in the [project README](../README.md). Run the Next.js API from the repository root in one terminal.
+
+```powershell
+npm run dev -- --hostname 127.0.0.1 --port 3078
+```
+
+If port 3078 already serves the updated app, use that instance. Start the Android emulator, then use another terminal.
+
+```powershell
+cd mobile
+flutter pub get
+flutter run
+```
+
+The debug build uses the Android emulator's host alias `10.0.2.2:3078` or the iOS simulator's `localhost:3078`. iOS requires Xcode on macOS. For a USB-connected Android device with debugging enabled, use a local port forward.
+
+```powershell
+adb reverse tcp:3078 tcp:3078
+flutter run --dart-define=QETARO_API_URL=http://127.0.0.1:3078
+```
+
+Use local demo accounts only on HTTP. For a deployed server, supply the HTTPS origin without an API path via `--dart-define=QETARO_API_URL=https://your-host.example`. Non-debug builds require HTTPS. The app keeps the session token in platform secure storage, scoped to the configured origin. Configure distribution signing and verify on devices before publishing.
+
+## Verification
+
+From the repository root, `node scripts/customer-mobile.mjs` checks the seeded local API on port 3078, including rejection of staff logins. This check creates and ends a demo customer session and leaves bookings unchanged.
+
+From this directory run `flutter analyze`, `flutter test` and `flutter build apk --debug`. The widget test runs the customer journey against a test double. The debug APK is written to `build/app/outputs/flutter-apk/app-debug.apk`.

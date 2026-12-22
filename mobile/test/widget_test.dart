@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qetaro_customer/api.dart';
+import 'package:qetaro_customer/main.dart';
+
+class TestApi extends CustomerApi {
+  bool booked = false;
+  final business = {
+    'name': 'Lake Studio',
+    'slug': 'lake',
+    'category': 'SALON',
+    'area': 'Center',
+    'serviceCount': 1,
+    'fromPrice': 'from ETB 250',
+  };
+  final service = {
+    'id': 'hair',
+    'name': 'Haircut',
+    'durationMinutes': 30,
+    'price': '250',
+    'currency': 'ETB',
+    'providerIds': ['sam'],
+  };
+  final provider = {'id': 'sam', 'displayName': 'Sam'};
+  Data get branch => {
+    'id': 'one',
+    'address': 'Lake Road',
+    'name': 'Main',
+    'services': [service],
+    'providers': [provider],
+  };
+  String when = '2027-01-03T09:00:00Z';
+  @override
+  Future<void> restore() async {}
+  @override
+  Future<Data> call(
+    String path, {
+    Data? body,
+    Map<String, String>? query,
+  }) async {
+    switch (path) {
+      case 'customer/businesses':
+        return {
+          'businesses': query?['category'] == 'CLINIC' ? [] : [business],
+        };
+      case 'customer/businesses/lake':
+        return {
+          ...business,
+          'branches': [branch],
+          'phone': '0912345678',
+        };
+      case 'providers/sam/availability':
+        expect(query?['serviceId'], 'hair');
+        return {
+          'slots': [
+            {'startsAt': '2027-01-03T09:00:00Z'},
+            {'startsAt': '2027-01-03T10:00:00Z'},
+          ],
+        };
+      case 'auth/register':
+        user.value = {'fullName': body!['fullName'], 'phone': body['phone']};
+        return {};
+      case 'customer/login':
+        user.value = {'fullName': 'Customer', 'phone': body!['phone']};
+        return {};
+      case 'appointments':
+        expect(body!['idempotencyKey'], isNotEmpty);
+        expect(body['startsAt'], when);
+        expect(body['providerId'], 'sam');
+        booked = true;
+        return {'reference': 'QA123'};
+      case 'customer/appointments':
+        return {
+          'upcoming': [
+            if (booked)
+              {
+                'id': 'apt',
+                'reference': 'QA123',
+                'service': service,
+                'provider': provider,
+                'branch': branch,
+                'business': business,
+                'startsAt': when,
+                'canCancel': true,
+                'canReschedule': true,
+                'status': 'CONFIRMED',
+              },
+          ],
+          'past': [],
+        };
+      case 'appointments/apt/reschedule':
+        when = body!['startsAt'];
+        return {'reference': 'QA456'};
+      case 'appointments/apt/cancel':
+        booked = false;
+        return {};
+      default:
+        throw StateError(path);
+    }
+  }
+}
+
+void main() {
+  testWidgets('New customer registration from Account', (tester) async {
+    final api = TestApi();
+    await tester.pumpWidget(Qetaro(api: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in or register'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New to Qetaro? Create account'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Test Customer');
+    await tester.enterText(fields.at(1), '0912345678');
+    await tester.enterText(fields.at(2), 'example123');
+    await tester.ensureVisible(find.text('Create account'));
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Test Customer'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+  });
+  test('EAT rolls over at 21:00 UTC', () {
+    expect(visitTime('2027-01-01T21:15:00Z'), contains('2 Jan 2027'));
+  });
+  testWidgets('Browse as guest, sign in at review, book, move and cancel', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = TestApi();
+    await tester.pumpWidget(Qetaro(api: api));
+    expect(find.byType(Splash), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(Splash), findsNothing);
+    Future<void> tap(String text) async {
+      final finder = find.text(text).last;
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Clinics');
+    expect(find.textContaining('No matches'), findsOneWidget);
+    await tap('All');
+    await tap('Lake Studio');
+    await tap('Haircut');
+    await tap('12:00 PM');
+    await tap('Review appointment');
+    await tester.enterText(find.byType(TextField).at(0), '0912345678');
+    await tester.enterText(find.byType(TextField).at(1), 'example123');
+    await tap('Sign in');
+    await tap('Confirm booking');
+    expect(find.text('Booking confirmed'), findsOneWidget);
+    await tap('View appointments');
+    await tap('Reschedule');
+    await tap('1:00 PM');
+    await tap('Review appointment');
+    await tap('Confirm new time');
+    await tap('View appointments');
+    expect(api.when, '2027-01-03T10:00:00Z');
+    await tap('Cancel');
+    await tap('Keep booking');
+    expect(api.booked, isTrue);
+    await tap('Cancel');
+    await tap('Yes, cancel');
+    expect(find.text('No upcoming appointments.'), findsOneWidget);
+  });
+}
