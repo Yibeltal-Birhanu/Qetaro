@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeNext } from "./safe-next";
+import { loginDestination, safeNext } from "./safe-next";
 
 describe("safeNext", () => {
   it("keeps a same-site path", () => {
@@ -22,5 +22,18 @@ describe("safeNext", () => {
     "evil.example",
   ])("rejects %s", (value) => {
     expect(safeNext(value, "/appointments")).toBe("/appointments");
+  });
+});
+
+describe("loginDestination", () => {
+  it.each(["/", "/appointments", "/dashboard/../appointments", "/dashboard-other"])(
+    "keeps business accounts on the dashboard when returning to %s",
+    (next) => expect(loginDestination("/dashboard", next)).toBe("/dashboard"),
+  );
+
+  it("preserves staff calendar links and customer booking links", () => {
+    const calendar = "/dashboard/calendar?date=2026-12-22";
+    expect(loginDestination("/dashboard", calendar)).toBe(calendar);
+    expect(loginDestination("/appointments", "/b/clinic")).toBe("/b/clinic");
   });
 });

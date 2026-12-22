@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Ethiopic } from "next/font/google";
 import "./globals.css";
+import { getSessionUser } from "@/lib/session";
+import { defaultHome } from "@/modules/identity/auth.service";
 import { AppChrome } from "@/components/app-chrome";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -38,7 +40,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getSessionUser();
+  const home = user ? await defaultHome(user.id, user.isPlatformAdmin) : "/";
+  const staff = home === "/dashboard";
+
   return (
     <html
       lang="en"
@@ -52,7 +58,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <ToastProvider>
-          <AppChrome header={<SiteHeader />} footer={<SiteFooter />}>
+          <AppChrome
+            header={<SiteHeader user={user} staff={staff} />}
+            footer={staff ? null : <SiteFooter />}
+          >
             {children}
           </AppChrome>
         </ToastProvider>

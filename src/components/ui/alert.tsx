@@ -47,7 +47,7 @@ export function Alert({
       )}
     >
       <span className="mt-0.5">{icon}</span>
-      <div className="min-w-0 flex-1 text-ui leading-snug">
+      <div className="min-w-0 grow basis-56 text-ui leading-snug">
         {title ? <p className="font-semibold">{title}</p> : null}
         {children ? <div className={title ? "mt-0.5 opacity-90" : ""}>{children}</div> : null}
       </div>

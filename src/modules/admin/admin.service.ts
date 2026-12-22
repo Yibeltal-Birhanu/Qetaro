@@ -21,6 +21,14 @@ export interface AdminApplication {
   providerCount: number;
 }
 
+export async function applicationCounts() {
+  const groups = await db.business.groupBy({
+    by: ["verificationStatus"],
+    _count: { _all: true },
+  });
+  return Object.fromEntries(groups.map((group) => [group.verificationStatus, group._count._all]));
+}
+
 export async function listApplications(status?: string): Promise<AdminApplication[]> {
   const businesses = await db.business.findMany({
     where: status ? { verificationStatus: status as never } : {},

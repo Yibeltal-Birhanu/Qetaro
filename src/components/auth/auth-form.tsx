@@ -7,6 +7,7 @@ import { ArrowRight, Mail, Phone, User } from "lucide-react";
 import { apiPost, ApiRequestError } from "@/lib/client";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { loginDestination } from "@/lib/safe-next";
 import { Alert } from "@/components/ui/alert";
 
 export function AuthForm({
@@ -47,9 +48,7 @@ export function AuthForm({
         isRegister ? "/api/v1/auth/register" : "/api/v1/auth/login",
         payload,
       );
-      // An explicit next (a guarded page) wins; otherwise the API says where
-      // this role belongs: admin to platform control, staff to the dashboard.
-      router.push(next || result.user?.home || "/appointments");
+      router.replace(loginDestination(result.user?.home ?? "/appointments", next));
       router.refresh();
     } catch (error) {
       if (error instanceof ApiRequestError) {

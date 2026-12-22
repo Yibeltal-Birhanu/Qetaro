@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSessionUser } from "@/lib/session";
-import { safeNext } from "@/lib/safe-next";
+import { loginDestination, safeNext } from "@/lib/safe-next";
 import { defaultHome } from "@/modules/identity/auth.service";
 import { AuthForm } from "@/components/auth/auth-form";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -16,11 +16,10 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const { next } = await searchParams;
-  // An explicit next wins; without one, the role decides where sign-in lands.
   const explicitNext = typeof next === "string" ? safeNext(next, "") : "";
   const user = await getSessionUser();
   if (user) {
-    redirect(explicitNext || (await defaultHome(user.id, user.isPlatformAdmin)));
+    redirect(loginDestination(await defaultHome(user.id, user.isPlatformAdmin), explicitNext));
   }
 
   return (

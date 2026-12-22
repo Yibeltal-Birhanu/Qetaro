@@ -98,6 +98,7 @@ export function VerifiedBadge({ className }: { className?: string }) {
 
 const VERIFICATION_LABEL: Record<string, string> = {
   PENDING: "Pending review",
+  PENDING_REVIEW: "Pending review",
   APPROVED: "Verified business",
   REJECTED: "Rejected",
   SUSPENDED: "Suspended",

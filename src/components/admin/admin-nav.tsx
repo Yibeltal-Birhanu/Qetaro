@@ -16,17 +16,13 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/verification", label: "Verification", icon: ShieldCheck },
 ];
 
-export function AdminNav({ compact = false }: { compact?: boolean }) {
+export function AdminNav() {
   const pathname = usePathname();
 
   return (
     <nav
       aria-label="Platform administration"
-      className={cn(
-        compact
-          ? "flex gap-1 overflow-x-auto rounded-control border border-line bg-sunken p-1"
-          : "space-y-0.5",
-      )}
+      className="flex gap-1 overflow-x-auto lg:flex-col"
     >
       {ITEMS.map((item) => {
         const active =
@@ -40,14 +36,10 @@ export function AdminNav({ compact = false }: { compact?: boolean }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "inline-flex items-center gap-2 rounded-control text-ui font-medium transition-colors",
-              compact ? "h-8 shrink-0 px-3" : "h-9 w-full px-2.5",
-              compact
-                ? active
-                  ? "bg-surface text-ink shadow-1"
-                  : "text-ink-soft hover:bg-surface/60 hover:text-ink"
-                : active
-                  ? "bg-brand-soft text-brand-ink"
-                  : "text-ink-soft hover:bg-sunken hover:text-ink",
+              "h-11 shrink-0 px-3 lg:w-full",
+              active
+                ? "bg-brand text-on-brand"
+                : "text-ink-soft hover:bg-sunken hover:text-ink",
             )}
           >
             <item.icon aria-hidden="true" className="size-4 shrink-0" />

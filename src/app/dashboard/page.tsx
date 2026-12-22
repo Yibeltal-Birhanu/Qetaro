@@ -34,15 +34,6 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Today" };
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
-  return (
-    <div className="border-line px-4 py-3 first:pl-0 last:pr-0 sm:border-l sm:first:border-l-0">
-      <p className="tabular text-2xl font-semibold leading-tight text-ink">{value}</p>
-      <p className={cn("mt-0.5 text-xs", tone ?? "text-ink-faint")}>{label}</p>
-    </div>
-  );
-}
-
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -64,17 +55,20 @@ export default async function DashboardPage({
   const overview = await getOverview(business.businessId, dateKey);
   const isToday = dateKey === today;
 
+  const calendar = `/dashboard/calendar?date=${dateKey}`;
+  const { counts } = overview;
+
   return (
     <div>
       <PageHeader
-        eyebrow="Business dashboard"
-        title={isToday ? "Today" : formatLongDate(dateKey, overview.timezone)}
-        description={`${formatLongDate(dateKey, overview.timezone)} · ${overview.branch.name}`}
+        eyebrow={overview.branch.name}
+        title={isToday ? "Today’s schedule" : "Daily schedule"}
+        description={formatLongDate(dateKey, overview.timezone)}
         action={
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Link
               href={`/dashboard?date=${addDaysToDateKey(dateKey, -1)}`}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
+              className={buttonClass({ variant: "secondary" })}
               aria-label="Previous day"
             >
               <ChevronLeft aria-hidden="true" className="size-4" />
@@ -82,17 +76,20 @@ export default async function DashboardPage({
             {!isToday ? (
               <Link
                 href="/dashboard"
-                className={buttonClass({ variant: "secondary", size: "sm" })}
+                className={buttonClass({ variant: "secondary" })}
               >
                 Today
               </Link>
             ) : null}
             <Link
               href={`/dashboard?date=${addDaysToDateKey(dateKey, 1)}`}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
+              className={buttonClass({ variant: "secondary" })}
               aria-label="Next day"
             >
               <ChevronRight aria-hidden="true" className="size-4" />
+            </Link>
+            <Link href={calendar} className={buttonClass()}>
+              <CalendarDays aria-hidden="true" className="size-4" /> Calendar
             </Link>
           </div>
         }
@@ -145,46 +142,51 @@ export default async function DashboardPage({
             {overview.calendarReviewedAt
               ? formatLocalTime(overview.calendarReviewedAt, overview.timezone)
               : "recently"}
-            . Online booking is open.
+            .{business.verificationStatus === "APPROVED" && " Online booking is open."}
           </p>
           <ConfirmCalendarButton label="Review again" />
         </div>
       )}
 
-      <Card className="mt-6">
-        <div className="grid grid-cols-2 divide-line px-5 py-1 sm:flex sm:divide-x">
-          <Stat label="Appointments" value={overview.counts.total} />
-          <Stat label="Confirmed" value={overview.counts.confirmed} />
-          <Stat label="Arrived" value={overview.counts.arrived} />
-          <Stat label="In service" value={overview.counts.inService} />
-          <Stat label="Completed" value={overview.counts.completed} />
-          <Stat label="No show" value={overview.counts.noShow} tone="text-danger" />
-        </div>
-      </Card>
+      <dl className="my-6 grid grid-cols-2 gap-px overflow-hidden rounded-surface border border-line bg-line shadow-1 sm:grid-cols-3 xl:grid-cols-6">
+        {[
+          { label: "Appointments", value: counts.total, color: "bg-night text-ink-inverse" },
+          { label: "Confirmed", value: counts.confirmed, color: "text-info" },
+          { label: "Arrived", value: counts.arrived, color: "text-warning" },
+          { label: "In service", value: counts.inService, color: "text-brand" },
+          { label: "Completed", value: counts.completed, color: "text-success" },
+          { label: "No shows", value: counts.noShow, color: "text-danger" },
+        ].map(({ label, value, color }) => (
+          <div key={label} className={cn("bg-surface px-4 py-5", color)}>
+            <dt className="text-ui font-medium">{label}</dt>
+            <dd className="tabular mt-2 text-3xl font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-12">
-        <section className="lg:col-span-8" aria-labelledby="schedule-heading">
-          <div className="flex items-baseline justify-between border-b border-line pb-3">
+      <div className="grid items-start gap-5 lg:grid-cols-12">
+        <section className="min-w-0 rounded-surface border border-line bg-surface lg:col-span-8" aria-labelledby="schedule-heading">
+          <div className="flex items-baseline justify-between gap-2 border-b border-line px-5 py-4">
             <h2 id="schedule-heading" className="text-lg font-semibold text-ink">
-              Schedule
+              Appointments
             </h2>
             <Link
-              href="/dashboard/calendar"
+              href={`/dashboard/appointments?date=${dateKey}`}
               className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand-strong"
             >
-              Open calendar
+              View details
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
 
           {overview.appointments.length === 0 ? (
             <EmptyState
-              className="mt-4"
+              className="border-0 py-16"
               icon={CalendarDays}
               title="Nothing booked for this day"
               description="Bookings made online or by reception appear here. You can also add one from the calendar."
               action={
-                <Link href="/dashboard/calendar" className={buttonClass({ size: "sm" })}>
+                <Link href={calendar} className={buttonClass({ size: "sm" })}>
                   Add a booking
                 </Link>
               }
@@ -192,7 +194,7 @@ export default async function DashboardPage({
           ) : (
             <ul className="divide-y divide-line">
               {overview.appointments.map((appointment) => (
-                <li key={appointment.id} className="py-3.5">
+                <li key={appointment.id} className="break-words px-5 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 gap-3">
                       <div className="w-14 shrink-0 pt-0.5">
@@ -234,8 +236,34 @@ export default async function DashboardPage({
         </section>
 
         <aside className="min-w-0 space-y-3 lg:col-span-4">
+          <Card className="border-brand/15 bg-brand-soft p-5">
+            <p className="eyebrow">Confirmed and arrived</p>
+            {overview.next.length === 0 ? (
+              <p className="mt-2 text-ui text-ink-faint">
+                No confirmed or arrived visits for this day.
+              </p>
+            ) : (
+              <ol className="mt-3 space-y-3">
+                {overview.next.map((appointment) => (
+                  <li key={appointment.id} className="flex gap-3">
+                    <span className="tabular w-10 shrink-0 text-xs font-semibold text-brand">
+                      {formatLocalTime(appointment.startsAt, overview.timezone)}
+                    </span>
+                    <span className="min-w-0 text-ui">
+                      <span className="block truncate font-medium text-ink">
+                        {appointment.customerName}
+                      </span>
+                      <span className="block truncate text-xs text-ink-faint">
+                        {appointment.serviceName}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
           <Card className="p-5">
-            <p className="eyebrow">Set up</p>
+            <p className="eyebrow">Branch settings</p>
             <ul className="mt-3 space-y-2.5">
               <li className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-ui text-ink-soft">
@@ -290,32 +318,6 @@ export default async function DashboardPage({
             </div>
           </Card>
 
-          <Card className="p-5">
-            <p className="eyebrow">Next up</p>
-            {overview.next.length === 0 ? (
-              <p className="mt-2 text-ui text-ink-faint">
-                No more confirmed visits today.
-              </p>
-            ) : (
-              <ol className="mt-3 space-y-3">
-                {overview.next.map((appointment) => (
-                  <li key={appointment.id} className="flex gap-3">
-                    <span className="tabular w-10 shrink-0 text-xs font-semibold text-brand">
-                      {formatLocalTime(appointment.startsAt, overview.timezone)}
-                    </span>
-                    <span className="min-w-0 text-ui">
-                      <span className="block truncate font-medium text-ink">
-                        {appointment.customerName}
-                      </span>
-                      <span className="block truncate text-xs text-ink-faint">
-                        {appointment.serviceName}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Card>
         </aside>
       </div>
     </div>

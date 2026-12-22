@@ -5,8 +5,7 @@ import { getSessionUser } from "@/lib/session";
 import { listBusinessAccess } from "@/modules/identity/access";
 import { categoryLabel } from "@/lib/brand";
 import { DashboardNav } from "@/components/dashboard/nav";
-import { BrandMark } from "@/components/site-header";
-import { SignOutButton } from "@/components/auth/sign-out-button";
+import { Workspace } from "@/components/workspace";
 import { EmptyState } from "@/components/ui/empty-state";
 import { VerificationPill } from "@/components/ui/status";
 import { buttonClass } from "@/components/ui/button";
@@ -45,59 +44,32 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <div className="shell py-8">
-      {/* Compact navigation for screens without the sidebar. The nav renders in
-          the layout, so it stays at the top of every dashboard page. */}
-      <div className="lg:hidden">
-        <DashboardNav compact />
-        <div className="mt-2 flex justify-end">
-          <SignOutButton />
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-8 lg:mt-0 lg:grid-cols-12">
-        <aside className="hidden lg:col-span-2 lg:block">
-          <div className="sticky top-8">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-control py-1 text-ink"
-              aria-label="Qetaro home"
-            >
-              <BrandMark className="size-7" />
-              <span className="text-title font-semibold tracking-[-0.02em] text-ink">
-                Qetaro
-              </span>
-            </Link>
-
-            <div className="mt-5 border-t border-line pt-4">
-              <p className="text-sm font-semibold text-ink">{business.businessName}</p>
-              <p className="mt-0.5 text-micro text-ink-faint">
-                {categoryLabel(business.category)} ·{" "}
-                {ROLE_LABEL[business.role] ?? business.role}
-              </p>
-              <div className="mt-2">
-                <VerificationPill status={business.verificationStatus} />
-              </div>
-              <Link
-                href={`/b/${business.businessSlug}`}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-control py-1 text-xs font-medium text-brand hover:text-brand-strong"
-              >
-                View public page
-                <ExternalLink aria-hidden="true" className="size-3" />
-              </Link>
-            </div>
-
-            <div className="mt-5 border-t border-line pt-4">
-              <DashboardNav />
-              <div className="mt-3">
-                <SignOutButton className="w-full justify-start px-2.5" />
-              </div>
-            </div>
+    <Workspace
+      home="/dashboard"
+      navigation={<DashboardNav />}
+      identity={
+        <>
+          <div className="min-w-0">
+            <p className="break-words text-sm font-semibold">{business.businessName}</p>
+            <p className="mt-1 text-xs text-ink-soft">
+              {categoryLabel(business.category)} · {ROLE_LABEL[business.role] ?? business.role}
+            </p>
           </div>
-        </aside>
-
-        <div className="min-w-0 lg:col-span-10">{children}</div>
-      </div>
-    </div>
+          <div className="lg:mt-3">
+            <VerificationPill status={business.verificationStatus} />
+          </div>
+          {business.verificationStatus === "APPROVED" && (
+            <Link
+              href={`/b/${business.businessSlug}`}
+              className="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-brand hover:underline lg:mt-2"
+            >
+              View public page <ExternalLink aria-hidden="true" className="size-3" />
+            </Link>
+          )}
+        </>
+      }
+    >
+      {children}
+    </Workspace>
   );
 }
