@@ -1,8 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useLinkStatus } from "next/link";
+import { LoaderCircle } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/ui";
+
+export function NavigationProgress() {
+  const { pending } = useLinkStatus();
+  return pending ? <LoaderCircle aria-label="Loading" className="size-4 shrink-0 animate-spin" /> : null;
+}
 
 export function NavLink({
   href,
@@ -32,6 +39,7 @@ export function NavLink({
       )}
     >
       {children}
+      <NavigationProgress />
     </Link>
   );
 }

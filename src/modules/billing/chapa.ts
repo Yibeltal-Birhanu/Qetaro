@@ -132,6 +132,7 @@ export async function verifyCheckout(id: string, businessId?: string) {
     if (!changed.count) return;
     const business = await tx.business.findUniqueOrThrow({ where: { id: payment.businessId } });
     const paidUntil = extendAccess(business.paidUntil, payment.months, now);
+    await tx.businessPayment.update({ where: { id }, data: { coverageEnd: paidUntil } });
     await tx.business.update({ where: { id: business.id }, data: { paidUntil } });
     await recordAudit(tx, {
       businessId: business.id, action: "subscription.paid", entityType: "business_payment",

@@ -6,6 +6,7 @@ import { slugify } from "@/lib/brand";
 import { normalizeEthiopianPhone } from "@/lib/phone";
 import { labelToMinutes } from "@/lib/datetime";
 import { conflict, validationError } from "@/lib/errors";
+import { prepareIdentity } from "./identity";
 import { recordAudit } from "@/modules/audit/service";
 
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).transform(labelToMinutes);
@@ -35,6 +36,7 @@ export async function applyForBusiness(userId: string, form: FormData) {
     throw validationError("Opening hours must allow time for the first service.");
   }
 
+  const identity = await prepareIdentity(form, userId);
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
     const existing = await tx.businessMember.findFirst({ where: { userId, status: "ACTIVE" } });
@@ -44,6 +46,7 @@ export async function applyForBusiness(userId: string, form: FormData) {
         name: input.name, category: input.category, phone, email: input.email || null,
         description: input.description,
         slug: `${slugify(input.name) || "business"}-${randomUUID().slice(0, 8)}`,
+        identity: { create: identity },
         members: { create: { userId, role: "OWNER" } },
         settings: { create: { bufferMinutes, slotIntervalMinutes: input.category === "BARBERSHOP" ? 5 : 15 } },
       },

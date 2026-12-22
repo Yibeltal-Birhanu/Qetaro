@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { listMemberships } from "@/modules/identity/access";
+import { replaceIdentity } from "@/modules/onboarding/identity";
 import { applyForBusiness } from "@/modules/onboarding/service";
 import { cancelCheckout, startCheckout, verifyCheckout } from "@/modules/billing/chapa";
 import { db } from "@/lib/db";
@@ -19,6 +20,8 @@ export async function businessAction(form: FormData) {
   try {
     if (!member && action === "apply") {
       await applyForBusiness(user.id, form);
+    } else if (member?.role === "OWNER" && action === "identity") {
+      await replaceIdentity(member.businessId, user.id, form);
     } else if (member?.role === "OWNER" && action === "checkout") {
       destination = await startCheckout(user.id, member.businessId, Number(form.get("months")));
     } else if (member?.role === "OWNER" && action === "cancel") {
@@ -26,6 +29,7 @@ export async function businessAction(form: FormData) {
     } else if (member?.role === "OWNER" && action === "verify") {
       const id = z.string().uuid().parse(form.get("payment"));
       const confirmed = await verifyCheckout(id, member.businessId);
+      if (confirmed) destination = `/business?payment=${id}`;
       if (!confirmed) {
         const payment = await db.businessPayment.findFirst({ where: { id, businessId: member.businessId } });
         if (payment?.status !== "FAILED") return "Payment is still pending. Wait a moment and check again.";
@@ -36,6 +40,6 @@ export async function businessAction(form: FormData) {
   } catch (error) {
     return error instanceof AppError ? error.message : "Could not complete the request. Refresh and try again.";
   }
-  revalidatePath("/", "layout");
+  revalidatePath("/business");
   redirect(destination);
 }

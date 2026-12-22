@@ -42,8 +42,9 @@ export default async function CalendarPage({
   const calendar = await getCalendar(business.businessId, requested ?? today);
   const branch = calendar.branches[0];
 
-  const services = branch ? await listBranchServices(branch.id) : [];
-  const eligibleProviders = branch ? await listEligibleProviders(branch.id) : [];
+  const [services, eligibleProviders] = branch
+    ? await Promise.all([listBranchServices(branch.id), listEligibleProviders(branch.id)])
+    : [[], []];
 
   const byProvider = new Map<string, typeof calendar.entries>();
   for (const entry of calendar.entries) {

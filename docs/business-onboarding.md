@@ -1,13 +1,26 @@
 # Business onboarding and subscriptions
 
 Owners start at `/business`. They can use their existing personal account or create one.
+Registration requires a ten-digit Ethiopian business TIN and one owner ID photo.
+A JPEG or PNG must be at most 5 MB, at least 240 pixels per side and at most 25 megapixels.
+The server normalizes the photo, removes metadata and encrypts the TIN and image together
+before writing them to the private business_identities table. Never log or cache documents.
+See the [Ethiopian registration guide](https://cmims.ethiocta.gov.et/documents/stakeholder-registration-guide.pdf?lang=en#page=3)
+for the TIN format. A format check does not verify the number against a government registry.
+
 An account with an active business membership uses its current workspace. Self-service
 registration creates one business, one branch in Hawassa and the first provider, service,
 assignment and recurring schedule in one transaction. Opening hours use East Africa Time.
 More services, staff, breaks and policies can be configured after activation.
 
-A platform administrator reviews the application at `/admin/verification`. The owner
-returns to `/business` to see the decision and pay after approval. A rejected or suspended
+A platform administrator reviews the application at `/admin/verification`.
+The reviewer opens **Review details**, checks the owner’s photo, TIN, contacts, locations,
+services, prices and schedule, and confirms the check. Document views are audited. The
+approving admin must have opened the current upload. Replacing a rejected submission
+invalidates earlier reviews. Existing approved businesses keep their existing access.
+Previously verified, suspended businesses without an upload may be reinstated.
+
+The owner returns to `/business` to see the decision and pay after approval. A rejected or suspended
 business needs administrator review. The admin payment page at `/admin/billing` records
 the most recent 100 checkout attempts.
 
@@ -43,7 +56,12 @@ never be run in production.
 
 ## Deployment and reconciliation
 
-1. Back up PostgreSQL. Stop local Node processes using Prisma before regenerating the
+1. Set BUSINESS_ID_KEY in the server secret store to 32 random bytes encoded as base64.
+   Use the same key across replicas. Back it up separately from PostgreSQL. Losing this key
+   makes existing IDs unreadable. Changing it requires a controlled re-encryption migration.
+   Limit access to the review role. Set a document retention and deletion policy before
+   accepting real submissions. There is no automatic retention job. Configure the reverse
+   proxy for 6 MB multipart requests. Back up PostgreSQL. Stop local Node processes using Prisma before regenerating the
    client on Windows. Run `npm run db:generate`, `npm run db:deploy` and `npm run build`.
    Deploy the updated application to all instances together. Old builds do not enforce payment.
 2. Configure `APP_URL` as the externally reachable HTTPS origin and `CHAPA_SECRET_KEY`
@@ -56,7 +74,9 @@ never be run in production.
    `GET /api/v1/billing/callback?payment=<uuid>`. The return URL adds `&return=1`.
    Both paths verify directly with Chapa. A client-supplied status cannot activate a plan.
    The owner can use Check payment if a callback was missed. Pending checkouts can be resumed
-   or cancelled. Verify any disputed charge against the merchant dashboard before retrying.
+   or cancelled. After checkout the owner sees a printable receipt with the payment
+   reference and the coverage date. Pending payments are checked up to three more times
+   after return. The most recent 20 orders are visible to owners. Verify any disputed charge against the merchant dashboard before retrying.
 5. Monitor failed callbacks and pending attempts. Handle refunds, reversals and disputes
    through Chapa and review access manually. There is no automatic reconciliation worker,
    auto-debit, refund automation or production monitoring bundled here.

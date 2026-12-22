@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { NavigationProgress } from "@/components/site-nav";
 import { cn } from "@/lib/ui";
 
 const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
@@ -46,6 +47,7 @@ export function AdminNav() {
           >
             <item.icon aria-hidden="true" className="size-4 shrink-0" />
             {item.label}
+            <NavigationProgress />
           </Link>
         );
       })}

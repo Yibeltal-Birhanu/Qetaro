@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { db } from "@/lib/db";
 import { endOfLocalDay, startOfLocalDay } from "@/lib/datetime";
@@ -21,7 +22,7 @@ export interface BusinessSettingsView {
   cancellationPolicyText: string | null;
 }
 
-export async function getSettingsView(businessId: string): Promise<BusinessSettingsView> {
+export const getSettingsView = cache(async function getSettingsView(businessId: string): Promise<BusinessSettingsView> {
   const settings = await db.businessSettings.findUnique({ where: { businessId } });
   if (!settings) {
     return {
@@ -55,7 +56,7 @@ export async function getSettingsView(businessId: string): Promise<BusinessSetti
     calendarReviewedAt: settings.calendarReviewedAt?.toISOString() ?? null,
     cancellationPolicyText: settings.cancellationPolicyText,
   };
-}
+});
 
 export async function getPrimaryBranch(businessId: string) {
   const branch = await db.branch.findFirst({
@@ -79,8 +80,7 @@ export interface OverviewAppointment {
 }
 
 export async function getOverview(businessId: string, dateKey: string, now = new Date()) {
-  const settings = await getSettingsView(businessId);
-  const branch = await getPrimaryBranch(businessId);
+  const [settings, branch] = await Promise.all([getSettingsView(businessId), getPrimaryBranch(businessId)]);
   const timezone = branch.timezone;
 
   const dayStart = startOfLocalDay(dateKey, timezone);

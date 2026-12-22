@@ -59,6 +59,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div className="lg:mt-3">
             <VerificationPill status={business.verificationStatus} />
           </div>
+          {business.role === "OWNER" && business.verificationStatus !== "APPROVED" && (
+            <Link className="block py-2 text-sm font-medium text-brand" href="/business">Verify business</Link>
+          )}
           {business.verificationStatus === "APPROVED" && (
             <Link
               href={`/b/${business.businessSlug}`}

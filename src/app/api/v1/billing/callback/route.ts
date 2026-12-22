@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     status = 503;
   }
   if (returning && process.env.APP_URL) {
-    return Response.redirect(new URL("/business", process.env.APP_URL));
+    return Response.redirect(new URL(`/business?payment=${id.data}`, process.env.APP_URL));
   }
   return new Response(null, { status });
 }

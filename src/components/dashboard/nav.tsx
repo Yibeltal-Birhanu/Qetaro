@@ -16,6 +16,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { businessTypes } from "@/lib/business-types";
 import { supportsWalkInQueue, type BusinessCategory } from "@/modules/queue/rules";
+import { NavigationProgress } from "@/components/site-nav";
 import { cn } from "@/lib/ui";
 
 const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
@@ -54,6 +55,7 @@ export function DashboardNav({ category, billing }: { category: BusinessCategory
         return (
           <Link
             key={item.href}
+            prefetch={item.href.endsWith("/services") || item.href.endsWith("/team") ? true : null}
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
@@ -66,6 +68,7 @@ export function DashboardNav({ category, billing }: { category: BusinessCategory
           >
             <item.icon aria-hidden="true" className="size-4 shrink-0" />
             {item.label}
+            <NavigationProgress />
           </Link>
         );
       })}

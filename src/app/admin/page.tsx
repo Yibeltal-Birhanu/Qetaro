@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { VerificationPill } from "@/components/ui/status";
 import { buttonClass } from "@/components/ui/button";
-import { ApplicationActions } from "@/components/admin/application-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin Overview" };
@@ -82,7 +81,7 @@ export default async function AdminPage() {
                   <p className="break-words text-ui text-ink-soft">
                     {categoryLabel(item.category)} · {item.phone}{item.email && ` · ${item.email}`}
                   </p>
-                  <ApplicationActions businessId={item.id} status={item.verificationStatus} />
+                  <Link prefetch={false} href={`/admin/verification/${item.id}`} className={buttonClass({ variant: "secondary" })}>Review details</Link>
                 </li>
               ))}
             </ul>
@@ -96,11 +95,7 @@ export default async function AdminPage() {
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="min-w-0 break-words">
                   <h3 className="text-sm font-semibold">
-                    {item.listed ? (
-                      <Link href={`/b/${item.slug}`} className="hover:text-brand hover:underline">
-                        {item.name}
-                      </Link>
-                    ) : item.name}
+                    <Link prefetch={false} href={`/admin/verification/${item.id}`} className="hover:text-brand hover:underline">{item.name}</Link>
                   </h3>
                   <p className="mt-1 text-xs text-ink-soft">{categoryLabel(item.category)} · {item.phone}</p>
                   {item.verificationNote && <p className="mt-1 text-ui">{item.verificationNote}</p>}

@@ -10,6 +10,7 @@ import {
 
 const bodySchema = z.object({
   businessId: z.string().uuid(),
+  revision: z.string().uuid().optional(),
   decision: z.enum(["approve", "reject", "suspend"]),
   reason: z.string().trim().max(500).optional().or(z.literal("")),
 });
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     }
 
     if (body.decision === "approve") {
-      await approveBusiness(body.businessId, user.id);
+      await approveBusiness(body.businessId, user.id, body.revision);
     } else if (body.decision === "reject") {
       await rejectBusiness(body.businessId, user.id, body.reason ?? "");
     } else {

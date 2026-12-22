@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
@@ -45,7 +46,7 @@ export async function createSessionForUser(userId: string): Promise<void> {
   });
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -80,7 +81,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     email: session.user.email,
     isPlatformAdmin: session.user.isPlatformAdmin,
   };
-}
+});
 
 export async function destroyCurrentSession(): Promise<void> {
   const cookieStore = await cookies();

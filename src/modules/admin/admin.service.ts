@@ -3,7 +3,7 @@ import "server-only";
 import type { BusinessCategory, VerificationStatus } from "@prisma/client";
 import { canOperate } from "@/modules/billing/plans";
 import { db } from "@/lib/db";
-import { notFound, validationError } from "@/lib/errors";
+import { conflict, forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "@/modules/audit/service";
 
 export interface AdminApplication {
@@ -32,21 +32,21 @@ export async function applicationCounts() {
   return Object.fromEntries(groups.map((group) => [group.verificationStatus, group._count._all]));
 }
 
-export async function listApplications(status?: string): Promise<AdminApplication[]> {
+export async function listApplications(status?: VerificationStatus, page = 1, limit = 100): Promise<AdminApplication[]> {
   const businesses = await db.business.findMany({
-    where: status ? { verificationStatus: status as never } : {},
-    orderBy: [{ verificationStatus: "asc" }, { createdAt: "desc" }],
+    where: status ? { verificationStatus: status } : {},
+    orderBy: [{ verificationStatus: "asc" }, { createdAt: "desc" }, { id: "asc" }],
     include: {
       branches: {
         select: {
           id: true,
           address: true,
-          services: { select: { id: true } },
-          employees: { select: { id: true } },
+          _count: { select: { services: true, employees: true } },
         },
       },
     },
-    take: 100,
+    skip: (page - 1) * limit,
+    take: limit,
   });
 
   return businesses.map((business) => ({
@@ -63,8 +63,8 @@ export async function listApplications(status?: string): Promise<AdminApplicatio
     verificationNote: business.verificationNote,
     createdAt: business.createdAt.toISOString(),
     branchCount: business.branches.length,
-    serviceCount: business.branches.reduce((sum, branch) => sum + branch.services.length, 0),
-    providerCount: business.branches.reduce((sum, branch) => sum + branch.employees.length, 0),
+    serviceCount: business.branches.reduce((sum, branch) => sum + branch._count.services, 0),
+    providerCount: business.branches.reduce((sum, branch) => sum + branch._count.employees, 0),
   }));
 }
 
@@ -77,17 +77,32 @@ async function getBusinessOrThrow(businessId: string) {
   return business;
 }
 
-export async function approveBusiness(businessId: string, actorId: string): Promise<void> {
-  const business = await getBusinessOrThrow(businessId);
-
+export async function approveBusiness(businessId: string, actorId: string, revision?: string): Promise<void> {
   await db.$transaction(async (tx) => {
+    const admin = await tx.user.findFirst({
+      where: { id: actorId, isPlatformAdmin: true, status: "ACTIVE" }, select: { id: true },
+    });
+    if (!admin) throw forbidden();
+    await tx.$queryRaw`SELECT id FROM businesses WHERE id = ${businessId}::uuid FOR UPDATE`;
+    const business = await tx.business.findUnique({
+      where: { id: businessId },
+      select: { id: true, verificationStatus: true, verifiedAt: true,
+        identity: { select: { revision: true, ownerId: true } },
+        members: { where: { role: "OWNER", status: "ACTIVE" }, select: { userId: true } } },
+    });
+    if (!business) throw notFound();
+    if (business.verificationStatus === "APPROVED") throw conflict("Already approved.");
+    const document = business.identity;
+    const reinstating = business.verificationStatus === "SUSPENDED" && business.verifiedAt && !document;
+    if (!reinstating && (!document || document.revision !== revision ||
+      !business.members.some((member) => member.userId === document.ownerId) ||
+      !await tx.auditLog.findFirst({ where: { actorId, businessId,
+        action: "identity.viewed", entityId: document.revision }, select: { id: true } }))) {
+      throw conflict("Open and check the latest owner ID and TIN before approval.");
+    }
     await tx.business.update({
       where: { id: business.id },
-      data: {
-        verificationStatus: "APPROVED",
-        verifiedAt: new Date(),
-        verificationNote: null,
-      },
+      data: { verificationStatus: "APPROVED", verifiedAt: new Date(), verificationNote: null },
     });
     await recordAudit(tx, {
       businessId: business.id,

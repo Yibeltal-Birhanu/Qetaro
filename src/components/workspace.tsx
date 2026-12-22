@@ -9,7 +9,7 @@ export function Workspace({ home, identity, navigation, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto grid min-h-dvh content-start lg:content-stretch max-w-[100rem] lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="grid min-h-dvh w-full content-start lg:content-stretch lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="min-w-0 border-b border-line bg-surface lg:border-r lg:border-b-0">
         <div className="px-4 py-3 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:py-7">
           <div className="flex items-center justify-between lg:px-2">

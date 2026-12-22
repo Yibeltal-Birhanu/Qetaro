@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   // above this project, which makes it watch files it should not. Pin it here.
   outputFileTracingRoot: __dirname,
   experimental: {
+    serverActions: { bodySizeLimit: "6mb" },
     optimizePackageImports: ["lucide-react"],
   },
   async headers() {

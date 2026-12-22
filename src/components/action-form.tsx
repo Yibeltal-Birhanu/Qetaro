@@ -17,6 +17,11 @@ export function ActionForm({ action, label, children, submit }: {
       event.preventDefault();
       if (pending) return;
       const data = new FormData(event.currentTarget);
+      const upload = data.get("idPhoto");
+      if (upload instanceof File && upload.size > 5 * 1024 * 1024) {
+        setError("Choose an ID photo up to 5 MB.");
+        return;
+      }
       data.set("action", action);
       setError("");
       start(async () => {

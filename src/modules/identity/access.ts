@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { canOperate } from "@/modules/billing/plans";
 import { Prisma } from "@prisma/client";
@@ -35,7 +36,9 @@ export async function requireBusinessAccess(
 ): Promise<BusinessAccess> {
   const member = await db.businessMember.findUnique({
     where: { businessId_userId: { businessId, userId } },
-    include: { business: true },
+    select: { businessId: true, status: true, role: true, business: { select: {
+      name: true, slug: true, category: true, verificationStatus: true, legacyAccess: true, paidUntil: true,
+    } } },
   });
 
   if (!member || member.status !== "ACTIVE") throw notFound("Business not found.");
@@ -64,10 +67,12 @@ export async function listBusinessAccess(userId: string): Promise<BusinessAccess
   return memberships[0]?.enabled ? memberships.filter((item) => item.enabled) : [];
 }
 
-export async function listMemberships(userId: string): Promise<BusinessAccess[]> {
+export const listMemberships = cache(async function listMemberships(userId: string): Promise<BusinessAccess[]> {
   const members = await db.businessMember.findMany({
     where: { userId, status: "ACTIVE" },
-    include: { business: true },
+    select: { businessId: true, status: true, role: true, business: { select: {
+      name: true, slug: true, category: true, verificationStatus: true, legacyAccess: true, paidUntil: true,
+    } } },
     orderBy: { createdAt: "asc" },
   });
 
@@ -81,7 +86,7 @@ export async function listMemberships(userId: string): Promise<BusinessAccess[]>
     enabled: canOperate(member.business),
     legacyAccess: member.business.legacyAccess,
   }));
-}
+});
 
 export async function requirePrimaryBusiness(
   userId: string,

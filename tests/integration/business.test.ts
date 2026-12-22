@@ -1,4 +1,7 @@
-import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { approveBusiness, rejectBusiness } from "@/modules/admin/admin.service";
+import { prepareIdentity, replaceIdentity, viewIdentity } from "@/modules/onboarding/identity";
+import { randomBytes, randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { applyForBusiness } from "@/modules/onboarding/service";
@@ -8,6 +11,16 @@ import { searchBusinesses } from "@/modules/directory/directory.service";
 import { manageTicket, queueContext } from "@/modules/queue/service";
 
 const users: string[] = [];
+const testKey = randomBytes(32).toString("base64");
+
+async function attachIdentity(data: FormData) {
+  vi.stubEnv("BUSINESS_ID_KEY", testKey);
+  const fixture = await sharp({ create: { width: 640, height: 380, channels: 3, background: "#306050" } })
+    .png().toBuffer();
+  data.set("tin", "0012345678");
+  data.set("idPhoto", new File([new Uint8Array(fixture)], "sample.png", { type: "image/png" }));
+}
+
 afterEach(async () => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -32,6 +45,7 @@ async function setup(category: "SPA" | "CLINIC") {
     phone: "0912345678", email: "", provider: "Test provider", service: "Session",
     duration: "45", price: "", weekday: "1", open: "08:00", close: "17:00" };
   for (const [key, value] of Object.entries(values)) data.set(key, value);
+  await attachIdentity(data);
   await applyForBusiness(user.id, data);
   await expect(applyForBusiness(user.id, data)).rejects.toMatchObject({ status: 409 });
   const business = await db.business.findFirstOrThrow({ where: { name } });
@@ -70,6 +84,9 @@ it("checks ownership and payment, credits concurrent callbacks once, and enforce
   mock.mockImplementation(async () => response(verified));
   await Promise.all([verifyCheckout(payment.id), verifyCheckout(payment.id)]);
   expect(await db.auditLog.count({ where: { businessId: id, action: "subscription.paid" } })).toBe(1);
+  const receipt = await db.businessPayment.findUniqueOrThrow({ where: { id: payment.id }, include: { business: true } });
+  expect(receipt.coverageEnd).not.toBeNull();
+  expect(receipt.coverageEnd).toEqual(receipt.business.paidUntil);
   expect(await searchBusinesses({ q: name })).toHaveLength(1);
   expect((await resolveBusinessForRequest(owner)).enabled).toBe(true);
   await expect(resolveBusinessForRequest(other.owner, id)).rejects.toMatchObject({ status: 404 });
@@ -111,4 +128,44 @@ it("blocks clinic queues, checks tenant services and issues one ticket per reque
     await manageTicket(spa.owner, data);
   }
   expect(await db.queueEvent.count({ where: { actorId: spa.owner } })).toBe(4);
+});
+
+it("validates real raster content, size and TIN before accepting documents", async () => {
+  const form = new FormData();
+  const owner = randomUUID();
+  await attachIdentity(form);
+  form.set("tin", "short");
+  await expect(prepareIdentity(form, owner)).rejects.toMatchObject({ status: 400 });
+  form.set("tin", "0000000001");
+  form.delete("idPhoto");
+  await expect(prepareIdentity(form, owner)).rejects.toMatchObject({ status: 400 });
+  for (const bytes of [Buffer.from("fake"), Buffer.from("ffd8ff", "hex"), Buffer.alloc(5 * 1024 * 1024 + 1)]) {
+    form.set("idPhoto", new File([new Uint8Array(bytes)], "sample.jpg", { type: "image/jpeg" }));
+    await expect(prepareIdentity(form, owner)).rejects.toMatchObject({ status: 400 });
+  }
+});
+
+it("restricts ID viewing and checks the reviewing admin and current document version", async () => {
+  const { owner, id } = await setup("CLINIC");
+  const admin = await db.user.create({ data: {
+    fullName: "Test Reviewer", phone: randomUUID().slice(0, 18), passwordHash: "unused", isPlatformAdmin: true,
+  } });
+  users.push(admin.id);
+  const row = await db.businessIdentity.findUniqueOrThrow({ where: { businessId: id } });
+  expect(Buffer.from(row.payload).includes("0012345678")).toBe(false);
+  await expect(viewIdentity(id, owner)).rejects.toMatchObject({ status: 403 });
+  await expect(approveBusiness(id, admin.id, row.revision)).rejects.toMatchObject({ status: 409 });
+  const before = await viewIdentity(id, admin.id);
+  expect(before.tin).toBe("0012345678");
+  expect(before.image).toMatch(/^data:image\/jpeg;base64,/);
+  await rejectBusiness(id, admin.id, "Needs a clearer photo");
+  const form = new FormData();
+  await attachIdentity(form);
+  await replaceIdentity(id, owner, form);
+  await expect(approveBusiness(id, admin.id, before.revision)).rejects.toMatchObject({ status: 409 });
+  const current = await viewIdentity(id, admin.id);
+  expect(current.revision).not.toBe(before.revision);
+  await approveBusiness(id, admin.id, current.revision);
+  expect(await db.auditLog.count({ where: { businessId: id, action: "identity.viewed" } })).toBe(2);
+  await expect(resolveBusinessForRequest(owner)).rejects.toMatchObject({ status: 403 });
 });

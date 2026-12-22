@@ -3,14 +3,13 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Building2, ShieldCheck } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
-import { listApplications } from "@/modules/admin/admin.service";
+import { applicationCounts, listApplications } from "@/modules/admin/admin.service";
 import { categoryLabel } from "@/lib/brand";
 import { formatLocalDate } from "@/lib/datetime";
 import { PageHeader, Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status";
 import { buttonClass } from "@/components/ui/button";
-import { ApplicationActions } from "@/components/admin/application-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,12 +29,15 @@ const STATUS_LABEL: Record<string, string> = {
   SUSPENDED: "Suspended",
 };
 
-export default async function VerificationPage() {
+export default async function VerificationPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=%2Fadmin%2Fverification");
   if (!user.isPlatformAdmin) redirect("/");
 
-  const applications = await listApplications();
+  const requested = Number((await searchParams).page);
+  const page = Number.isInteger(requested) && requested > 0 && requested <= 100000 ? requested : 1;
+  const [applications, counts] = await Promise.all([listApplications(undefined, page, 25), applicationCounts()]);
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   const pending = applications.filter((item) => item.verificationStatus === "PENDING_REVIEW");
   const reviewed = applications.filter((item) => item.verificationStatus !== "PENDING_REVIEW");
 
@@ -48,7 +50,7 @@ export default async function VerificationPage() {
         action={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-soft">
             <ShieldCheck aria-hidden="true" className="size-3.5 text-info" />
-            {pending.length} awaiting review
+            {counts.PENDING_REVIEW ?? 0} awaiting review
           </span>
         }
       />
@@ -65,7 +67,7 @@ export default async function VerificationPage() {
           <EmptyState
             className="mt-4"
             icon={ShieldCheck}
-            title="Nothing waiting for review"
+            title="No pending applications on this page"
             description="New applications appear here. New businesses also need a paid plan to go live."
           />
         ) : (
@@ -100,10 +102,7 @@ export default async function VerificationPage() {
                         {formatLocalDate(application.createdAt, "Africa/Addis_Ababa", "d MMM yyyy")}
                       </p>
                     </div>
-                    <ApplicationActions
-                      businessId={application.id}
-                      status={application.verificationStatus}
-                    />
+                    <Link prefetch={false} href={`/admin/verification/${application.id}`} className={buttonClass({ variant: "secondary" })}>Review details</Link>
                   </div>
                 </Card>
               </li>
@@ -123,7 +122,7 @@ export default async function VerificationPage() {
         {reviewed.length === 0 ? (
           <p className="mt-4 flex items-center gap-2 text-ui text-ink-faint">
             <Building2 aria-hidden="true" className="size-4" />
-            No businesses have been reviewed yet.
+            No reviewed businesses on this page.
           </p>
         ) : (
           <ul className="mt-2 divide-y divide-line">
@@ -144,14 +143,11 @@ export default async function VerificationPage() {
                     {application.verificationNote ? ` · ${application.verificationNote}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <StatusPill tone={STATUS_TONE[application.verificationStatus] ?? "neutral"}>
                     {STATUS_LABEL[application.verificationStatus] ?? application.verificationStatus}
                   </StatusPill>
-                  <ApplicationActions
-                    businessId={application.id}
-                    status={application.verificationStatus}
-                  />
+                  <Link prefetch={false} href={`/admin/verification/${application.id}`} className={buttonClass({ variant: "secondary" })}>Review details</Link>
                 </div>
               </li>
             ))}
@@ -159,6 +155,11 @@ export default async function VerificationPage() {
         )}
       </section>
 
+      <nav className="mt-6 flex items-center gap-4 text-sm" aria-label="Application pages">
+        {page > 1 && <Link className="text-brand" href={`?page=${page - 1}`}>Previous</Link>}
+        <span>Page {page} · {total} businesses</span>
+        {page * 25 < total && <Link className="text-brand" href={`?page=${page + 1}`}>Next</Link>}
+      </nav>
       <p className="mt-8 text-xs text-ink-faint">
         <Link href="/admin" className={buttonClass({ variant: "ghost", size: "sm" })}>
           Back to overview

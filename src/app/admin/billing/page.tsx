@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/session";
 import { db } from "@/lib/db";
-import { formatLocalDateTime } from "@/lib/datetime";
+import { formatLocalDate } from "@/lib/datetime";
 import { PageHeader } from "@/components/ui/card";
 import { checkoutAvailable } from "@/modules/billing/chapa";
 import { Alert } from "@/components/ui/alert";
@@ -23,12 +23,12 @@ export default async function BillingPage() {
           <li key={item.id} className="flex flex-wrap justify-between gap-3 py-4">
             <div className="min-w-0 break-words">
               <h2 className="font-semibold">{item.business.name}</h2>
-              <p className="text-sm">{item.months} month(s) · ETB {item.amount.toString()} · {formatLocalDateTime(item.createdAt, "Africa/Addis_Ababa")}</p>
+              <p className="text-sm">{item.months} {item.months === 1 ? "month" : "months"} · ETB {item.amount.toString()} · {formatLocalDate(item.createdAt, "Africa/Addis_Ababa", "d MMM yyyy, HH:mm")}</p>
               <p className="text-xs text-ink-soft">{item.reference ?? item.id}</p>
             </div>
             <div className="text-sm">
               <p className="font-semibold">{item.status}</p>
-              {item.business.paidUntil && <p>Paid until {formatLocalDateTime(item.business.paidUntil, "Africa/Addis_Ababa")}</p>}
+              {item.business.paidUntil && <p>Paid until {formatLocalDate(item.business.paidUntil, "Africa/Addis_Ababa", "d MMM yyyy, HH:mm")}</p>}
             </div>
           </li>
         ))}

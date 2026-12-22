@@ -12,9 +12,15 @@ import { Field, Select, Textarea } from "@/components/ui/field";
 export function ApplicationActions({
   businessId,
   status,
+  revision,
+  canReinstate = false,
+  onSaved,
 }: {
   businessId: string;
   status: string;
+  revision?: string;
+  canReinstate?: boolean;
+  onSaved: (status: string) => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -23,12 +29,13 @@ export function ApplicationActions({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function decide(payload: { decision: string; reason?: string }) {
+  async function decide(payload: { decision: "approve" | "reject" | "suspend"; reason?: string }) {
     setPending(true);
     setError(null);
     try {
-      await apiPost("/api/v1/admin/businesses/decision", { businessId, ...payload });
+      await apiPost("/api/v1/admin/businesses/decision", { businessId, revision, ...payload });
       setOpen(false);
+      onSaved({ approve: "APPROVED", reject: "REJECTED", suspend: "SUSPENDED" }[payload.decision]);
       router.refresh();
     } catch (caught) {
       setError(
@@ -41,14 +48,15 @@ export function ApplicationActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {error && !open && <Alert className="w-full" tone="danger">{error}</Alert>}
       {status !== "APPROVED" ? (
         <Button
           size="sm"
           onClick={() => decide({ decision: "approve" })}
-          disabled={pending}
+          disabled={pending || (!revision && !canReinstate)}
           leadingIcon={<Check className="size-4" />}
         >
-          Approve
+          {canReinstate ? "Reinstate" : "Approve"}
         </Button>
       ) : null}
 

@@ -141,6 +141,7 @@ enum CheckoutStatus {
 }
 
 model BusinessPayment {
+  coverageEnd DateTime?      @map("coverage_end") @db.Timestamptz(6)
   id          String         @id @default(uuid()) @db.Uuid
   businessId  String         @map("business_id") @db.Uuid
   ownerId     String         @map("owner_id") @db.Uuid
@@ -158,7 +159,19 @@ model BusinessPayment {
   @@map("business_payments")
 }
 
+model BusinessIdentity {
+  businessId String   @id @map("business_id") @db.Uuid
+  revision   String   @unique @default(uuid()) @db.Uuid
+  ownerId    String   @map("owner_id") @db.Uuid
+  payload    Bytes
+  uploadedAt DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("business_identities")
+}
+
 model Business {
+  identity          BusinessIdentity?
   legacyAccess      Boolean            @default(false) @map("legacy_access")
   paidUntil         DateTime?          @map("paid_until") @db.Timestamptz(6)
   payments          BusinessPayment[]
