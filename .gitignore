@@ -20,9 +20,7 @@ test-results/
 playwright-report/
 
 # env
-.env
-.env.local
-.env.*.local
+.env*
 !.env.example
 
 # logs
@@ -35,3 +33,8 @@ Thumbs.db
 
 # typescript
 *.tsbuildinfo
+
+# Local deployment metadata
+.vercel/
+
+.env*

@@ -1,0 +1,12 @@
+.env*
+.data/
+.tools/
+.next/
+node_modules/
+mobile/
+tests/
+.git/
+*.log
+*.tsbuildinfo
+docs/
+Qetaro_AGENT_RULES.md

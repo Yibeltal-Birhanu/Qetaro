@@ -104,3 +104,12 @@ Run `npm run db:deploy` and `npm run db:generate` before upgrading the API. Rest
 Set `CHAPA_SECRET_KEY` and `APP_URL` on the server. Chapa must be able to reach the public callback URL at `/api/v1/customer/deposits/callback`. Use a Chapa test key with a development server and a reachable test URL. Production requires HTTPS and a live key. Keep credentials out of the app.
 
 A single active checkout holds the customer's slot for up to 10 minutes. Half the service price is rounded up to the nearest santim and the remainder is due at the branch. The server verifies the charge before issuing a reference. Both clients can check pending payments through My appointments. Paid appointments keep their original price and deposit when moved. Admin billing flags late payments, payments for unavailable slots and cancelled paid appointments for manual refund review. Reconcile these against the Chapa reference. Refunds and transfers to businesses are manual.
+
+## Hosting
+
+Vercel serves the Next.js site and its same-origin routes. The Render Blueprint runs the same application for mobile clients. Both use the same PostgreSQL schema. The readiness check at `/api/v1/health` returns HTTP 503 when the database or deposit table is unavailable.
+
+- Use the pooled Neon connection for `DATABASE_URL` on both hosts. For migrations, use the direct connection as `DATABASE_URL` and run `npm run db:deploy` once before rolling out schema changes. Do not run the demo seed in production.
+- Set `APP_URL` to the public website origin on both hosts. Set a separate random `SESSION_SECRET` on each host and the same 32-byte base64 `BUSINESS_ID_KEY` on both. Back up that key securely before collecting IDs.
+- Configure the same live Chapa merchant credentials on both hosts before accepting payments. A callback can reach the website even when checkout started from the mobile API.
+- Use `npm run build:hosted` for a fresh Prisma client and production Next.js build. Render uses its assigned port. The Flutter build accepts the API origin through `--dart-define=QETARO_API_URL=https://your-api-host`.
