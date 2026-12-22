@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { CalendarPlus, CalendarX2, Clock, MapPin, Phone } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
 import { formatMoney } from "@/lib/datetime";
+import { customerDeposits } from "@/modules/appointments/deposits";
 import { listCustomerAppointments } from "@/modules/appointments/customer.service";
 import type { AppointmentStatus } from "@/modules/appointments/status";
 import { AppointmentStatusPill } from "@/components/ui/status";
@@ -11,6 +12,7 @@ import { Card, PageHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/button";
 import {
+  CheckPayment,
   CancelAppointmentButton,
   RescheduleButton,
 } from "@/components/appointments/appointment-actions";
@@ -56,7 +58,7 @@ export default async function MyAppointmentsPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=%2Fappointments");
 
-  const { upcoming, past } = await listCustomerAppointments(user.id);
+  const [{ upcoming, past }, deposits] = await Promise.all([listCustomerAppointments(user.id), customerDeposits(user.id)]);
 
   return (
     <div className="shell pb-10 pt-8">
@@ -71,6 +73,23 @@ export default async function MyAppointmentsPage() {
           </Link>
         }
       />
+
+      {deposits.map((item) => (
+        <Card key={item.id} className="mt-5 flex flex-wrap items-center gap-4 p-4">
+          <DateBlock startsAt={item.startsAt} timezone="Africa/Addis_Ababa" />
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold">
+              {item.status === "REVIEW" ? "Manual refund review" : item.status === "EXPIRED" ? "Hold ended" : "Payment pending"}
+              {" / ETB "}{item.amount}
+            </h2>
+            <p className="break-words text-sm text-ink-soft">{item.status === "REVIEW"
+              ? "Payment ID " + item.id
+              : "If you already paid, check the payment before paying again."}</p>
+          </div>
+          {item.status !== "REVIEW" && <CheckPayment id={item.id} />}
+          {item.checkoutUrl && <a href={item.checkoutUrl} className={buttonClass({ size: "sm" })}>Finish payment</a>}
+        </Card>
+      ))}
 
       <section aria-labelledby="upcoming-heading" className="mt-8">
         <div className="flex items-baseline justify-between border-b border-line pb-3">
@@ -132,6 +151,9 @@ export default async function MyAppointmentsPage() {
                       <span className="tabular text-sm font-medium text-ink">
                         {formatMoney(appointment.service.price, appointment.service.currency)}
                       </span>
+                      {appointment.deposit && <p className="text-sm text-brand">
+                        Paid ETB {appointment.deposit.paid} / Due ETB {appointment.deposit.balance}
+                      </p>}
                       <div className="flex items-center gap-1">
                         {appointment.canReschedule ? (
                           <RescheduleButton
@@ -158,6 +180,7 @@ export default async function MyAppointmentsPage() {
                         ) : null}
                         {appointment.canCancel ? (
                           <CancelAppointmentButton
+                            paid={Boolean(appointment.deposit)}
                             appointmentId={appointment.id}
                             reference={appointment.reference}
                           />

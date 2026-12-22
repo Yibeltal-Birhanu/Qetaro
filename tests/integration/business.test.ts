@@ -1,3 +1,6 @@
+import { startDeposit, verifyDeposit } from "@/modules/appointments/deposits";
+import { cancelAppointment, createAppointment, rescheduleAppointment } from "@/modules/appointments/booking";
+import { getProviderAvailability } from "@/modules/scheduling/scheduling.service";
 import sharp from "sharp";
 import { approveBusiness, rejectBusiness } from "@/modules/admin/admin.service";
 import { prepareIdentity, replaceIdentity, viewIdentity } from "@/modules/onboarding/identity";
@@ -26,6 +29,9 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   const members = await db.businessMember.findMany({ where: { userId: { in: users } } });
   const ids = members.map((item) => item.businessId);
+  await db.appointmentDeposit.deleteMany({ where: { customerId: { in: users } } });
+  await db.appointment.deleteMany({ where: { customerId: { in: users } } });
+  await db.notificationOutbox.deleteMany({ where: { userId: { in: users } } });
   await db.businessPayment.deleteMany({ where: { businessId: { in: ids } } });
   await db.auditLog.deleteMany({ where: { businessId: { in: ids } } });
   await db.queueTicket.deleteMany({ where: { businessId: { in: ids } } });
@@ -168,4 +174,65 @@ it("restricts ID viewing and checks the reviewing admin and current document ver
   await approveBusiness(id, admin.id, current.revision);
   expect(await db.auditLog.count({ where: { businessId: id, action: "identity.viewed" } })).toBe(2);
   await expect(resolveBusinessForRequest(owner)).rejects.toMatchObject({ status: 403 });
+});
+
+it("holds a slot, verifies a half deposit once, and keeps payment records through changes", async () => {
+  const { id } = await setup("SPA");
+  const user = await db.user.create({ data: {
+    fullName: "Test customer", phone: randomUUID().slice(0, 18), passwordHash: "unused",
+  } });
+  users.push(user.id);
+  await db.business.update({ where: { id }, data: {
+    verificationStatus: "APPROVED", legacyAccess: true, settings: { update: { calendarReviewedAt: new Date() } },
+  } });
+  const branch = await db.branch.findFirstOrThrow({ where: { businessId: id },
+    include: { services: true, employees: true } });
+  const serviceId = branch.services[0]!.id;
+  const providerId = branch.employees[0]!.id;
+  await db.service.update({ where: { id: serviceId }, data: { price: "301.01" } });
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() + 8 - monday.getUTCDay());
+  const availability = () => getProviderAvailability({ providerId, serviceId,
+    dateKey: monday.toISOString().slice(0, 10) });
+  const slots = (await availability()).slots;
+  const command = { customerId: user.id, actorUserId: user.id, source: "ONLINE" as const,
+    serviceId, providerId, startsAt: new Date(slots[0]!.startsAt), idempotencyKey: randomUUID() };
+  vi.stubEnv("CHAPA_SECRET_KEY", "CHASECK_TEST-simulated");
+  vi.stubEnv("APP_URL", "http://localhost:3078");
+  const mock = vi.fn();
+  vi.stubGlobal("fetch", mock);
+  const response = (data: object) => Response.json({ status: "success", data });
+  mock.mockResolvedValueOnce(response({ checkout_url: "https://checkout.chapa.co/test" }));
+  await expect(startDeposit(command, user.phone, "1")).rejects.toThrow();
+  await expect(createAppointment(command)).rejects.toThrow("verified deposit");
+  const first = await startDeposit(command, user.phone, "301.01", false);
+  expect(JSON.parse(mock.mock.calls[0]![1].body).return_url).toContain("return=web");
+  expect(await startDeposit(command, user.phone, "301.01")).toEqual(first);
+  expect(mock).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(mock.mock.calls[0]![1].body)).toMatchObject({ amount: "150.51" });
+  if (!("deposit" in first)) throw new Error("Missing checkout");
+  const tx = first.deposit.id;
+  expect((await availability()).slots).not.toContainEqual(slots[0]);
+  const verified = { reference: randomUUID(), status: "success", tx_ref: tx, currency: "ETB", amount: "150.51" };
+  await expect(verifyDeposit(tx, randomUUID())).rejects.toThrow();
+  mock.mockResolvedValueOnce(response({ ...verified, amount: 1 }));
+  await expect(verifyDeposit(tx)).rejects.toThrow();
+  expect(await db.appointment.count({ where: { customerId: user.id } })).toBe(0);
+  mock.mockImplementation(async () => response(verified));
+  const [a,b] = await Promise.all([verifyDeposit(tx),verifyDeposit(tx,user.id)]);
+  expect(a).toMatchObject({ status: "PAID", balance: "150.50" });
+  expect(a.reference).toBe(b.reference);
+  expect(await db.appointment.count({ where: { customerId: user.id } })).toBe(1);
+  const appt = await db.appointment.findFirstOrThrow({ where: { customerId: user.id } });
+  const moved = await rescheduleAppointment({ appointmentId: appt.id, startsAt: new Date(slots.at(-1)!.startsAt),
+    actorUserId: user.id, asStaff: false });
+  await cancelAppointment({ appointmentId: moved.appointmentId, actorUserId: user.id, asStaff: false });
+  expect(await verifyDeposit(tx)).toMatchObject({ status: "REVIEW", reference: moved.reference });
+  mock.mockResolvedValueOnce(response({ checkout_url: "https://checkout.chapa.co/test" }));
+  const late = await startDeposit({ ...command, idempotencyKey: randomUUID() }, user.phone, "301.01");
+  if (!("deposit" in late)) throw new Error("Missing checkout");
+  await db.appointmentDeposit.update({ where: { id: late.deposit.id }, data: { expiresAt: new Date(0) } });
+  mock.mockResolvedValueOnce(response({ ...verified, tx_ref: late.deposit.id, reference: randomUUID() }));
+  expect(await verifyDeposit(late.deposit.id)).toMatchObject({ status: "REVIEW" });
+  expect((await availability()).slots).toContainEqual(slots[0]);
 });

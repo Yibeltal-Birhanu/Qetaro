@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { recordAudit } from "@/modules/audit/service";
 import { extendAccess, plans } from "./plans";
 
-function config() {
+export function config() {
   const key = process.env.CHAPA_SECRET_KEY;
   const origin = process.env.APP_URL;
   if (!key || !origin || !/^CHASECK_(TEST|LIVE)-.+/.test(key)) return null;
@@ -20,7 +20,7 @@ export function checkoutAvailable() {
   return Boolean(config());
 }
 
-async function chapa(path: string, body?: object, method = body ? "POST" : "GET") {
+export async function chapa(path: string, body?: object, method = body ? "POST" : "GET") {
   const settings = config();
   if (!settings) throw conflict("Checkout is unavailable. Contact Qetaro before paying.");
   const response = await fetch(`https://api.chapa.co/v1/transaction/${path}`, {
@@ -93,7 +93,7 @@ export async function cancelCheckout(ownerId: string, businessId: string, id: st
   });
 }
 
-const verification = z.object({
+export const verification = z.object({
   tx_ref: z.string(),
   status: z.string(),
   amount: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/), z.number()]),

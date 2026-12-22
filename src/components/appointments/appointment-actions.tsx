@@ -14,7 +14,9 @@ import { cn } from "@/lib/ui";
 export function CancelAppointmentButton({
   appointmentId,
   reference,
+  paid,
 }: {
+  paid?: boolean;
   appointmentId: string;
   reference: string;
 }) {
@@ -63,7 +65,7 @@ export function CancelAppointmentButton({
         open={open}
         onClose={() => (pending ? undefined : setOpen(false))}
         title="Cancel this appointment?"
-        description={`Reference ${reference}. This cannot be undone.`}
+        description={`Reference ${reference}. This cannot be undone.${paid ? " Your deposit will go to manual refund review." : ""}`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
@@ -250,6 +252,30 @@ export function RescheduleButton({
           ) : null}
         </div>
       </Dialog>
+    </>
+  );
+}
+
+export function CheckPayment({ id }: { id: string }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+  async function check() {
+    setPending(true);
+    try {
+      const payment = await apiPost<{ status: string }>("/api/v1/customer/deposits", { id });
+      setMessage(payment.status === "PENDING" ? "Waiting for confirmation from Chapa." : "");
+      router.refresh();
+    } catch {
+      setMessage("Payment not verified yet. If you paid, check again before starting another payment.");
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <>
+      <Button size="sm" variant="secondary" loading={pending} onClick={check}>Check payment</Button>
+      <span role="status" className="text-sm">{message}</span>
     </>
   );
 }

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { notFound } from "@/lib/errors";
 
 export interface CustomerAppointment {
+  deposit: { paid: string; balance: string; review: boolean } | null;
   id: string;
   reference: string;
   status: string;
@@ -20,6 +21,7 @@ export interface CustomerAppointment {
 
 function mapAppointment(
   appointment: {
+    deposit: { amount: import("@prisma/client").Prisma.Decimal; total: import("@prisma/client").Prisma.Decimal; review: boolean } | null;
     id: string;
     reference: string;
     status: string;
@@ -46,6 +48,11 @@ function mapAppointment(
   const open = appointment.status === "CONFIRMED" && minutesUntilStart >= cutoff;
 
   return {
+    deposit: appointment.deposit ? {
+      paid: appointment.deposit.amount.toFixed(2),
+      balance: appointment.deposit.total.minus(appointment.deposit.amount).toFixed(2),
+      review: appointment.deposit.review,
+    } : null,
     id: appointment.id,
     reference: appointment.reference,
     status: appointment.status,
@@ -68,7 +75,7 @@ function mapAppointment(
       id: appointment.service.id,
       name: appointment.service.name,
       durationMinutes: appointment.service.durationMinutes,
-      price: appointment.service.price === null ? null : String(appointment.service.price),
+      price: appointment.deposit?.total.toFixed(2) ?? appointment.service.price?.toString() ?? null,
       currency: appointment.service.currency,
     },
     cancellationPolicyText:
@@ -77,6 +84,7 @@ function mapAppointment(
 }
 
 const includeShape = {
+  deposit: { select: { amount: true, total: true, review: true } },
   branch: {
     select: {
       id: true,

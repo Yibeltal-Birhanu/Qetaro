@@ -273,7 +273,7 @@ export default async function BusinessProfilePage({
                   items={[
                     { term: "Branch", detail: branch.name },
                     { term: "Timezone", detail: branch.timezone },
-                    { term: "Payment", detail: "At the branch" },
+                    { term: "Payment", detail: "50% online, balance at the branch" },
                   ]}
                 />
               </Card>

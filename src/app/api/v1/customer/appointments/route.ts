@@ -1,3 +1,4 @@
+import { customerDeposits } from "@/modules/appointments/deposits";
 import { apiError, apiJson } from "@/lib/http";
 import { requireCustomer } from "@/lib/auth";
 import { listCustomerAppointments } from "@/modules/appointments/customer.service";
@@ -5,7 +6,8 @@ import { listCustomerAppointments } from "@/modules/appointments/customer.servic
 export async function GET(request: Request) {
   try {
     const { id } = await requireCustomer();
-    return apiJson(request, await listCustomerAppointments(id));
+    const [visits, deposits] = await Promise.all([listCustomerAppointments(id), customerDeposits(id)]);
+    return apiJson(request, { ...visits, deposits });
   } catch (error) {
     return apiError(request, error);
   }

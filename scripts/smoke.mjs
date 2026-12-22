@@ -14,8 +14,8 @@ const PASSWORD = "QetaroDemo!2026";
 
 const prisma = new PrismaClient();
 let failures = 0;
-/** Start instants booked by this run, cleaned up afterwards. */
-const created = [];
+const prefix = `smoke-${Date.now()}-`;
+let complimentary;
 
 function check(name, condition, detail = "") {
   const mark = condition ? "ok  " : "FAIL";
@@ -139,16 +139,20 @@ async function main() {
 
   // Every appointment this run creates is removed at the end, so the script is
   // repeatable without resetting the database.
-  created.push(freeSlot.startsAt);
 
   // --- Booking, retry safety and concurrency ------------------------------
-  const idempotencyKey = `smoke-${Date.now()}-a`;
+  // Exercise retries and concurrency without initiating a real checkout.
+  complimentary = await prisma.service.create({ data: {
+    branchId: branch.id, name: "Smoke test consultation", price: 0,
+    durationMinutes: service.durationMinutes, employeeServices: { create: { employeeId: provider.id } },
+  } });
+  const idempotencyKey = `${prefix}a`;
   const first = await call("/api/v1/appointments", {
     method: "POST",
     cookie: customerCookie,
     body: {
       providerId: provider.id,
-      serviceId: service.id,
+      serviceId: complimentary.id, expectedTotal: "0",
       branchId: branch.id,
       startsAt: freeSlot.startsAt,
       idempotencyKey,
@@ -163,7 +167,7 @@ async function main() {
     cookie: customerCookie,
     body: {
       providerId: provider.id,
-      serviceId: service.id,
+      serviceId: complimentary.id, expectedTotal: "0",
       branchId: branch.id,
       startsAt: freeSlot.startsAt,
       idempotencyKey,
@@ -179,7 +183,6 @@ async function main() {
   check("the retry created no second appointment", counted === 1, String(counted));
 
   const secondSlot = pick();
-  created.push(secondSlot.startsAt);
   const secondCustomer = await login("0912000003");
   const [left, right] = await Promise.all([
     call("/api/v1/appointments", {
@@ -187,10 +190,10 @@ async function main() {
       cookie: secondCustomer,
       body: {
         providerId: provider.id,
-        serviceId: service.id,
+        serviceId: complimentary.id, expectedTotal: "0",
         branchId: branch.id,
         startsAt: secondSlot.startsAt,
-        idempotencyKey: `smoke-${Date.now()}-b`,
+        idempotencyKey: `${prefix}b`,
       },
     }),
     call("/api/v1/appointments", {
@@ -198,10 +201,10 @@ async function main() {
       cookie: secondCustomer,
       body: {
         providerId: provider.id,
-        serviceId: service.id,
+        serviceId: complimentary.id, expectedTotal: "0",
         branchId: branch.id,
         startsAt: secondSlot.startsAt,
-        idempotencyKey: `smoke-${Date.now()}-c`,
+        idempotencyKey: `${prefix}c`,
       },
     }),
   ]);
@@ -226,7 +229,7 @@ async function main() {
     cookie: salonOwner,
     body: {
       providerId: provider.id,
-      serviceId: service.id,
+      serviceId: complimentary.id,
       customerPhone: "0912000003",
       startsAt: slots[slots.length - 1].startsAt,
     },
@@ -237,13 +240,12 @@ async function main() {
   // --- Staff booking for a registered customer ----------------------------
   const clinicOwner = await login("0911000001");
   const staffSlot = pick();
-  created.push(staffSlot.startsAt);
   const staffBooking = await call("/api/v1/business/appointments", {
     method: "POST",
     cookie: clinicOwner,
     body: {
       providerId: provider.id,
-      serviceId: service.id,
+      serviceId: complimentary.id,
       customerPhone: "0912000002",
       startsAt: staffSlot.startsAt,
     },
@@ -283,11 +285,10 @@ async function main() {
 
 /** Removes the appointments and idempotency keys this run created. */
 async function cleanup() {
-  if (created.length === 0) return;
-  await prisma.appointment.deleteMany({
-    where: { startsAt: { in: created.map((value) => new Date(value)) } },
-  });
-  await prisma.idempotencyKey.deleteMany({ where: { key: { startsWith: "smoke-" } } });
+  if (!complimentary) return;
+  await prisma.idempotencyKey.deleteMany({ where: { key: { startsWith: prefix } } });
+  await prisma.appointment.deleteMany({ where: { serviceId: complimentary.id } });
+  await prisma.service.delete({ where: { id: complimentary.id } });
 }
 
 main()

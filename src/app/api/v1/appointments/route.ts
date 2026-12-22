@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { requireBookingUser } from "@/lib/auth";
 import { apiError, apiJson, parseJson } from "@/lib/http";
-import { createAppointment } from "@/modules/appointments/booking";
+import { startDeposit } from "@/modules/appointments/deposits";
+import { createAppointment, type BookingCommand } from "@/modules/appointments/booking";
 
 const bodySchema = z.object({
+  expectedTotal: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).optional(),
   branchId: z.string().uuid().optional(),
   providerId: z.string().uuid("Choose a provider."),
   serviceId: z.string().uuid("Choose a service."),
@@ -17,7 +19,7 @@ export async function POST(request: Request) {
     const user = await requireBookingUser(request);
     const body = await parseJson(request, bodySchema);
 
-    const result = await createAppointment({
+    const command: BookingCommand = {
       actorUserId: user.id,
       customerId: user.id,
       source: "ONLINE",
@@ -27,8 +29,12 @@ export async function POST(request: Request) {
       startsAt: new Date(body.startsAt),
       customerNote: body.customerNote?.trim() || null,
       idempotencyKey: body.idempotencyKey ?? null,
-    });
-
+    };
+    if (body.expectedTotal === undefined || Number(body.expectedTotal) !== 0) {
+      const mobile = request.headers.get("x-qetaro-client") === "customer-app";
+      return apiJson(request, await startDeposit(command, user.phone, body.expectedTotal, mobile));
+    }
+    const result = await createAppointment(command);
     return apiJson(request, result, { status: result.replayed ? 200 : 201 });
   } catch (error) {
     return apiError(request, error);

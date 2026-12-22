@@ -40,6 +40,7 @@ export interface BookingCommand {
   startsAt: Date;
   customerNote?: string | null;
   idempotencyKey?: string | null;
+  freeOnly?: boolean;
   now?: Date;
 }
 
@@ -99,10 +100,10 @@ async function nextReference(tx: Prisma.TransactionClient): Promise<string> {
   return formatAppointmentReference(Number(value));
 }
 
-async function performBooking(
+export async function checkBooking(
   tx: Prisma.TransactionClient,
   command: BookingCommand,
-): Promise<BookingResult> {
+) {
   const now = command.now ?? new Date();
 
   const employeeBranch = await tx.employee.findUnique({
@@ -147,6 +148,9 @@ async function performBooking(
   if (!service || !service.active || service.branchId !== data.branch.id) {
     throw notFound("Service not found.");
   }
+  if (command.freeOnly && (!service.price?.isZero() || service.currency !== "ETB")) {
+    throw conflict("A verified deposit is required for this service.");
+  }
   if (!data.serviceEligible) {
     throw validationError("That provider does not offer this service.");
   }
@@ -179,6 +183,18 @@ async function performBooking(
     }
   }
 
+  return { data, service, requestedStart };
+}
+
+export async function performBooking(
+  tx: Prisma.TransactionClient,
+  command: BookingCommand,
+  reservedDuration?: number,
+): Promise<BookingResult> {
+  const { data, service, requestedStart } = await checkBooking(tx, command);
+  if (reservedDuration !== undefined && service.durationMinutes !== reservedDuration) {
+    throw conflict("Service duration changed during checkout.");
+  }
   const reference = await nextReference(tx);
   const endsAt = new Date(requestedStart + service.durationMinutes * 60_000);
 
@@ -261,6 +277,7 @@ async function performBooking(
  * returns the original result instead of creating a second appointment.
  */
 export async function createAppointment(command: BookingCommand): Promise<BookingResult> {
+  if (command.source === "ONLINE") command = { ...command, freeOnly: true };
   const runInTransaction = () =>
     db.$transaction((tx) => performBooking(tx, command), {
       timeout: 20_000,
@@ -354,6 +371,7 @@ async function loadAppointmentForActor(
   tx: Prisma.TransactionClient,
   appointmentId: string,
 ) {
+  await tx.$queryRaw`SELECT id FROM appointments WHERE id = ${appointmentId}::uuid FOR UPDATE`;
   const appointment = await tx.appointment.findUnique({
     where: { id: appointmentId },
     include: {
@@ -424,6 +442,9 @@ export async function cancelAppointment(params: {
       },
     });
 
+    await tx.appointmentDeposit.updateMany({
+      where: { appointmentId: appointment.id }, data: { review: true },
+    });
     await tx.appointmentStatusHistory.create({
       data: {
         appointmentId: appointment.id,
@@ -516,6 +537,11 @@ export async function rescheduleAppointment(params: {
           data: { status: "RESCHEDULED", rescheduledToId: result.appointmentId },
         });
 
+        await tx.appointmentDeposit.updateMany({
+          where: { appointmentId: original.id },
+          data: { appointmentId: result.appointmentId },
+        });
+
         await tx.appointmentStatusHistory.create({
           data: {
             appointmentId: original.id,
@@ -581,6 +607,11 @@ export async function transitionAppointment(params: {
       },
     });
 
+    if (params.to === "CANCELLED") {
+      await tx.appointmentDeposit.updateMany({
+        where: { appointmentId: appointment.id }, data: { review: true },
+      });
+    }
     await tx.appointmentStatusHistory.create({
       data: {
         appointmentId: appointment.id,

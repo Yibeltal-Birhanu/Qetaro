@@ -8,7 +8,7 @@ import type { AvailabilityInput } from "./availability";
 
 type DbLike = Pick<
   Prisma.TransactionClient,
-  "employee" | "availabilityBlock" | "appointment"
+  "employee" | "availabilityBlock" | "appointment" | "appointmentDeposit"
 >;
 
 export interface ProviderDayData {
@@ -99,12 +99,19 @@ export async function loadProviderDay(
   const dayStart = startOfLocalDay(dateKey, timezone);
   const dayEnd = endOfLocalDay(dateKey, timezone);
 
-  const [blocks, activeAppointments] = await Promise.all([
+  const [blocks, holds, activeAppointments] = await Promise.all([
     tx.availabilityBlock.findMany({
       where: {
         employeeId: providerId,
         startsAt: { lt: dayEnd },
         endsAt: { gt: dayStart },
+      },
+      select: { startsAt: true, endsAt: true },
+    }),
+    tx.appointmentDeposit.findMany({
+      where: {
+        employeeId: providerId, status: "PENDING", expiresAt: { gt: new Date() },
+        startsAt: { lt: dayEnd }, endsAt: { gt: dayStart },
       },
       select: { startsAt: true, endsAt: true },
     }),
@@ -175,7 +182,7 @@ export async function loadProviderDay(
       endMinute: s.endMinute,
     })),
     blocks,
-    activeAppointments,
+    activeAppointments: [...activeAppointments, ...holds],
     serviceEligible: employee.services.length > 0,
   };
 }

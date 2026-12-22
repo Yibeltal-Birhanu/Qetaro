@@ -212,6 +212,9 @@ export default async function AppointmentsPage({
                 <div className="flex flex-col items-start gap-2 sm:items-end">
                   <span className="tabular text-ui font-medium text-ink">
                     {formatMoney(appointment.servicePrice, appointment.currency)}
+                    {appointment.deposit && <span className="block text-xs text-brand">
+                      {appointment.deposit.review ? "Refund review" : "Paid ETB " + appointment.deposit.paid + " / Due ETB " + appointment.deposit.balance}
+                    </span>}
                   </span>
                   <StatusActions appointmentId={appointment.id} status={appointment.status} />
                 </div>

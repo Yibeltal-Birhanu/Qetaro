@@ -96,3 +96,11 @@ Copy `.env.example` to `.env` and adjust. Never commit `.env`.
 ## Customer mobile app
 
 See [Flutter setup and local testing](mobile/README.md) for the Android and iOS booking app.
+
+## Appointment deposits
+
+Run `npm run db:deploy` and `npm run db:generate` before upgrading the API. Restart the server after upgrading. Online bookings with a positive ETB price use the configured Chapa merchant. Explicitly free services skip checkout. Services without a price require the customer to contact the branch. Staff can still record appointments directly.
+
+Set `CHAPA_SECRET_KEY` and `APP_URL` on the server. Chapa must be able to reach the public callback URL at `/api/v1/customer/deposits/callback`. Use a Chapa test key with a development server and a reachable test URL. Production requires HTTPS and a live key. Keep credentials out of the app.
+
+A single active checkout holds the customer's slot for up to 10 minutes. Half the service price is rounded up to the nearest santim and the remainder is due at the branch. The server verifies the charge before issuing a reference. Both clients can check pending payments through My appointments. Paid appointments keep their original price and deposit when moved. Admin billing flags late payments, payments for unavailable slots and cancelled paid appointments for manual refund review. Reconcile these against the Chapa reference. Refunds and transfers to businesses are manual.

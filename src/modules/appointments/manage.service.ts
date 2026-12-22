@@ -307,6 +307,7 @@ export async function listAppointmentsForBusiness(
     take: filters.limit ?? 100,
     include: {
       customer: { select: { fullName: true, phone: true } },
+      deposit: { select: { amount: true, total: true, review: true } },
       service: { select: { name: true, durationMinutes: true, price: true, currency: true } },
       employee: { select: { id: true, displayName: true } },
     },
@@ -324,8 +325,12 @@ export async function listAppointmentsForBusiness(
       customerName: appointment.customer.fullName,
       customerPhone: appointment.customer.phone,
       serviceName: appointment.service.name,
-      servicePrice:
-        appointment.service.price === null ? null : appointment.service.price.toString(),
+      servicePrice: appointment.deposit?.total.toFixed(2) ?? appointment.service.price?.toString() ?? null,
+      deposit: appointment.deposit ? {
+        paid: appointment.deposit.amount.toFixed(2),
+        balance: appointment.deposit.total.minus(appointment.deposit.amount).toFixed(2),
+        review: appointment.deposit.review,
+      } : null,
       currency: appointment.service.currency,
       providerId: appointment.employee.id,
       providerName: appointment.employee.displayName,

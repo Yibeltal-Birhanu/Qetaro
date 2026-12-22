@@ -125,6 +125,7 @@ function groupSlots(slots: { startsAt: string; endsAt: string; timeLabel: string
 }
 
 interface BookingResult {
+  deposit?: { checkoutUrl: string | null };
   appointmentId: string;
   reference: string;
   status: string;
@@ -170,6 +171,13 @@ export function BookingFlow({
   );
 
   const service = services.find((item) => item.id === serviceId) ?? services[0];
+  const priced = service?.price != null && service.currency === "ETB";
+  const cents = Math.round(Number(service?.price ?? 0) * 100);
+  const due = (Math.ceil(cents / 2) / 100).toFixed(2);
+  const balance = (Math.floor(cents / 2) / 100).toFixed(2);
+  const returnPath = "/b/" + business.slug + "/book?" + new URLSearchParams({
+    service: serviceId, provider: providerId, time: selectedSlot ?? "", date: dateKey,
+  });
   const eligibleProviders = useMemo(
     () =>
       service
@@ -177,6 +185,22 @@ export function BookingFlow({
         : providers,
     [providers, service],
   );
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!user || restored.current) return;
+    restored.current = true;
+    const query = new URLSearchParams(window.location.search);
+    const id = query.get("provider");
+    const time = query.get("time");
+    const date = query.get("date");
+    if (id && time && date && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+        dateStrip.includes(date) && eligibleProviders.some((person) => person.id === id) && Date.parse(time) > Date.now()) {
+      setProviderId(id);
+      setSelectedSlot(time);
+      setDateKey(date);
+      setStep(4);
+    }
+  }, [user, eligibleProviders, dateStrip]);
   const provider = eligibleProviders.find((item) => item.id === providerId);
 
   useEffect(() => {
@@ -217,7 +241,10 @@ export function BookingFlow({
   const goTo = useCallback((next: Step) => {
     setSubmitError(null);
     setStep(next);
-    if (next !== 4) setResult(null);
+    if (next !== 4) {
+      idempotencyKey.current = newKey();
+      setResult(null);
+    }
   }, []);
 
   function chooseService(id: string) {
@@ -236,9 +263,14 @@ export function BookingFlow({
         providerId: provider.id,
         serviceId: service.id,
         startsAt: selectedSlot,
+        expectedTotal: service.price,
         idempotencyKey: idempotencyKey.current,
         customerNote: note.trim() || undefined,
       });
+      if (booking.deposit) {
+        window.location.assign(booking.deposit.checkoutUrl ?? "/appointments");
+        return;
+      }
       setResult(booking);
       setStep(4);
     } catch (error) {
@@ -246,7 +278,10 @@ export function BookingFlow({
         setSubmitError(error.message);
         if (error.code === "slot_unavailable" || error.code === "state_conflict") {
           idempotencyKey.current = newKey();
-          setSelectedSlot(null);
+          if (error.code === "slot_unavailable") {
+            setSelectedSlot(null);
+            setStep(3);
+          }
         }
       } else {
         setSubmitError("The booking could not be completed. Check your connection and try again.");
@@ -377,7 +412,7 @@ export function BookingFlow({
               ? "Only providers who offer this service are shown."
               : step === 3
                 ? `Free times at ${branch.name}, shown in East Africa Time.`
-                : "Confirm the details below. Your slot is held the moment you book."}
+                : "Check your details before booking."}
         </p>
 
         <div className="mt-5">
@@ -402,6 +437,7 @@ export function BookingFlow({
                       <span className="block text-sm font-semibold text-ink">
                         {item.name}
                       </span>
+                      {item.price == null && <span className="block text-xs text-ink-soft">Call the branch for a price.</span>}
                       {item.description ? (
                         <span className="mt-0.5 block text-ui text-ink-soft">
                           {item.description}
@@ -619,7 +655,7 @@ export function BookingFlow({
                     <div className="flex flex-wrap gap-2">
                       <Link
                         href={`/login?next=${encodeURIComponent(
-                          `/b/${business.slug}/book?service=${service?.id ?? ""}`,
+                          returnPath,
                         )}`}
                         className={buttonClass({ size: "sm" })}
                       >
@@ -627,7 +663,7 @@ export function BookingFlow({
                       </Link>
                       <Link
                         href={`/register?next=${encodeURIComponent(
-                          `/b/${business.slug}/book?service=${service?.id ?? ""}`,
+                          returnPath,
                         )}`}
                         className={buttonClass({ variant: "secondary", size: "sm" })}
                       >
@@ -636,7 +672,7 @@ export function BookingFlow({
                     </div>
                   }
                 >
-                  Qetaro holds the slot against your account so nobody else can take it.
+                  Sign in to finish your booking.
                 </Alert>
               ) : (
                 <div className="flex items-center gap-2 rounded-surface border border-line bg-surface px-3.5 py-2.5 text-ui text-ink-soft">
@@ -673,8 +709,10 @@ export function BookingFlow({
               <div className="flex items-start gap-2 rounded-surface border border-line bg-paper px-3.5 py-3 text-xs text-ink-soft">
                 <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
                 <p>
-                  Payment is made at the branch. Cancel or change this booking from My
-                  appointments before the branch cancellation cutoff.
+                  {!priced ? "Contact the branch to confirm pricing." : cents === 0 ? "No payment required." :
+                    <>Pay <strong>ETB {due} now (50%)</strong> and ETB {balance} at the branch.
+                    Your time is held for up to 10 minutes during Chapa checkout. Payment confirms your booking.
+                    Rescheduling transfers your deposit. Cancellations go to manual refund review.</>}
                 </p>
               </div>
             </div>
@@ -684,7 +722,7 @@ export function BookingFlow({
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <Button
             variant="ghost"
-            onClick={() => goTo((Math.max(1, step - 1) as Step))}
+            onClick={() => goTo(step === 3 && eligibleProviders.length === 1 ? 1 : Math.max(1, step - 1) as Step)}
             disabled={step === 1}
             leadingIcon={<ArrowLeft className="size-4" />}
           >
@@ -693,8 +731,13 @@ export function BookingFlow({
 
           {step < 3 ? (
             <Button
-              onClick={() => goTo((step + 1) as Step)}
-              disabled={step === 1 ? !service : !providerId}
+              onClick={() => {
+                if (step === 1 && eligibleProviders.length === 1) {
+                  setProviderId(eligibleProviders[0]!.id);
+                  goTo(3);
+                } else goTo((step + 1) as Step);
+              }}
+              disabled={step === 1 ? !service || !priced : !providerId}
             >
               Continue
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -705,8 +748,8 @@ export function BookingFlow({
               <ArrowRight aria-hidden="true" className="size-4" />
             </Button>
           ) : (
-            <Button onClick={confirm} loading={submitting} disabled={!user}>
-              {submitting ? "Holding your slot" : "Confirm booking"}
+            <Button onClick={confirm} loading={submitting} disabled={!user || !priced}>
+              {submitting ? "Holding your slot" : cents > 0 ? "Pay ETB " + due + " with Chapa" : "Confirm booking"}
             </Button>
           )}
         </div>
@@ -757,8 +800,7 @@ export function BookingFlow({
             </div>
 
             <p className="mt-4 border-t border-line pt-3 text-micro leading-relaxed text-ink-faint">
-              Times are in {branch.timezone}. The price is paid at the branch. Booking is
-              confirmed instantly.
+              Times are in {branch.timezone}. {priced && cents > 0 ? "Pay ETB " + due + " to book and ETB " + balance + " at the branch." : ""}
             </p>
           </Card>
         </div>
