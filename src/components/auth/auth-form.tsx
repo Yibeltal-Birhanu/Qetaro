@@ -172,12 +172,21 @@ export function AuthForm({
       </Button>
 
       {audience !== "admin" ? (
-        <p className="text-center text-sm text-ink-soft">
-          {isRegister ? "Already have an account?" : "New to Qetaro?"}{" "}
-          <Link href={otherHref} className="font-medium text-brand hover:text-brand-strong">
-            {isRegister ? "Sign in" : "Create an account"}
-          </Link>
-        </p>
+        <>
+          <p className="text-center text-sm text-ink-soft">
+            {isRegister ? "Already have an account?" : "New to Qetaro?"}{" "}
+            <Link href={otherHref} className="font-medium text-brand hover:text-brand-strong">
+              {isRegister ? "Sign in" : "Create an account"}
+            </Link>
+          </p>
+          {!isRegister ? (
+            <p className="text-center text-sm">
+              <Link href="/admin/login" className="font-medium text-brand hover:text-brand-strong">
+                Platform admin sign in
+              </Link>
+            </p>
+          ) : null}
+        </>
       ) : null}
     </form>
   );
