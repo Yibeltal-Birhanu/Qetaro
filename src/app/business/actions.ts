@@ -1,7 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
@@ -40,6 +38,7 @@ export async function businessAction(form: FormData) {
   } catch (error) {
     return error instanceof AppError ? error.message : "Could not complete the request. Refresh and try again.";
   }
-  revalidatePath("/business");
-  redirect(destination);
+  // Return success normally. A redirect thrown inside the form transition
+  // can otherwise be mistaken for a failed submission.
+  return { destination };
 }

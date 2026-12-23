@@ -9,18 +9,21 @@ export function ActionForm({ action, label, children, submit }: {
   action: string;
   label: string;
   children?: React.ReactNode;
-  submit: (data: FormData) => Promise<string>;
+  submit: (data: FormData) => Promise<string | { destination: string }>;
 }) {
   const [error, setError] = useState("");
+  const [destination, setDestination] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [pending, start] = useTransition();
   return (
     <form onSubmit={(event) => {
       event.preventDefault();
-      if (pending) return;
+      if (pending || destination) return;
       const data = new FormData(event.currentTarget);
       const upload = data.get("idPhoto");
       data.set("action", action);
       setError("");
+      setUnconfirmed(false);
       start(async () => {
         if (upload instanceof File) {
           try {
@@ -30,18 +33,39 @@ export function ActionForm({ action, label, children, submit }: {
             return;
           }
         }
+        let result;
         try {
-          setError(await submit(data));
+          result = await submit(data);
         } catch {
-          setError(upload instanceof File
-            ? "We couldn't confirm your submission. Check your connection and try again. Your details are still here."
-            : "Connection interrupted. Refresh to check your changes.");
+          setUnconfirmed(true);
+          return;
         }
+        if (typeof result === "string") {
+          setError(result);
+          return;
+        }
+        setDestination(result.destination);
+        window.location.assign(result.destination);
       });
     }}>
       {children}
       {error && <Alert className="my-3" tone="danger">{error}</Alert>}
-      <Button type="submit" loading={pending} className="min-h-11 w-full">{label}</Button>
+      {unconfirmed && (
+        <Alert className="my-3" tone="warning">
+          We lost the response.{" "}
+          <a href="/business" target="_blank" rel="noopener" className="underline">
+            Check your business status in a new tab
+          </a>{" "}
+          before trying again.
+        </Alert>
+      )}
+      {destination && (
+        <Alert className="my-3" tone="success">
+          {action === "apply" || action === "identity" ? "Submitted for review. " : ""}
+          <a className="underline" href={destination}>Continue</a>
+        </Alert>
+      )}
+      <Button type="submit" loading={pending || !!destination} className="min-h-11 w-full">{label}</Button>
     </form>
   );
 }
