@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Admin Overview" };
 
 export default async function AdminPage() {
   const user = await getSessionUser();
-  if (!user) redirect("/login?next=%2Fadmin");
+  if (!user) redirect("/admin/login");
   if (!user.isPlatformAdmin) redirect("/");
 
   const [applications, counts] = await Promise.all([listApplications(), applicationCounts()]);

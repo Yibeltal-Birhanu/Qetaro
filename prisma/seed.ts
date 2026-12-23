@@ -522,6 +522,7 @@ async function main(): Promise<void> {
 
   console.log("Seed complete.");
   console.log(`  Sign in at /login with any demo account.`);
+  console.log(`  Platform admin sign in: /admin/login`);
   console.log(`  Password for all demo accounts: ${DEMO_PASSWORD}`);
   console.log(`  Platform admin: 0900000001`);
   console.log(`  Clinic owner:   0911000001   Receptionist: 0911000005`);

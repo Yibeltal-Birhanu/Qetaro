@@ -14,7 +14,8 @@ const date = (value: Date) => formatLocalDate(value, "Africa/Addis_Ababa", "d MM
 
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
-  if (!user?.isPlatformAdmin) redirect("/admin");
+  if (!user) redirect("/admin/login");
+  if (!user.isPlatformAdmin) redirect("/");
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const business = await db.business.findUnique({

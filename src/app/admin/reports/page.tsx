@@ -17,7 +17,7 @@ export default async function AdminReportsPage({
   searchParams: Promise<{ days?: string }>;
 }) {
   const user = await getSessionUser();
-  if (!user) redirect("/login?next=%2Fadmin%2Freports");
+  if (!user) redirect("/admin/login");
   if (!user.isPlatformAdmin) redirect("/");
 
   const { days } = await searchParams;

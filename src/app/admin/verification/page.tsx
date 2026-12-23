@@ -31,7 +31,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default async function VerificationPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const user = await getSessionUser();
-  if (!user) redirect("/login?next=%2Fadmin%2Fverification");
+  if (!user) redirect("/admin/login");
   if (!user.isPlatformAdmin) redirect("/");
 
   const requested = Number((await searchParams).page);

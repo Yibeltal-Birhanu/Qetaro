@@ -14,9 +14,11 @@ import { Alert } from "@/components/ui/alert";
 export function AuthForm({
   mode,
   next,
+  audience = "user",
 }: {
   mode: "login" | "register";
   next: string;
+  audience?: "user" | "admin";
 }) {
   const router = useRouter();
   const [visible, setVisible] = useState(false);
@@ -54,7 +56,11 @@ export function AuthForm({
 
     try {
       const result = await apiPost<{ user: { home?: string } }>(
-        isRegister ? "/api/v1/auth/register" : "/api/v1/auth/login",
+        isRegister
+          ? "/api/v1/auth/register"
+          : audience === "admin"
+            ? "/api/v1/admin/auth/login"
+            : "/api/v1/auth/login",
         payload,
       );
       router.replace(loginDestination(result.user?.home ?? "/appointments", next));
@@ -165,12 +171,14 @@ export function AuthForm({
           : isRegister ? "Create account" : "Sign in"}
       </Button>
 
-      <p className="text-center text-sm text-ink-soft">
-        {isRegister ? "Already have an account?" : "New to Qetaro?"}{" "}
-        <Link href={otherHref} className="font-medium text-brand hover:text-brand-strong">
-          {isRegister ? "Sign in" : "Create an account"}
-        </Link>
-      </p>
+      {audience !== "admin" ? (
+        <p className="text-center text-sm text-ink-soft">
+          {isRegister ? "Already have an account?" : "New to Qetaro?"}{" "}
+          <Link href={otherHref} className="font-medium text-brand hover:text-brand-strong">
+            {isRegister ? "Sign in" : "Create an account"}
+          </Link>
+        </p>
+      ) : null}
     </form>
   );
 }

@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 
 export default async function BillingPage() {
   const user = await getSessionUser();
-  if (!user) redirect("/login?next=/admin/billing");
+  if (!user) redirect("/admin/login");
   if (!user.isPlatformAdmin) redirect("/");
   const deposits = await db.appointmentDeposit.findMany({
     where: { status: "PAID" },

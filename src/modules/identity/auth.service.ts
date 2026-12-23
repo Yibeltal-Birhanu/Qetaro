@@ -120,7 +120,11 @@ export async function registerCustomer(input: RegisterInput): Promise<AuthResult
   };
 }
 
-export async function login(input: LoginInput, customerOnly = false): Promise<AuthResult> {
+export async function login(
+  input: LoginInput,
+  customerOnly = false,
+  adminOnly = false,
+): Promise<AuthResult> {
   const phone = normalizeEthiopianPhone(input.phone);
   //401 for every credential failure so the response never reveals whether the
   // account exists.
@@ -149,6 +153,9 @@ export async function login(input: LoginInput, customerOnly = false): Promise<Au
   const home = await defaultHome(user.id, user.isPlatformAdmin);
   if (customerOnly && home !== "/appointments") {
     throw forbidden("Use a customer account to sign in to the Qetaro app.");
+  }
+  if (adminOnly && !user.isPlatformAdmin) {
+    throw forbidden("Platform administrator access is required.");
   }
   await createSessionForUser(user.id);
 

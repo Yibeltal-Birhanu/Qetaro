@@ -50,6 +50,8 @@ Seeded accounts share the password `QetaroDemo!2026`:
 | `0911000005` | Clinic receptionist |
 | `0911000002` | Salon owner |
 | `0911000003` | Barbershop owner |
+
+The platform administrator signs in at `/admin/login`.
 | `0912000001`–`0912000003` | Customers |
 
 ## Checks
