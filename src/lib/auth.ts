@@ -34,9 +34,3 @@ export async function requireCustomer(): Promise<SessionUser> {
   }
   return user;
 }
-
-export function requireBookingUser(request: Request) {
-  return request.headers.get("x-qetaro-client") === "customer-app"
-    ? requireCustomer()
-    : requireUser();
-}

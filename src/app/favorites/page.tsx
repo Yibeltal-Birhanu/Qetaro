@@ -1,15 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/session";
-import { listMemberships } from "@/modules/identity/access";
+import { customerPageUser } from "@/lib/customer-page";
 import { favorites } from "@/modules/directory/favorites";
 import { FavoriteButton } from "@/components/favorite-button";
 
 export default async function FavoritesPage() {
-  const user = await getSessionUser();
+  const user = await customerPageUser();
   if (!user) redirect("/login?next=/favorites");
-  if (user.isPlatformAdmin || (await listMemberships(user.id)).length) redirect("/");
   const saved = await favorites(user.id);
   return <main className="shell py-8">
     <h1 className="display text-3xl">Favorites</h1>

@@ -147,16 +147,20 @@ async function main() {
     durationMinutes: service.durationMinutes, employeeServices: { create: { employeeId: provider.id } },
   } });
   const idempotencyKey = `${prefix}a`;
+  const slot = {
+    providerId: provider.id,
+    serviceId: complimentary.id, expectedTotal: "0",
+    branchId: branch.id,
+    startsAt: freeSlot.startsAt,
+    idempotencyKey,
+  };
+  const admin = await login("0900000001");
+  const denied = await call("/api/v1/appointments", {
+    method: "POST", cookie: admin, body: slot,
+  });
+  check("platform admin cannot book an available slot", denied.status === 403, String(denied.status));
   const first = await call("/api/v1/appointments", {
-    method: "POST",
-    cookie: customerCookie,
-    body: {
-      providerId: provider.id,
-      serviceId: complimentary.id, expectedTotal: "0",
-      branchId: branch.id,
-      startsAt: freeSlot.startsAt,
-      idempotencyKey,
-    },
+    method: "POST", cookie: customerCookie, body: slot,
   });
   check("booking returns 201", first.status === 201, `${first.status} ${JSON.stringify(first.json)}`);
   check("booking returns a QT reference", /^QT-\d{2}-\d{6}$/.test(first.json?.reference ?? ""),
@@ -264,7 +268,6 @@ async function main() {
   check("customer sees their own booking reference",
     appointmentsPage.body.includes(first.json?.reference ?? "__none__"));
 
-  const admin = await login("0900000001");
   const adminPage = await page("/admin", admin);
   check("GET /admin as the platform admin returns 200", adminPage.status === 200,
     String(adminPage.status));

@@ -49,6 +49,13 @@ async function check(width) {
   await out.waitFor();
   await page.goForward();
   await at("/appointments");
+  const profile = "/b/hawassa-family-clinic";
+  const customer = await context.newPage();
+  await customer.goto(profile);
+  await customer.locator('a[href*="/book"]').first().waitFor();
+  await customer.goto(profile + "/book");
+  await customer.waitForURL(url(profile + "/book"));
+  await customer.close();
   await link("/favorites");
   await at("/favorites");
   const other = await context.newPage();
@@ -114,6 +121,25 @@ async function check(width) {
     }
     await submit(identifier);
     await at(home);
+    // A still-authenticated workspace user pressing Back must not become a customer.
+    await page.goBack();
+    await at(home);
+    const preview = await context.newPage();
+    await preview.goto(profile);
+    await preview.getByText("Listing preview", { exact: true }).waitFor();
+    assert.equal(await preview.locator('a[href*="/book"], a[href="/appointments"], a[href="/"]').count(), 0);
+    for (const path of ["/appointments", "/favorites", profile + "/book", ...(home === "/admin" ? ["/dashboard"] : [])]) {
+      await preview.goto(path);
+      await preview.waitForURL(url(home));
+    }
+    await preview.close();
+    for (const path of [
+      "appointments", "customer/deposits", "appointments/test/cancel", "appointments/test/reschedule",
+      ...(home === "/admin" ? ["business/appointments"] : []),
+    ]) {
+      const response = await page.request.post("/api/v1/" + path, { data: {} });
+      assert.equal(response.status(), 403, path + " must reject the role before processing the body");
+    }
     await link(section);
     await at(section);
     await logout();

@@ -1,4 +1,4 @@
-import { requireBookingUser } from "@/lib/auth";
+import { requireCustomer } from "@/lib/auth";
 import { apiError, apiJson } from "@/lib/http";
 import { cancelAppointment } from "@/modules/appointments/booking";
 
@@ -7,7 +7,7 @@ export async function POST(
   { params }: { params: Promise<{ appointmentId: string }> },
 ) {
   try {
-    const user = await requireBookingUser(request);
+    const user = await requireCustomer();
     const { appointmentId } = await params;
 
     let reason: string | null = null;

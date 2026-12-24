@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireBookingUser } from "@/lib/auth";
+import { requireCustomer } from "@/lib/auth";
 import { apiError, apiJson, parseJson } from "@/lib/http";
 import { demoPayments } from "@/modules/billing/mode";
 import { conflict } from "@/lib/errors";
@@ -20,7 +20,7 @@ const bodySchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const user = await requireBookingUser(request);
+    const user = await requireCustomer();
     const body = await parseJson(request, bodySchema);
 
     const command: BookingCommand = {

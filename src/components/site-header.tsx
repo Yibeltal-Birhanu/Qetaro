@@ -12,11 +12,11 @@ export function SiteHeader({ user, staff }: {
 }) {
   const links = (
     <>
-      {!staff && (
+      {!staff && !user?.isPlatformAdmin && (
         <>
           <NavLink href="/">Find a business</NavLink>
           <NavLink href="/appointments">My appointments</NavLink>
-          {user && !user.isPlatformAdmin && <NavLink href="/favorites">Favorites</NavLink>}
+          {user && <NavLink href="/favorites">Favorites</NavLink>}
         </>
       )}
       {staff && <NavLink href="/dashboard" matchPrefix>Dashboard</NavLink>}
@@ -34,7 +34,7 @@ export function SiteHeader({ user, staff }: {
       <div className="shell flex min-h-16 flex-wrap items-center justify-between gap-x-1 gap-y-2 py-2">
         <div className="flex items-center gap-4">
           <Link
-            href={staff ? "/dashboard" : "/"}
+            href={user?.isPlatformAdmin ? "/admin" : staff ? "/dashboard" : "/"}
             className="flex items-center gap-2.5 rounded-control py-1"
             aria-label="TeraHub home"
           >

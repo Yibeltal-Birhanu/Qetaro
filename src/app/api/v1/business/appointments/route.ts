@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { apiError, apiJson, parseJson } from "@/lib/http";
-import { validationError } from "@/lib/errors";
+import { forbidden, validationError } from "@/lib/errors";
 import { normalizeEthiopianPhone } from "@/lib/phone";
 import { resolveBusinessForRequest } from "@/modules/identity/access";
 import { createAppointment } from "@/modules/appointments/booking";
@@ -20,6 +20,7 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
+    if (user.isPlatformAdmin) throw forbidden("Use a business account to schedule appointments.");
     const body = await parseJson(request, bodySchema);
     const access = await resolveBusinessForRequest(user.id, body.businessId);
 
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     const customer = await findCustomerByPhone(phone);
     if (!customer) {
       throw validationError(
-        "No TeraHub account uses that number. Ask the customer to create one before booking for them.",
+        "Enter the phone number of an active customer account.",
       );
     }
 

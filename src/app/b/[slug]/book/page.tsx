@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { AppError } from "@/lib/errors";
 import { localDateKey } from "@/lib/datetime";
-import { getSessionUser } from "@/lib/session";
+import { customerPageUser } from "@/lib/customer-page";
 import { getBusinessProfile } from "@/modules/directory/directory.service";
 import { BookingFlow } from "@/components/booking/booking-flow";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -23,7 +23,7 @@ export default async function BookPage({
 }) {
   const { slug } = await params;
   const { service: requestedService, provider, branch: requestedBranch } = await searchParams;
-  const user = await getSessionUser();
+  const user = await customerPageUser();
 
   let profile;
   try {

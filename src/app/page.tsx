@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/session";
-import { defaultHome } from "@/modules/identity/auth.service";
+import { customerPageUser } from "@/lib/customer-page";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -30,10 +28,7 @@ export default async function HomePage({
 }: {
   searchParams: Promise<{ q?: string; category?: string; home?: string }>;
 }) {
-  const user = await getSessionUser();
-  if (user && !user.isPlatformAdmin && (await defaultHome(user.id, false)) === "/dashboard") {
-    redirect("/dashboard");
-  }
+  await customerPageUser();
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const selected = categories.find((item) => item.value === params.category) ?? categories[0];

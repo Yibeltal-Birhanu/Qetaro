@@ -23,6 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const user = await getSessionUser();
   if (!user) redirect("/login?next=%2Fdashboard");
 
+  if (user.isPlatformAdmin) redirect("/admin");
   const businesses = await listMemberships(user.id);
   const business = businesses[0];
 

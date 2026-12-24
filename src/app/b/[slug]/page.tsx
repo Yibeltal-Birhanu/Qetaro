@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { defaultHome } from "@/modules/identity/auth.service";
 import { getSessionUser } from "@/lib/session";
 import { favorites } from "@/modules/directory/favorites";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -91,8 +92,10 @@ export default async function BusinessProfilePage({
   const { slug } = await params;
   const profile = await loadProfile(slug);
   const user = await getSessionUser();
-  const saved = user ? await favorites(user.id) : [];
-  const heart = (kind: string, id: string, name: string) => <FavoriteButton kind={kind} id={id} name={name} initial={saved.some(f => f.kind === kind && f.id === id)} />;
+  const home = user ? await defaultHome(user.id, user.isPlatformAdmin) : "/appointments";
+  const preview = home !== "/appointments";
+  const saved = user && !preview ? await favorites(user.id) : [];
+  const heart = (kind: string, id: string, name: string) => !preview && <FavoriteButton kind={kind} id={id} name={name} initial={saved.some(f => f.kind === kind && f.id === id)} />;
   const branch = profile.branches[0];
   const bookedServiceId = branch?.services[0]?.id;
 
@@ -101,11 +104,11 @@ export default async function BusinessProfilePage({
   return (
     <div className="shell pb-10 pt-6">
       <Link
-        href="/"
+        href={preview ? home : "/"}
         className="inline-flex items-center gap-1.5 rounded-control py-1 text-ui font-medium text-ink-soft hover:text-ink"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />
-        All businesses
+        {preview ? "Back to workspace" : "All businesses"}
       </Link>
 
       <header className="mt-4 border-b border-line pb-7">
@@ -210,13 +213,13 @@ export default async function BusinessProfilePage({
                         <span className="tabular text-sm font-medium text-ink">
                           {formatMoney(service.price, service.currency)}
                         </span>
-                        <Link
+                        {!preview && <Link
                           href={`/b/${profile.slug}/book?service=${service.id}`}
                           className={buttonClass({ variant: "secondary", size: "sm" })}
                         >
                           Book
                           <ChevronRight aria-hidden="true" className="size-3.5" />
-                        </Link>
+                        </Link>}
                       </div>
                     </li>
                   ))}
@@ -258,7 +261,7 @@ export default async function BusinessProfilePage({
                           {provider.specialty ?? provider.title ?? "Provider"}
                         </p>
                         {heart("provider", provider.id, provider.displayName)}
-                        {branch.services.some(s => s.providerIds.includes(provider.id)) && <Link className="ml-2 text-sm font-semibold text-brand" href={"/b/" + profile.slug + "/book?provider=" + provider.id}>Book</Link>}
+                        {!preview && branch.services.some(s => s.providerIds.includes(provider.id)) && <Link className="ml-2 text-sm font-semibold text-brand" href={"/b/" + profile.slug + "/book?provider=" + provider.id}>Book</Link>}
                         {provider.bio ? (
                           <p className="mt-1 text-xs text-ink-faint">
                             {provider.bio}
@@ -275,22 +278,26 @@ export default async function BusinessProfilePage({
           <aside className="min-w-0 lg:col-span-4">
             <div className="sticky top-24 space-y-4">
               <Card className="p-5">
-                <p className="eyebrow">Book an appointment</p>
-                <p className="mt-2 text-ui leading-relaxed text-ink-soft">
-                  Choose a service, pick a provider, and see the times that are
-                  genuinely free. Confirmation is instant.
-                </p>
-                <Link
-                  href={
-                    bookedServiceId
-                      ? `/b/${profile.slug}/book?service=${bookedServiceId}`
-                      : `/b/${profile.slug}/book`
-                  }
-                  className={buttonClass({ className: "mt-4 w-full" })}
-                >
-                  <CalendarDays aria-hidden="true" className="size-4" />
-                  Start booking
-                </Link>
+                {preview ? <p className="eyebrow">Listing preview</p> : (
+                  <>
+                    <p className="eyebrow">Book an appointment</p>
+                    <p className="mt-2 text-ui leading-relaxed text-ink-soft">
+                      Choose a service, pick a provider, and see the times that are
+                      genuinely free. Confirmation is instant.
+                    </p>
+                    <Link
+                      href={
+                        bookedServiceId
+                          ? `/b/${profile.slug}/book?service=${bookedServiceId}`
+                          : `/b/${profile.slug}/book`
+                      }
+                      className={buttonClass({ className: "mt-4 w-full" })}
+                    >
+                      <CalendarDays aria-hidden="true" className="size-4" />
+                      Start booking
+                    </Link>
+                  </>
+                )}
                 <DefinitionList
                   className="mt-4"
                   items={[
@@ -335,20 +342,22 @@ export default async function BusinessProfilePage({
                 </ul>
               </Card>
 
-              <Card className="p-5">
-                <p className="eyebrow">Need to change a booking?</p>
-                <p className="mt-2 text-ui leading-relaxed text-ink-soft">
-                  Sign in to see your appointments, cancel, or move a booking before the
-                  cancellation cutoff.
-                </p>
-                <Link
-                  href="/appointments"
-                  className="mt-3 inline-flex items-center gap-1 text-ui font-medium text-brand hover:text-brand-strong"
-                >
-                  My appointments
-                  <ChevronRight aria-hidden="true" className="size-3.5" />
-                </Link>
-              </Card>
+              {!preview && (
+                <Card className="p-5">
+                  <p className="eyebrow">Need to change a booking?</p>
+                  <p className="mt-2 text-ui leading-relaxed text-ink-soft">
+                    Sign in to see your appointments, cancel, or move a booking before the
+                    cancellation cutoff.
+                  </p>
+                  <Link
+                    href="/appointments"
+                    className="mt-3 inline-flex items-center gap-1 text-ui font-medium text-brand hover:text-brand-strong"
+                  >
+                    My appointments
+                    <ChevronRight aria-hidden="true" className="size-3.5" />
+                  </Link>
+                </Card>
+              )}
             </div>
           </aside>
         </div>

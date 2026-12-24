@@ -62,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ToastProvider>
           <AppChrome
             header={<SiteHeader user={user} staff={staff} />}
-            footer={staff ? null : <SiteFooter />}
+            footer={staff || user?.isPlatformAdmin ? null : <SiteFooter />}
           >
             {children}
           </AppChrome>

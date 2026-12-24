@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireBookingUser } from "@/lib/auth";
+import { requireCustomer } from "@/lib/auth";
 import { apiError, apiJson, parseJson } from "@/lib/http";
 import { rescheduleAppointment } from "@/modules/appointments/booking";
 
@@ -12,7 +12,7 @@ export async function POST(
   { params }: { params: Promise<{ appointmentId: string }> },
 ) {
   try {
-    const user = await requireBookingUser(request);
+    const user = await requireCustomer();
     const { appointmentId } = await params;
     const body = await parseJson(request, bodySchema);
 

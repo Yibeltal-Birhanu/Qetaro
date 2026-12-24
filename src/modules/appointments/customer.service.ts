@@ -156,7 +156,7 @@ export async function getCustomerAppointment(
 
 export async function findCustomerByPhone(phone: string) {
   return db.user.findUnique({
-    where: { phone },
+    where: { phone, isPlatformAdmin: false, status: "ACTIVE", memberships: { none: { status: "ACTIVE" } } },
     select: { id: true, fullName: true, phone: true },
   });
 }
