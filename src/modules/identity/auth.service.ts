@@ -33,8 +33,11 @@ export const registerInputSchema = z.object({
 export type RegisterInput = z.infer<typeof registerInputSchema>;
 
 export const loginInputSchema = z.object({
-  phone: z.string().trim().min(7).max(24),
+  phone: z.string().trim().min(7).max(24).optional(),
+  email: z.string().trim().email().max(254).toLowerCase().optional(),
   password: z.string().min(1).max(200),
+}).refine(({ phone, email }) => Boolean(phone) !== Boolean(email), {
+  message: "Enter either your phone number or your email.",
 });
 
 export type LoginInput = z.infer<typeof loginInputSchema>;
@@ -104,7 +107,7 @@ export async function registerCustomer(input: RegisterInput): Promise<AuthResult
     });
   } catch (error) {
     if (isPrismaUniqueViolation(error)) {
-      throw conflict("An account already exists for this phone number.");
+      throw conflict("An account already exists for this phone number or email.");
     }
     throw error;
   }
@@ -125,14 +128,14 @@ export async function login(
   customerOnly = false,
   adminOnly = false,
 ): Promise<AuthResult> {
-  const phone = normalizeEthiopianPhone(input.phone);
+  const phone = normalizeEthiopianPhone(input.phone ?? "");
   //401 for every credential failure so the response never reveals whether the
   // account exists.
-  const invalid = unauthenticated("The phone number or password is not correct.");
-  if (!phone) throw invalid;
+  const invalid = unauthenticated("Check your phone number or email and password.");
+  if (!phone && !input.email) throw invalid;
 
-  const user = await db.user.findUnique({
-    where: { phone },
+  const user = await db.user.findFirst({
+    where: phone ? { phone } : { email: input.email },
     select: {
       id: true,
       fullName: true,

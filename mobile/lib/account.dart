@@ -10,6 +10,7 @@ class SignIn extends StatefulWidget {
 class _SignInState extends State<SignIn> {
   final name = TextEditingController(),
       phone = TextEditingController(),
+      email = TextEditingController(),
       password = TextEditingController();
   bool register = false, busy = false, hide = true;
   String? error;
@@ -17,6 +18,7 @@ class _SignInState extends State<SignIn> {
   void dispose() {
     name.dispose();
     phone.dispose();
+    email.dispose();
     password.dispose();
     super.dispose();
   }
@@ -24,9 +26,9 @@ class _SignInState extends State<SignIn> {
   Future<void> submit() async {
     if (busy) return;
     if ((register && name.text.trim().length < 2) ||
-        phone.text.trim().length < 7 ||
+        phone.text.trim().isEmpty ||
         password.text.isEmpty) {
-      setState(() => error = 'Complete all fields with your details.');
+      setState(() => error = 'Complete the required fields with your details.');
       return;
     }
     setState(() {
@@ -38,7 +40,12 @@ class _SignInState extends State<SignIn> {
         register ? 'auth/register' : 'customer/login',
         body: {
           if (register) 'fullName': name.text.trim(),
-          'phone': phone.text.trim(),
+          if (register && email.text.trim().isNotEmpty)
+            'email': email.text.trim(),
+          if (!register && phone.text.contains('@'))
+            'email': phone.text.trim()
+          else
+            'phone': phone.text.trim(),
           'password': password.text,
         },
       );
@@ -82,7 +89,7 @@ class _SignInState extends State<SignIn> {
               style: heading.copyWith(fontSize: 30),
             ),
             const Text(
-              'Book and manage your appointments with your Ethiopian phone number.',
+              'Book and manage your appointments with Qetaro.',
               style: small,
             ),
             gap,
@@ -100,14 +107,32 @@ class _SignInState extends State<SignIn> {
             ],
             TextField(
               controller: phone,
-              keyboardType: TextInputType.phone,
+              keyboardType: register
+                  ? TextInputType.phone
+                  : TextInputType.emailAddress,
+              autocorrect: false,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Phone number',
-                hintText: '0912 345 678',
-                prefixIcon: Icon(Icons.phone_outlined),
+              decoration: InputDecoration(
+                labelText: register ? 'Phone number' : 'Phone number or email',
+                hintText: register ? '0912 345 678' : null,
+                prefixIcon: Icon(
+                  register ? Icons.phone_outlined : Icons.person_outline,
+                ),
               ),
             ),
+            if (register) ...[
+              gap,
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Email (optional)',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+              ),
+            ],
             gap,
             TextField(
               controller: password,

@@ -71,10 +71,13 @@ class TestApi extends CustomerApi {
           ],
         };
       case 'auth/register':
+        expect(body?['email'], 'customer@example.com');
         user.value = {'fullName': body!['fullName'], 'phone': body['phone']};
         return {};
       case 'customer/login':
-        user.value = {'fullName': 'Customer', 'phone': body!['phone']};
+        expect(body?['email'], 'customer@example.com');
+        expect(body?.containsKey('phone'), isFalse);
+        user.value = {'fullName': 'Customer', 'phone': '0912345678'};
         return {};
       case 'appointments':
         expect(body!['idempotencyKey'], isNotEmpty);
@@ -138,7 +141,8 @@ void main() {
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Test Customer');
     await tester.enterText(fields.at(1), '0912345678');
-    await tester.enterText(fields.at(2), 'example123');
+    await tester.enterText(fields.at(2), 'customer@example.com');
+    await tester.enterText(fields.at(3), 'example123');
     await tester.ensureVisible(find.text('Create account'));
     await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
@@ -175,7 +179,10 @@ void main() {
     await tap('Haircut');
     await tap('12:00 PM');
     await tap('Continue');
-    await tester.enterText(find.byType(TextField).at(0), '0912345678');
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'customer@example.com',
+    );
     await tester.enterText(find.byType(TextField).at(1), 'example123');
     await tap('Sign in');
     expect(find.textContaining('ETB 125.00 due'), findsOneWidget);

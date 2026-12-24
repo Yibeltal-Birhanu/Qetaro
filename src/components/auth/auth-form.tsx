@@ -35,8 +35,9 @@ export function AuthForm({
     setFieldErrors({});
 
     const data = new FormData(event.currentTarget);
-    const phone = String(data.get("phone") ?? "");
-    if (!normalizeEthiopianPhone(phone)) {
+    const phone = String(data.get("phone") ?? "").trim();
+    const useEmail = !isRegister && phone.includes("@");
+    if (!useEmail && !normalizeEthiopianPhone(phone)) {
       setFieldErrors({ phone: "Enter an Ethiopian mobile number, such as 0912 345 678." });
       event.currentTarget.querySelector<HTMLInputElement>("#phone")?.focus();
       return;
@@ -50,7 +51,7 @@ export function AuthForm({
           password: String(data.get("password") ?? ""),
         }
       : {
-          phone,
+          ...(useEmail ? { email: phone } : { phone }),
           password: String(data.get("password") ?? ""),
         };
 
@@ -82,6 +83,7 @@ export function AuthForm({
     }
   }
 
+  const identifierError = fieldErrors.phone ?? (isRegister ? undefined : fieldErrors.email);
   const nextQuery = next ? `?next=${encodeURIComponent(next)}` : "";
   const otherHref = isRegister ? `/login${nextQuery}` : `/register${nextQuery}`;
 
@@ -105,17 +107,17 @@ export function AuthForm({
         </Field>
       )}
 
-      <Field id="phone" label="Mobile number" error={fieldErrors.phone}>
+      <Field id="phone" label={isRegister ? "Mobile number" : "Phone number or email"} error={identifierError}>
         <Input
           id="phone"
           name="phone"
-          type="tel"
+          type={isRegister ? "tel" : "text"}
           autoComplete={isRegister ? "tel" : "username"}
           required
-          maxLength={24}
-          aria-invalid={Boolean(fieldErrors.phone)}
-          aria-describedby={fieldErrors.phone ? "phone-error" : undefined}
-          placeholder="0912 345 678"
+          maxLength={isRegister ? 24 : 254}
+          aria-invalid={Boolean(identifierError)}
+          aria-describedby={identifierError ? "phone-error" : undefined}
+          placeholder={isRegister ? "0912 345 678" : "0912 345 678 or name@example.com"}
           className="h-12 text-base"
         />
       </Field>
