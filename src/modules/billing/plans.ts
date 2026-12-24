@@ -1,3 +1,4 @@
+import { demoPayments } from "./mode";
 import { addMonths } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import type { Business } from "@prisma/client";
@@ -21,12 +22,12 @@ export function canOperate(
 ) {
   if (business.verificationStatus === "SUSPENDED") return false;
   return business.legacyAccess || (business.verificationStatus === "APPROVED" &&
-    business.paidUntil !== null && business.paidUntil > now);
+    (demoPayments() || (business.paidUntil !== null && business.paidUntil > now)));
 }
 
 export function publicAccess() {
   return {
     verificationStatus: "APPROVED" as const,
-    OR: [{ legacyAccess: true }, { paidUntil: { gt: new Date() } }],
+    ...(demoPayments() ? {} : { OR: [{ legacyAccess: true }, { paidUntil: { gt: new Date() } }] }),
   };
 }

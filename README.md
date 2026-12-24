@@ -17,6 +17,12 @@ Architecture decisions are recorded in `docs/architecture/architecture.md`.
 
 ## Business registration
 
+### Temporary payment testing
+
+Local development and the current Qetaro Vercel and Render projects use simulated payments while CHAPA_SECRET_KEY is empty. Set QETARO_PAYMENT_MODE=demo to opt in elsewhere. Use QETARO_PAYMENT_MODE=live on **both** hosts to end testing. Any nonempty gateway key disables simulation on that server. Remove the temporary deployment defaults in src/modules/billing/mode.ts before launch.
+
+Approval immediately publishes active branches during testing. A test plan selection records an audit event only. Test deposits reserve real appointment slots without collecting money or creating refund obligations. Update the mobile app before testing. When testing ends, owners without existing access need a real subscription. Review test appointments before inviting customers.
+
 Owners register at `/business`. See [business setup, Chapa plans and deployment](docs/business-onboarding.md).
 
 ## Getting started (Windows)

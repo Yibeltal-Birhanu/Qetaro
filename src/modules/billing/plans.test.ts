@@ -1,5 +1,21 @@
-import { expect, it } from "vitest";
-import { plans, extendAccess, canOperate } from "./plans";
+import { expect, it, vi, afterEach } from "vitest";
+import { plans, extendAccess, canOperate, publicAccess } from "./plans";
+
+afterEach(() => { vi.unstubAllEnvs(); });
+
+it("only publishes approved businesses in demo mode and disables simulation with a key", () => {
+  vi.stubEnv("QETARO_PAYMENT_MODE", "demo");
+  vi.stubEnv("CHAPA_SECRET_KEY", "");
+  const business = { verificationStatus: "APPROVED", legacyAccess: false, paidUntil: null } as const;
+  expect(canOperate(business)).toBe(true);
+  expect(publicAccess()).toEqual({ verificationStatus: "APPROVED" });
+  for (const verificationStatus of ["SUSPENDED", "PENDING_REVIEW", "REJECTED"] as const) {
+    expect(canOperate({ ...business, verificationStatus })).toBe(false);
+  }
+  vi.stubEnv("CHAPA_SECRET_KEY", "configured");
+  expect(canOperate(business)).toBe(false);
+  expect(publicAccess()).toHaveProperty("OR");
+});
 
 it("offers exactly the agreed prices in ETB", () => {
   expect(plans.map(({ months, amount }) => [months, amount])).toEqual([

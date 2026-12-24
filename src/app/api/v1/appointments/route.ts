@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { requireBookingUser } from "@/lib/auth";
 import { apiError, apiJson, parseJson } from "@/lib/http";
+import { demoPayments } from "@/modules/billing/mode";
+import { conflict } from "@/lib/errors";
 import { startDeposit } from "@/modules/appointments/deposits";
 import { createAppointment, type BookingCommand } from "@/modules/appointments/booking";
 
 const bodySchema = z.object({
+  demoPayment: z.boolean().optional(),
   expectedTotal: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).optional(),
   branchId: z.string().uuid().optional(),
   providerId: z.string().uuid("Choose a provider."),
@@ -31,6 +34,13 @@ export async function POST(request: Request) {
       idempotencyKey: body.idempotencyKey ?? null,
     };
     if (body.expectedTotal === undefined || Number(body.expectedTotal) !== 0) {
+      if (demoPayments() || body.demoPayment) {
+        if (!demoPayments() || !body.demoPayment || !body.expectedTotal || !command.idempotencyKey) {
+          throw conflict("Payment options changed. Refresh the page or update the app and try again.");
+        }
+        const result = await createAppointment({ ...command, demoTotal: body.expectedTotal });
+        return apiJson(request, { ...result, demoPayment: true }, { status: result.replayed ? 200 : 201 });
+      }
       const mobile = request.headers.get("x-qetaro-client") === "customer-app";
       return apiJson(request, await startDeposit(command, user.phone, body.expectedTotal, mobile));
     }

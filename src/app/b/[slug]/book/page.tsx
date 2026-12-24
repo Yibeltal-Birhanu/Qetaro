@@ -95,6 +95,7 @@ export default async function BookPage({
 
       <div className="mt-7">
         <BookingFlow
+          demoPayments={profile.demoPayments}
           business={{ name: profile.name, slug: profile.slug, category: profile.category }}
           branch={{
             id: branch.id,

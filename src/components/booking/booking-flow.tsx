@@ -134,6 +134,7 @@ interface BookingResult {
 }
 
 export function BookingFlow({
+  demoPayments,
   business,
   branch,
   services,
@@ -142,6 +143,7 @@ export function BookingFlow({
   initialDateKey,
   user,
 }: {
+  demoPayments: boolean;
   business: { name: string; slug: string; category: string };
   branch: { id: string; name: string; address: string; area: string | null; timezone: string };
   services: BookingService[];
@@ -264,6 +266,7 @@ export function BookingFlow({
         serviceId: service.id,
         startsAt: selectedSlot,
         expectedTotal: service.price,
+        demoPayment: demoPayments && cents > 0,
         idempotencyKey: idempotencyKey.current,
         customerNote: note.trim() || undefined,
       });
@@ -312,7 +315,7 @@ export function BookingFlow({
             </span>
             <h1 className="display mt-3 text-3xl text-brand-ink">You are booked</h1>
             <p className="mt-1 text-ui text-brand-ink/85">
-              {business.name} is expecting you.
+              {business.name} is expecting you. {demoPayments && cents > 0 && "Test payment confirmed. No money was collected."}
             </p>
           </div>
           <div className="px-6 py-5">
@@ -710,6 +713,7 @@ export function BookingFlow({
                 <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
                 <p>
                   {!priced ? "Contact the branch to confirm pricing." : cents === 0 ? "No payment required." :
+                    demoPayments ? <>Test deposit of <strong>ETB {due} (50%)</strong>. This books a real appointment. No money will be collected.</> :
                     <>Pay <strong>ETB {due} now (50%)</strong> and ETB {balance} at the branch.
                     Your time is held for up to 10 minutes during Chapa checkout. Payment confirms your booking.
                     Rescheduling transfers your deposit. Cancellations go to manual refund review.</>}
@@ -749,7 +753,7 @@ export function BookingFlow({
             </Button>
           ) : (
             <Button onClick={confirm} loading={submitting} disabled={!user || !priced}>
-              {submitting ? "Holding your slot" : cents > 0 ? "Pay ETB " + due + " with Chapa" : "Confirm booking"}
+              {submitting ? "Holding your slot" : cents > 0 && demoPayments ? "Pay & confirm (test)" : cents > 0 ? "Pay ETB " + due + " with Chapa" : "Confirm booking"}
             </Button>
           )}
         </div>
@@ -800,7 +804,7 @@ export function BookingFlow({
             </div>
 
             <p className="mt-4 border-t border-line pt-3 text-micro leading-relaxed text-ink-faint">
-              Times are in {branch.timezone}. {priced && cents > 0 ? "Pay ETB " + due + " to book and ETB " + balance + " at the branch." : ""}
+              Times are in {branch.timezone}. {priced && cents > 0 && demoPayments ? "Test checkout. No charge." : priced && cents > 0 ? "Pay ETB " + due + " to book and ETB " + balance + " at the branch." : ""}
             </p>
           </Card>
         </div>

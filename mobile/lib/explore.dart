@@ -438,7 +438,12 @@ class _ProfileState extends State<Profile> {
                   if (payment != null &&
                       payment.due != "0.00" &&
                       providers.isNotEmpty)
-                    Text("ETB ${payment.due} to book (50%)", style: small),
+                    Text(
+                      b["demoPayments"] == true
+                          ? "Test deposit (no charge)"
+                          : "ETB ${payment.due} to book (50%)",
+                      style: small,
+                    ),
                 ],
               ),
             ),

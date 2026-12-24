@@ -1,3 +1,4 @@
+import { demoPayments } from "@/modules/billing/mode";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -54,7 +55,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             <h2 className="text-title font-semibold">Business profile</h2>
             <p>{business.description || "No description provided"}</p>
             <p>{business.phone} · {business.email || "No email provided"}</p>
-            <p>Subscription · {business.legacyAccess ? "Existing business" : business.paidUntil ? `Paid through ${date(business.paidUntil)}` : "No payment yet"}</p>
+            <p>Subscription · {business.legacyAccess ? "Existing business" : business.paidUntil ? `Paid through ${date(business.paidUntil)}` : demoPayments() ? "Test mode (no charge)" : "No payment yet"}</p>
             {business.verifiedAt && <p>Verified {date(business.verifiedAt)}</p>}
             {business.verificationNote && <p className="text-warning">Review note · {business.verificationNote}</p>}
           </section>

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { conflict } from "@/lib/errors";
 import { db } from "@/lib/db";
 import { recordAudit } from "@/modules/audit/service";
+import { demoPayments } from "./mode";
 import { extendAccess, plans } from "./plans";
 
 export function config() {
@@ -33,6 +34,21 @@ export async function chapa(path: string, body?: object, method = body ? "POST" 
   });
   if (!response.ok) throw conflict("Chapa could not confirm this request. Please retry.");
   return z.object({ status: z.literal("success"), data: z.unknown() }).parse(await response.json()).data;
+}
+
+export async function simulatePlan(ownerId: string, businessId: string, months: number) {
+  const plan = plans.find((item) => item.months === months);
+  if (!demoPayments() || !plan) throw conflict("Test checkout is unavailable.");
+  const member = await db.businessMember.findFirst({
+    where: { businessId, userId: ownerId, status: "ACTIVE", role: "OWNER",
+      business: { verificationStatus: "APPROVED", legacyAccess: false } },
+    select: { businessId: true },
+  });
+  if (!member) throw conflict("Only an approved business owner can test checkout.");
+  await recordAudit(db, {
+    businessId, actorId: ownerId, action: "subscription.simulated", entityType: "business",
+    entityId: businessId, metadata: { months, amount: plan.amount, currency: "ETB" },
+  });
 }
 
 export async function startCheckout(ownerId: string, businessId: string, months: number) {

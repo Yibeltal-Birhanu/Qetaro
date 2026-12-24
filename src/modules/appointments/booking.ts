@@ -1,4 +1,5 @@
 import "server-only";
+import { demoPayments } from "@/modules/billing/mode";
 
 import { Prisma } from "@prisma/client";
 import { formatInTimeZone } from "date-fns-tz";
@@ -41,6 +42,7 @@ export interface BookingCommand {
   customerNote?: string | null;
   idempotencyKey?: string | null;
   freeOnly?: boolean;
+  demoTotal?: string;
   now?: Date;
 }
 
@@ -148,6 +150,10 @@ export async function checkBooking(
   if (!service || !service.active || service.branchId !== data.branch.id) {
     throw notFound("Service not found.");
   }
+  if (command.demoTotal !== undefined && (!demoPayments() || !service.price?.gt(0) ||
+      service.currency !== "ETB" || !service.price.equals(command.demoTotal))) {
+    throw conflict("Refresh the service price before confirming your booking.");
+  }
   if (command.freeOnly && (!service.price?.isZero() || service.currency !== "ETB")) {
     throw conflict("A verified deposit is required for this service.");
   }
@@ -240,6 +246,7 @@ export async function performBooking(
     metadata: {
       reference: appointment.reference,
       source: command.source,
+      ...(command.demoTotal ? { paymentMode: "demo", total: command.demoTotal } : {}),
       providerId: data.employee.id,
       serviceId: service.id,
       startsAt: command.startsAt.toISOString(),
@@ -277,7 +284,10 @@ export async function performBooking(
  * returns the original result instead of creating a second appointment.
  */
 export async function createAppointment(command: BookingCommand): Promise<BookingResult> {
-  if (command.source === "ONLINE") command = { ...command, freeOnly: true };
+  if (command.source === "ONLINE") {
+    const simulate = demoPayments() && command.demoTotal !== undefined;
+    command = { ...command, freeOnly: !simulate };
+  }
   const runInTransaction = () =>
     db.$transaction((tx) => performBooking(tx, command), {
       timeout: 20_000,

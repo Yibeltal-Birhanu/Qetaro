@@ -1,3 +1,4 @@
+import { demoPayments } from "@/modules/billing/mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -68,7 +69,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
             className="mt-4"
             icon={ShieldCheck}
             title="No pending applications on this page"
-            description="New applications appear here. New businesses also need a paid plan to go live."
+            description={demoPayments() ? "New applications appear here. Approval publishes a business immediately during testing." : "New applications appear here. New businesses also need a paid plan to go live."}
           />
         ) : (
           <ul className="mt-4 space-y-3">

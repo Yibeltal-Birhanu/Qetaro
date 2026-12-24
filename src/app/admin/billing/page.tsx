@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { formatLocalDate } from "@/lib/datetime";
 import { PageHeader } from "@/components/ui/card";
+import { demoPayments } from "@/modules/billing/mode";
 import { checkoutAvailable } from "@/modules/billing/chapa";
 import { Alert } from "@/components/ui/alert";
 
@@ -21,8 +22,8 @@ export default async function BillingPage() {
   });
   return (
     <>
-      <PageHeader title="Chapa payments" description="Review customer deposits and business subscriptions." />
-      {!checkoutAvailable() && <Alert className="mt-5" tone="warning">Configure Chapa credentials and the application URL to enable payments.</Alert>}
+      <PageHeader title="Payments" description="Review customer deposits and business subscriptions." />
+      {demoPayments() ? <Alert className="mt-5" tone="info">Test mode is active. Approval publishes a business immediately. Test payments create no charges or refunds.</Alert> : !checkoutAvailable() && <Alert className="mt-5" tone="warning">Configure Chapa credentials and the application URL to enable payments.</Alert>}
       <h2 className="mt-6 text-lg font-semibold">Appointment deposits</h2>
       <ul className="divide-y divide-line">
         {deposits.map((deposit) => (

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { demoPayments } from "@/modules/billing/mode";
 import { publicAccess } from "@/modules/billing/plans";
 import { db } from "@/lib/db";
 import { notFound } from "@/lib/errors";
@@ -66,7 +67,7 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
         },
       },
     },
-    orderBy: [{ category: "asc" }, { name: "asc" }],
+    orderBy: [{ verifiedAt: { sort: "desc", nulls: "last" } }, { name: "asc" }],
     take: limit,
   });
 
@@ -99,6 +100,7 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
 }
 
 export interface BusinessProfile {
+  demoPayments: boolean;
   id: string;
   name: string;
   slug: string;
@@ -165,6 +167,7 @@ export async function getBusinessProfile(slug: string): Promise<BusinessProfile>
   if (!business) throw notFound("That business could not be found.");
 
   return {
+    demoPayments: demoPayments(),
     id: business.id,
     name: business.name,
     slug: business.slug,

@@ -6,7 +6,7 @@ import { AppError } from "@/lib/errors";
 import { listMemberships } from "@/modules/identity/access";
 import { replaceIdentity } from "@/modules/onboarding/identity";
 import { applyForBusiness } from "@/modules/onboarding/service";
-import { cancelCheckout, startCheckout, verifyCheckout } from "@/modules/billing/chapa";
+import { cancelCheckout, simulatePlan, startCheckout, verifyCheckout } from "@/modules/billing/chapa";
 import { db } from "@/lib/db";
 
 export async function businessAction(form: FormData) {
@@ -20,6 +20,9 @@ export async function businessAction(form: FormData) {
       await applyForBusiness(user.id, form);
     } else if (member?.role === "OWNER" && action === "identity") {
       await replaceIdentity(member.businessId, user.id, form);
+    } else if (member?.role === "OWNER" && action === "demoCheckout") {
+      await simulatePlan(user.id, member.businessId, Number(form.get("months")));
+      destination = "/dashboard";
     } else if (member?.role === "OWNER" && action === "checkout") {
       destination = await startCheckout(user.id, member.businessId, Number(form.get("months")));
     } else if (member?.role === "OWNER" && action === "cancel") {

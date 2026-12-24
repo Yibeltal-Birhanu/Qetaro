@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { formatLocalDate } from "@/lib/datetime";
 import { categoryLabel } from "@/lib/brand";
+import { demoPayments } from "@/modules/billing/mode";
 import { checkoutAvailable } from "@/modules/billing/chapa";
 import { listMemberships } from "@/modules/identity/access";
 import { BrandMark, BrandWordmark } from "@/components/site-header";
@@ -39,7 +40,7 @@ function Introduction() {
           {[
             ["Set up your branch", "Add your location, opening hours, first service and staff member."],
             ["Verify ownership", "Submit your business TIN and a photo of the owner’s ID for private review."],
-            ["Pay and start accepting bookings", "Once approved, pay with Chapa. Clinics also need to confirm their calendar."],
+            demoPayments() ? ["Get listed", "Approval publishes your business immediately. Payments are simulated. Clinics still need to confirm their calendar."] : ["Pay and start accepting bookings", "Once approved, pay with Chapa. Clinics also need to confirm their calendar."],
           ].map(([title, copy], i) => (
             <li key={title} className="flex items-start gap-4">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-semibold">{i + 1}</span>
@@ -48,7 +49,7 @@ function Introduction() {
           ))}
         </ol>
       </section>
-      <PlanPicker now={new Date()} />
+      <PlanPicker demo={demoPayments()} now={new Date()} />
       <p className="text-sm text-ink-soft">Clinics use appointment calendars. Barbershops, spas and salons can also issue numbered walk-in tickets.</p>
     </div>
   );
@@ -98,13 +99,13 @@ export default async function BusinessPage({ searchParams }: {
             {member?.enabled && <Link href="/dashboard" className={buttonClass({ className: "print:hidden" })}>Open dashboard</Link>}
           </div>
         )}
-        {!user ? <Introduction /> : !member ? <ApplicationForm phone={user.phone} email={user.email} /> :
+        {!user ? <Introduction /> : !member ? <ApplicationForm demo={demoPayments()} phone={user.phone} email={user.email} /> :
           !business ? <Alert tone="warning">Ask the business owner to check verification and payment.</Alert> :
           business.verificationStatus !== "APPROVED" ? (
             <>
               <Alert title={business.verificationStatus === "PENDING_REVIEW" ? "Application submitted" :
                 business.verificationStatus === "SUSPENDED" ? "Business suspended" : "Application needs attention"}>
-                {business.verificationNote || "An administrator will review your business. Return here after approval to choose your plan."}
+                {business.verificationNote || (demoPayments() ? "An administrator will review your application. Approval publishes your listing and opens your dashboard automatically." : "An administrator will review your business. Return here after approval to choose your plan.")}
               </Alert>
               {(business.verificationStatus === "REJECTED" || (!business.identity && business.verificationStatus === "PENDING_REVIEW")) &&
                 <div className="rounded-surface border border-line bg-surface p-6">
@@ -112,7 +113,7 @@ export default async function BusinessPage({ searchParams }: {
                     <div className="mb-6"><IdentityFields /></div>
                   </ActionForm>
                 </div>}
-              <PlanPicker now={new Date()} />
+              <PlanPicker demo={demoPayments()} now={new Date()} />
             </>
           ) : receipt ? (
             <section className="rounded-surface border border-line bg-surface p-6 sm:p-9">
@@ -131,10 +132,10 @@ export default async function BusinessPage({ searchParams }: {
             </section>
           ) : (
             <>
-              <Alert tone={member.enabled ? "success" : "info"} title={member.enabled && business.paidUntil ?
+              {demoPayments() ? <Alert tone="success" title="Business approved">Your listing and dashboard are active. Test payments do not collect money.</Alert> : <Alert tone={member.enabled ? "success" : "info"} title={member.enabled && business.paidUntil ?
                 `Active until ${date(business.paidUntil)} EAT` : business.paidUntil ? "Plan expired" : "Business approved"}>
                 {member.enabled ? "Renew before expiry to keep accepting bookings." : "A confirmed payment activates your dashboard and listing."}
-              </Alert>
+              </Alert>}
               {pending ? (
                 <section className="rounded-surface border border-line bg-surface p-6">
                   <h2 className="flex items-center gap-2 text-title font-semibold"><Clock3 className="size-5" /> Awaiting payment confirmation</h2>
@@ -155,7 +156,7 @@ export default async function BusinessPage({ searchParams }: {
               ) : (
                 <>
                   {latest?.status === "FAILED" && <Alert tone="warning">Checkout was unsuccessful or cancelled. You can select a plan again.</Alert>}
-                  <PlanPicker approved ready={ready} now={new Date()} paidUntil={business.paidUntil} />
+                  <PlanPicker demo={demoPayments()} approved ready={ready} now={new Date()} paidUntil={business.paidUntil} />
                 </>
               )}
               {!!business.payments.length && (

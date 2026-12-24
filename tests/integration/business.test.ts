@@ -8,7 +8,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { applyForBusiness } from "@/modules/onboarding/service";
-import { cancelCheckout, startCheckout, verifyCheckout } from "@/modules/billing/chapa";
+import { simulatePlan, cancelCheckout, startCheckout, verifyCheckout } from "@/modules/billing/chapa";
 import { resolveBusinessForRequest } from "@/modules/identity/access";
 import { searchBusinesses } from "@/modules/directory/directory.service";
 import { manageTicket, queueContext } from "@/modules/queue/service";
@@ -174,6 +174,46 @@ it("restricts ID viewing and checks the reviewing admin and current document ver
   await approveBusiness(id, admin.id, current.revision);
   expect(await db.auditLog.count({ where: { businessId: id, action: "identity.viewed" } })).toBe(2);
   await expect(resolveBusinessForRequest(owner)).rejects.toMatchObject({ status: 403 });
+});
+
+it("publishes after review and confirms demo bookings without recording payments", async () => {
+  vi.stubEnv("QETARO_PAYMENT_MODE", "demo");
+  vi.stubEnv("CHAPA_SECRET_KEY", "");
+  const { owner, id, name } = await setup("SPA");
+  const admin = await db.user.create({ data: {
+    fullName: "Test Reviewer", phone: randomUUID().slice(0, 18), passwordHash: "unused", isPlatformAdmin: true,
+  } });
+  const customer = await db.user.create({ data: {
+    fullName: "Test Customer", phone: randomUUID().slice(0, 18), passwordHash: "unused",
+  } });
+  users.push(admin.id, customer.id);
+  expect(await searchBusinesses({ q: name })).toHaveLength(0);
+  await expect(simulatePlan(owner, id, 1)).rejects.toThrow();
+  const identity = await viewIdentity(id, admin.id);
+  await approveBusiness(id, admin.id, identity.revision);
+  expect(await searchBusinesses({ q: name })).toHaveLength(1);
+  await expect(resolveBusinessForRequest(owner)).resolves.toMatchObject({ businessId: id });
+  await expect(simulatePlan(customer.id, id, 1)).rejects.toThrow();
+  await simulatePlan(owner, id, 3);
+  expect(await db.businessPayment.count({ where: { businessId: id } })).toBe(0);
+  const branch = await db.branch.findFirstOrThrow({ where: { businessId: id },
+    include: { services: true, employees: true } });
+  const serviceId = branch.services[0]!.id;
+  const providerId = branch.employees[0]!.id;
+  await db.service.update({ where: { id: serviceId }, data: { price: "301.01" } });
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() + 8 - monday.getUTCDay());
+  const { slots } = await getProviderAvailability({ providerId, serviceId, dateKey: monday.toISOString().slice(0, 10) });
+  const command = { customerId: customer.id, actorUserId: customer.id, source: "ONLINE" as const,
+    serviceId, providerId, startsAt: new Date(slots[0]!.startsAt), idempotencyKey: randomUUID(), demoTotal: "301.01" };
+  await expect(createAppointment({ ...command, demoTotal: "1" })).rejects.toThrow("price");
+  const result = await createAppointment(command);
+  expect(result.reference).toBeTruthy();
+  expect((await createAppointment(command)).appointmentId).toBe(result.appointmentId);
+  expect(await db.appointmentDeposit.count({ where: { customerId: customer.id } })).toBe(0);
+  vi.stubEnv("QETARO_PAYMENT_MODE", "live");
+  expect(await searchBusinesses({ q: name })).toHaveLength(0);
+  await expect(simulatePlan(owner, id, 1)).rejects.toThrow();
 });
 
 it("holds a slot, verifies a half deposit once, and keeps payment records through changes", async () => {

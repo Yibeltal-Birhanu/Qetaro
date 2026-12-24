@@ -43,8 +43,8 @@ export function PrintReceipt() {
   return <Button variant="secondary" onClick={() => window.print()}><Printer className="size-4" /> Print or save PDF</Button>;
 }
 
-export function PlanPicker({ approved = false, ready = false, paidUntil, now }: {
-  approved?: boolean; ready?: boolean; paidUntil?: Date | null; now: Date;
+export function PlanPicker({ demo = false, approved = false, ready = false, paidUntil, now }: {
+  demo?: boolean; approved?: boolean; ready?: boolean; paidUntil?: Date | null; now: Date;
 }) {
   const [index, setIndex] = useState(0);
   const chosen = plans[index]!;
@@ -78,25 +78,29 @@ export function PlanPicker({ approved = false, ready = false, paidUntil, now }: 
         <dl className="my-5 space-y-3 text-sm">
           <div className="flex justify-between"><dt>Access</dt><dd>{chosen.label}</dd></div>
           <div className="flex justify-between"><dt>Renewal</dt><dd>Manual</dd></div>
-          {approved && <div className="flex justify-between"><dt>Estimated expiry</dt><dd>{formatLocalDate(expiry, "Africa/Addis_Ababa", "d MMM yyyy")}</dd></div>}
+          {approved && !demo && <div className="flex justify-between"><dt>Estimated expiry</dt><dd>{formatLocalDate(expiry, "Africa/Addis_Ababa", "d MMM yyyy")}</dd></div>}
           <div className="flex justify-between border-t border-line pt-4 text-title font-semibold">
-            <dt>Total</dt><dd>ETB {chosen.amount.toLocaleString("en-US")}</dd>
+            <dt>{demo ? "Test amount" : "Total"}</dt><dd>ETB {chosen.amount.toLocaleString("en-US")}</dd>
           </div>
         </dl>
         {approved ? (
           <>
-            {ready ? (
+            {demo ? (
+              <ActionForm action="demoCheckout" label="Pay & continue (test)" submit={businessAction}>
+                <input type="hidden" name="months" value={chosen.months} />
+              </ActionForm>
+            ) : ready ? (
               <ActionForm action="checkout" label="Continue to Chapa" submit={businessAction}>
                 <input type="hidden" name="months" value={chosen.months} />
               </ActionForm>
             ) : <p role="status" className="rounded-control bg-warning-soft p-3 text-sm text-warning">Checkout is unavailable. Contact Qetaro before making a payment.</p>}
             <p className="mt-4 flex gap-2 text-sm text-ink-soft">
               <LockKeyhole className="mt-0.5 size-4 shrink-0" />
-              Enter payment details on Chapa. Access starts after confirmation. Early renewals extend your current plan.
+              {demo ? "Try a plan without a charge. Your listing stays active during testing." : "Enter payment details on Chapa. Access starts after confirmation. Early renewals extend your current plan."}
             </p>
           </>
         ) : (
-          <p className="flex gap-2 text-sm text-brand"><Check className="size-5 shrink-0" />No payment is due until your business is approved.</p>
+          <p className="flex gap-2 text-sm text-brand"><Check className="size-5 shrink-0" />{demo ? "Approval publishes your business. No payment is required during testing." : "No payment is due until your business is approved."}</p>
         )}
       </section>
     </div>

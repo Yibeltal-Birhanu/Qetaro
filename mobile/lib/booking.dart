@@ -52,6 +52,7 @@ class _BookingState extends State<Booking> {
     final moving = widget.original != null;
     final price = quote(widget.service);
     final paying = !moving && price != null && price.due != '0.00';
+    final demo = paying && widget.business['demoPayments'] == true;
     final proceed = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -101,9 +102,11 @@ class _BookingState extends State<Booking> {
               ),
               if (paying) ...[
                 gap,
-                Text('Pay 50% now', style: title),
+                Text(demo ? 'Test deposit (50%)' : 'Pay 50% now', style: title),
                 Text(
-                  'ETB ${price.balance} due at the branch. Your time is held for up to 10 minutes. Payment confirms your appointment. If you cancel, your deposit goes to manual refund review.',
+                  demo
+                      ? 'Test ETB ${price.due}. This reserves a real appointment. No money will be collected.'
+                      : 'ETB ${price.balance} due at the branch. Your time is held for up to 10 minutes. Payment confirms your appointment. If you cancel, your deposit goes to manual refund review.',
                   style: small,
                 ),
               ],
@@ -118,6 +121,8 @@ class _BookingState extends State<Booking> {
                 child: Text(
                   moving
                       ? 'Confirm new time'
+                      : demo
+                      ? 'Pay & confirm (test)'
                       : paying
                       ? 'Pay ETB ${price.due} with Chapa'
                       : 'Confirm booking',
@@ -144,6 +149,7 @@ class _BookingState extends State<Booking> {
             'serviceId': widget.service['id'],
             'branchId': widget.branch['id'],
             'idempotencyKey': key,
+            if (demo) 'demoPayment': true,
             'expectedTotal': widget.service['price'].toString(),
           },
         },
@@ -163,7 +169,10 @@ class _BookingState extends State<Booking> {
         }
         return;
       }
-      if (paying) {
+      if (paying &&
+          !(demo &&
+              receipt['demoPayment'] == true &&
+              receipt['reference'] != null)) {
         throw const Failure(
           'Could not verify your payment. Check Appointments before retrying.',
         );

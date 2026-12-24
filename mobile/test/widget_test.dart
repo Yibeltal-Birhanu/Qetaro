@@ -5,6 +5,7 @@ import 'package:qetaro_customer/main.dart';
 
 class TestApi extends CustomerApi {
   bool booked = false;
+  bool demo = false;
   @override
   Future<bool> openCheckout(String url) async => true;
   Data get deposit => {
@@ -59,6 +60,7 @@ class TestApi extends CustomerApi {
       case 'customer/businesses/lake':
         return {
           ...business,
+          'demoPayments': demo,
           'branches': [branch],
           'phone': '0912345678',
         };
@@ -84,6 +86,11 @@ class TestApi extends CustomerApi {
         expect(body['startsAt'], when);
         expect(body['providerId'], 'sam');
         expect(body['expectedTotal'], '250');
+        if (demo) {
+          expect(body['demoPayment'], isTrue);
+          booked = true;
+          return {'reference': 'QA123', 'demoPayment': true};
+        }
         return {'deposit': deposit};
       case 'customer/deposits':
         expect(body!['id'], 'txn');
@@ -152,56 +159,63 @@ void main() {
   test('EAT rolls over at 21:00 UTC', () {
     expect(visitTime('2027-01-01T21:15:00Z'), contains('2 Jan 2027'));
   });
-  testWidgets('Browse as guest, sign in at review, book, move and cancel', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 780);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final api = TestApi();
-    await tester.pumpWidget(Qetaro(api: api));
-    expect(find.byType(Splash), findsOneWidget);
-    await tester.pumpAndSettle();
-    expect(find.byType(Splash), findsNothing);
-    Future<void> tap(String text) async {
-      final finder = find.text(text).last;
-      await tester.ensureVisible(finder);
+  for (final demo in [true, false]) {
+    testWidgets('Sign in, book, move and cancel (demo = $demo)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = TestApi()..demo = demo;
+      await tester.pumpWidget(Qetaro(api: api));
+      expect(find.byType(Splash), findsOneWidget);
       await tester.pumpAndSettle();
-      await tester.tap(finder);
-      await tester.pumpAndSettle();
-    }
+      expect(find.byType(Splash), findsNothing);
+      Future<void> tap(String text) async {
+        final finder = find.text(text).last;
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
 
-    await tap('Clinics');
-    expect(find.textContaining('No matches'), findsOneWidget);
-    await tap('All');
-    await tap('Lake Studio');
-    await tap('Haircut');
-    await tap('12:00 PM');
-    await tap('Continue');
-    await tester.enterText(
-      find.byType(TextField).at(0),
-      'customer@example.com',
-    );
-    await tester.enterText(find.byType(TextField).at(1), 'example123');
-    await tap('Sign in');
-    expect(find.textContaining('ETB 125.00 due'), findsOneWidget);
-    await tap('Pay ETB 125.00 with Chapa');
-    expect(api.booked, isFalse);
-    await tap('Check payment');
-    expect(find.text('Booking confirmed'), findsOneWidget);
-    await tap('View appointments');
-    await tap('Reschedule');
-    await tap('1:00 PM');
-    await tap('Review appointment');
-    await tap('Confirm new time');
-    await tap('View appointments');
-    expect(api.when, '2027-01-03T10:00:00Z');
-    await tap('Cancel');
-    await tap('Keep booking');
-    expect(api.booked, isTrue);
-    await tap('Cancel');
-    await tap('Yes, cancel');
-    expect(find.text('No upcoming appointments.'), findsOneWidget);
-  });
+      await tap('Clinics');
+      expect(find.textContaining('No matches'), findsOneWidget);
+      await tap('All');
+      await tap('Lake Studio');
+      await tap('Haircut');
+      await tap('12:00 PM');
+      await tap('Continue');
+      await tester.enterText(
+        find.byType(TextField).at(0),
+        'customer@example.com',
+      );
+      await tester.enterText(find.byType(TextField).at(1), 'example123');
+      await tap('Sign in');
+      if (demo) {
+        await tap('Pay & confirm (test)');
+        expect(api.booked, isTrue);
+      } else {
+        expect(find.textContaining('ETB 125.00 due'), findsOneWidget);
+        await tap('Pay ETB 125.00 with Chapa');
+        expect(api.booked, isFalse);
+        await tap('Check payment');
+      }
+      expect(find.text('Booking confirmed'), findsOneWidget);
+      await tap('View appointments');
+      await tap('Reschedule');
+      await tap('1:00 PM');
+      await tap('Review appointment');
+      await tap('Confirm new time');
+      await tap('View appointments');
+      expect(api.when, '2027-01-03T10:00:00Z');
+      await tap('Cancel');
+      await tap('Keep booking');
+      expect(api.booked, isTrue);
+      await tap('Cancel');
+      await tap('Yes, cancel');
+      expect(find.text('No upcoming appointments.'), findsOneWidget);
+    });
+  }
 }
