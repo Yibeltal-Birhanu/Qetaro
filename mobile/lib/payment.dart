@@ -116,14 +116,20 @@ class _CheckoutState extends State<Checkout> with WidgetsBindingObserver {
           padding: gutter,
           children: [
             gap,
-            Icon(
-              paid
-                  ? Icons.check_circle
-                  : review
-                  ? Icons.support_agent
-                  : Icons.account_balance_wallet_outlined,
-              size: 64,
-              color: teal,
+            Center(
+              child: CircleAvatar(
+                radius: 44,
+                backgroundColor: blush,
+                child: Icon(
+                  paid
+                      ? Icons.check_circle
+                      : review
+                      ? Icons.support_agent
+                      : Icons.account_balance_wallet_outlined,
+                  size: 44,
+                  color: accent,
+                ),
+              ),
             ),
             gap,
             Text(
@@ -161,7 +167,7 @@ class _CheckoutState extends State<Checkout> with WidgetsBindingObserver {
                     SelectableText("Payment ID  ${row['id']}", style: small),
                 ],
               ),
-              color: mint,
+              color: fog,
             ),
             gap,
             if (review)

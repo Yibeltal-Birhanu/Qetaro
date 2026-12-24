@@ -24,7 +24,53 @@ class Booking extends StatefulWidget {
 }
 
 class _BookingState extends State<Booking> {
-  late Data provider = widget.providers.first;
+  late Data service = widget.service;
+  late List<Data> providers = widget.providers;
+  late Data provider = providers.first;
+
+  List<Data> get options => widget.original != null
+      ? []
+      : rows(widget.branch['services'])
+            .where(
+              (item) =>
+                  quote(item) != null &&
+                  teamFor(widget.branch, item).isNotEmpty,
+            )
+            .toList();
+
+  Future<void> changeService() async {
+    final next = await showModalBottomSheet<Data>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: gutter,
+          children: [
+            const Text('Choose a service', style: heading),
+            gap,
+            for (final item in options)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                selected: service['id'] == item['id'],
+                title: Text(item['name']),
+                subtitle: Text("${item['durationMinutes']} min"),
+                trailing: Text(cost(item), style: title),
+                onTap: () => Navigator.pop(ctx, item),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || next == null || service['id'] == next['id']) return;
+    service = next;
+    providers = teamFor(widget.branch, next);
+    if (!providers.contains(provider)) provider = providers.first;
+    refresh();
+  }
+
   final today = DateUtils.dateOnly(eat(DateTime.now()));
   late DateTime start = today;
   late DateTime date = today;
@@ -35,7 +81,7 @@ class _BookingState extends State<Booking> {
   Future<Data> fetch() => widget.api.call(
     "providers/${provider['id']}/availability",
     query: {
-      'serviceId': widget.service['id'],
+      'serviceId': service['id'],
       'date': DateFormat('yyyy-MM-dd').format(date),
     },
   );
@@ -50,12 +96,13 @@ class _BookingState extends State<Booking> {
     }
     final when = selection!;
     final moving = widget.original != null;
-    final price = quote(widget.service);
+    final price = quote(service);
     final paying = !moving && price != null && price.due != '0.00';
     final demo = paying && widget.business['demoPayments'] == true;
     final proceed = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
+      backgroundColor: ink,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (ctx) => SafeArea(
@@ -70,19 +117,22 @@ class _BookingState extends State<Booking> {
                     : paying
                     ? 'Your deposit'
                     : 'Review appointment',
-                style: heading,
+                style: heading.copyWith(color: paper),
               ),
               gap,
-              Text(widget.business['name'], style: title),
+              Text(
+                widget.business['name'],
+                style: title.copyWith(color: paper),
+              ),
               Text(
                 "${widget.branch['name']} · ${widget.branch['address']}",
-                style: small,
+                style: small.copyWith(color: Colors.white70),
               ),
               gap,
-              Text(widget.service['name'], style: title),
+              Text(service['name'], style: title.copyWith(color: paper)),
               Text(
-                "${provider['displayName']} · ${widget.service['durationMinutes']} min · ${cost(widget.service)}",
-                style: small,
+                "${provider['displayName']} · ${service['durationMinutes']} min · ${cost(service)}",
+                style: small.copyWith(color: Colors.white70),
               ),
               gap,
               panel(
@@ -93,27 +143,30 @@ class _BookingState extends State<Booking> {
                     const Text('East Africa Time', style: small),
                   ],
                 ),
-                color: mint,
+                color: paper,
               ),
               gap,
               Text(
                 "Booking for ${widget.api.user.value?['fullName']} \u00b7 ${widget.api.user.value?['phone']}",
-                style: small,
+                style: small.copyWith(color: Colors.white70),
               ),
               if (paying) ...[
                 gap,
-                Text(demo ? 'Test deposit (50%)' : 'Pay 50% now', style: title),
+                Text(
+                  demo ? 'Test deposit (50%)' : 'Pay 50% now',
+                  style: title.copyWith(color: paper),
+                ),
                 Text(
                   demo
                       ? 'Test ETB ${price.due}. This reserves a real appointment. No money will be collected.'
                       : 'ETB ${price.balance} due at the branch. Your time is held for up to 10 minutes. Payment confirms your appointment. If you cancel, your deposit goes to manual refund review.',
-                  style: small,
+                  style: small.copyWith(color: Colors.white70),
                 ),
               ],
               if (moving)
-                const Text(
+                Text(
                   'Your previous booking will be replaced.',
-                  style: small,
+                  style: small.copyWith(color: Colors.white70),
                 ),
               gap,
               FilledButton(
@@ -130,7 +183,10 @@ class _BookingState extends State<Booking> {
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Edit selection'),
+                child: const Text(
+                  'Edit selection',
+                  style: TextStyle(color: paper),
+                ),
               ),
             ],
           ),
@@ -146,11 +202,11 @@ class _BookingState extends State<Booking> {
           'startsAt': when,
           if (!moving) ...{
             'providerId': provider['id'],
-            'serviceId': widget.service['id'],
+            'serviceId': service['id'],
             'branchId': widget.branch['id'],
             'idempotencyKey': key,
             if (demo) 'demoPayment': true,
-            'expectedTotal': widget.service['price'].toString(),
+            'expectedTotal': service['price'].toString(),
           },
         },
       );
@@ -180,19 +236,88 @@ class _BookingState extends State<Booking> {
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.check_circle, color: teal, size: 56),
-          title: Text(moving ? 'Time updated' : 'Booking confirmed'),
-          content: Text(
-            "${widget.service['name']}\n${visitTime(when)} EAT\n\nReference  ${receipt['reference']}",
-            textAlign: TextAlign.center,
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('View appointments'),
+        builder: (ctx) => Dialog.fullscreen(
+          backgroundColor: paper,
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0.7, end: 1),
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        builder: (_, value, child) =>
+                            Transform.scale(scale: value, child: child),
+                        child: const CircleAvatar(
+                          radius: 56,
+                          backgroundColor: blush,
+                          child: Icon(
+                            Icons.event_available_rounded,
+                            size: 54,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      moving ? 'Time updated' : 'Booking confirmed',
+                      style: heading.copyWith(fontSize: 26),
+                      textAlign: TextAlign.center,
+                    ),
+                    gap,
+                    Text(
+                      widget.business['name'],
+                      style: title,
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      service['name'],
+                      textAlign: TextAlign.center,
+                      style: small,
+                    ),
+                    gap,
+                    panel(
+                      Column(
+                        children: [
+                          Text(
+                            "${visitTime(when)} EAT",
+                            style: title,
+                            textAlign: TextAlign.center,
+                          ),
+                          const Divider(height: 28),
+                          const Text('Booking reference', style: small),
+                          SelectableText(
+                            receipt['reference'],
+                            style: heading,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                      color: fog,
+                    ),
+                    gap,
+                    if (demo)
+                      const Text(
+                        'Test payment completed. No money was collected.',
+                        textAlign: TextAlign.center,
+                        style: small,
+                      ),
+                    gap,
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('View appointments'),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
+          ),
         ),
       );
       if (mounted) Navigator.pop(context, true);
@@ -205,24 +330,104 @@ class _BookingState extends State<Booking> {
     }
   }
 
+  String get role => categories[widget.business['category']]?.$4 ?? 'Provider';
+  Future<void> team() async {
+    final chosen = await showModalBottomSheet<Data>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: gutter,
+          children: [
+            Text('Choose a ${role.toLowerCase()}', style: heading),
+            gap,
+            for (final person in providers)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: avatar(person['displayName']),
+                title: Text(person['displayName'], style: title),
+                subtitle: Text(
+                  [
+                    person['title'],
+                    person['specialty'],
+                    person['bio'],
+                  ].whereType<String>().where((e) => e.isNotEmpty).join(' · '),
+                  style: small,
+                ),
+                trailing: Icon(
+                  person == provider
+                      ? Icons.check_circle
+                      : Icons.circle_outlined,
+                  color: person == provider ? accent : muted,
+                ),
+                onTap: () => Navigator.pop(ctx, person),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || chosen == null || chosen == provider) return;
+    provider = chosen;
+    refresh();
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(widget.original == null ? 'Choose a time' : 'Reschedule'),
+        title: Text(
+          widget.original == null ? widget.business['name'] : 'Reschedule',
+        ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: gutter,
-          child: FilledButton(
-            onPressed: selection == null || busy ? null : review,
-            child: Text(
-              busy
-                  ? 'Saving…'
-                  : widget.original == null
-                  ? 'Continue'
-                  : 'Review appointment',
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: ink,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: gutter,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(cost(service), style: title.copyWith(color: paper)),
+                      Text(
+                        service['name'],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: small.copyWith(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      disabledBackgroundColor: Colors.white12,
+                      disabledForegroundColor: Colors.white70,
+                    ),
+                    onPressed: selection == null || busy ? null : review,
+                    child: Text(
+                      busy
+                          ? 'Saving…'
+                          : widget.original == null
+                          ? 'Continue'
+                          : 'Review appointment',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -232,42 +437,54 @@ class _BookingState extends State<Booking> {
         child: ListView(
           padding: gutter,
           children: [
-            Text(widget.service['name'], style: heading),
-            Text(
-              "${widget.business['name']} · ${widget.branch['name']}",
-              style: small,
-            ),
-            Text(
-              "${widget.service['durationMinutes']} min   ·   ${cost(widget.service)}",
-              style: small,
-            ),
-            gap,
-            Text(switch (widget.business['category']) {
-              'CLINIC' => 'Practitioner',
-              'BARBERSHOP' => 'Barber',
-              'SPA' => 'Therapist',
-              'SALON' => 'Stylist',
-              _ => 'Provider',
-            }, style: title),
-            Wrap(
-              spacing: 8,
+            Row(
               children: [
-                for (final person in widget.providers)
-                  ChoiceChip(
-                    label: choiceLabel(
-                      provider == person,
-                      [
-                        person['displayName'],
-                        person['specialty'],
-                      ].whereType<String>().join(' · '),
-                    ),
-                    selected: provider == person,
-                    onSelected: (_) {
-                      provider = person;
-                      refresh();
-                    },
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(service['name'], style: heading),
+                      Text(
+                        "${widget.branch['name']} · ${service['durationMinutes']} min",
+                        style: small,
+                      ),
+                    ],
+                  ),
+                ),
+                if (options.length > 1)
+                  TextButton(
+                    onPressed: changeService,
+                    child: const Text('Change service'),
                   ),
               ],
+            ),
+            gap,
+            Text(role, style: small),
+            const SizedBox(height: 7),
+            panel(
+              Row(
+                children: [
+                  avatar(provider['displayName']),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(provider['displayName'], style: title),
+                        if (provider['specialty'] != null)
+                          Text(provider['specialty'], style: small),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    providers.length > 1
+                        ? Icons.expand_more_rounded
+                        : Icons.info_outline_rounded,
+                    color: muted,
+                  ),
+                ],
+              ),
+              tap: team,
             ),
             gap,
             Row(
@@ -278,8 +495,7 @@ class _BookingState extends State<Booking> {
                     style: title,
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Open calendar',
+                TextButton(
                   onPressed: () async {
                     final chosen = await showDatePicker(
                       context: context,
@@ -294,7 +510,7 @@ class _BookingState extends State<Booking> {
                       refresh();
                     }
                   },
-                  icon: const Icon(Icons.calendar_month, color: teal),
+                  child: const Text('Open calendar'),
                 ),
               ],
             ),
@@ -368,16 +584,16 @@ class _BookingState extends State<Booking> {
       child: Padding(
         padding: const EdgeInsets.only(right: 8),
         child: Material(
-          color: active ? pine : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          color: active ? ink : fog,
+          borderRadius: BorderRadius.circular(26),
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(26),
             onTap: () {
               date = d;
               refresh();
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Column(
                 children: [
                   Text(
@@ -386,9 +602,7 @@ class _BookingState extends State<Booking> {
                   ),
                   Text(
                     DateFormat('dd').format(d),
-                    style: heading.copyWith(
-                      color: active ? Colors.white : pine,
-                    ),
+                    style: heading.copyWith(color: active ? Colors.white : ink),
                   ),
                 ],
               ),

@@ -2,6 +2,18 @@
 
 Flutter app for Android and iOS. Customers can browse the verified Hawassa directory without an account. The app asks them to sign in or register when they review a booking. Appointment times use East Africa Time (UTC+3). The server determines availability, booking ownership, cancellation and rescheduling eligibility.
 
+## Customer app preview
+
+Sample data is shown below. The four locally bundled [barbershop](https://images.unsplash.com/photo-1585747860715-2ba37e788b70), [salon](https://images.unsplash.com/photo-1560066984-138dadb4c035), [spa](https://images.unsplash.com/photo-1544161515-4ab6ce6db874) and [clinic](https://images.unsplash.com/photo-1505751172876-fa1923c5c528) photos from Unsplash illustrate categories. Individual business photos are not yet provided by the API.
+
+| Explore | Service selection | Booking |
+| --- | --- | --- |
+| ![Explore businesses](screens/home.png) | ![Business profile](screens/profile.png) | ![Choose provider, date and time](screens/time.png) |
+
+| Confirmation | Appointments | Account |
+| --- | --- | --- |
+| ![Confirmation and booking reference](screens/success.png) | ![Manage appointments](screens/visits.png) | ![Account and booking help](screens/account.png) |
+
 ## Hosted app
 
 The app defaults to [the Render API](https://qetaro-api-1y6o.onrender.com/api/v1/health). Run `flutter run` to use the hosted service. The [website](https://qetaro.vercel.app) shares the same database. Use a local build for demo accounts and test data.

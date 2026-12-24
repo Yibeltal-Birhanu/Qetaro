@@ -64,17 +64,17 @@ class _SignInState extends State<SignIn> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: const Text("Qetaro")),
       body: SafeArea(
         child: ListView(
           padding: gutter,
           children: [
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: Alignment.center,
               child: Container(
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: pine,
+                  color: ink,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: CustomPaint(
@@ -86,10 +86,12 @@ class _SignInState extends State<SignIn> {
             gap,
             Text(
               register ? 'Create your account' : 'Welcome back',
-              style: heading.copyWith(fontSize: 30),
+              textAlign: TextAlign.center,
+              style: heading.copyWith(fontSize: 29),
             ),
             const Text(
               'Book and manage your appointments with Qetaro.',
+              textAlign: TextAlign.center,
               style: small,
             ),
             gap,
@@ -268,23 +270,62 @@ class _PersonalState extends State<Personal> {
           Text(
             "${a['status'].toString().replaceAll('_', ' ')}   ·   ${a['reference']}",
             style: small.copyWith(
-              color: teal,
+              color: accent,
               fontWeight: FontWeight.bold,
               fontSize: 12,
             ),
           ),
           const SizedBox(height: 6),
-          Text(a['service']['name'], style: heading),
+          Row(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: ink,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      DateFormat(
+                        'dd',
+                      ).format(eat(DateTime.parse(a['startsAt']))),
+                      style: heading.copyWith(color: paper),
+                    ),
+                    Text(
+                      DateFormat('MMM')
+                          .format(eat(DateTime.parse(a['startsAt'])))
+                          .toUpperCase(),
+                      style: small.copyWith(color: paper, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(a['service']['name'], style: heading),
+                    Text(
+                      '${DateFormat('EEEE · h:mm a').format(eat(DateTime.parse(a['startsAt'])))} EAT',
+                      style: small,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 28),
           Text(
             "${a['business']['name']} · ${a['branch']['name']}",
             style: small,
           ),
           Text(a['branch']['address'], style: small),
-          gap,
-          Text(
-            "${visitTime(a['startsAt'])} EAT",
-            style: title.copyWith(fontSize: 15),
-          ),
+          const SizedBox(height: 6),
           Text(
             "${a['provider']['displayName']} · ${a['service']['durationMinutes']} min · ${cost(a['service'])}",
             style: small,
@@ -294,7 +335,7 @@ class _PersonalState extends State<Personal> {
               a['deposit']['review']
                   ? 'Deposit under refund review'
                   : "Paid ETB ${a['deposit']['paid']}  /  Balance ETB ${a['deposit']['balance']}",
-              style: small.copyWith(color: teal),
+              style: small.copyWith(color: accent),
             ),
           if (!past && a['cancellationPolicyText'] != null)
             Text(a['cancellationPolicyText'], style: small),
@@ -354,14 +395,40 @@ class _PersonalState extends State<Personal> {
               children: [
                 Text(
                   widget.appointments ? 'Appointments' : 'Account',
-                  style: heading.copyWith(fontSize: 29),
+                  textAlign: TextAlign.center,
+                  style: heading,
                 ),
                 gap,
                 if (user == null) ...[
-                  feedbackBox(
-                    'Sign in to book a visit, change a time or view previous appointments.',
-                    icon: Icons.event_available_outlined,
+                  const SizedBox(height: 42),
+                  Center(
+                    child: CircleAvatar(
+                      backgroundColor: blush,
+                      radius: 44,
+                      child: Icon(
+                        widget.appointments
+                            ? Icons.calendar_month_outlined
+                            : Icons.person_outline_rounded,
+                        color: accent,
+                        size: 44,
+                      ),
+                    ),
                   ),
+                  gap,
+                  Text(
+                    widget.appointments
+                        ? 'Your visits in one place'
+                        : 'Welcome to Qetaro',
+                    textAlign: TextAlign.center,
+                    style: heading,
+                  ),
+                  gap,
+                  const Text(
+                    'Sign in to book a visit, change a time or view previous appointments.',
+                    style: small,
+                    textAlign: TextAlign.center,
+                  ),
+                  gap,
                   FilledButton(
                     onPressed: () => open<bool>(context, SignIn(widget.api)),
                     child: const Text('Sign in or register'),
@@ -370,10 +437,7 @@ class _PersonalState extends State<Personal> {
                   panel(
                     Row(
                       children: [
-                        const CircleAvatar(
-                          backgroundColor: mint,
-                          child: Icon(Icons.person_outline, color: teal),
-                        ),
+                        avatar(user['fullName'], radius: 31),
                         const SizedBox(width: 16),
                         Expanded(
                           child: Column(
@@ -394,6 +458,48 @@ class _PersonalState extends State<Personal> {
                     title: const Text('My appointments'),
                     trailing: const Icon(Icons.chevron_right),
                   ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.help_outline_rounded),
+                    title: const Text('Booking help'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      showDragHandle: true,
+                      builder: (_) => const SafeArea(
+                        child: SingleChildScrollView(
+                          padding: gutter,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('Booking help', style: heading),
+                              gap,
+                              Text('How do I book?', style: title),
+                              Text(
+                                'Choose a business in Explore, select a service, then pick your provider, date and time. All times are in East Africa Time.',
+                                style: small,
+                              ),
+                              gap,
+                              Text('Can I change my visit?', style: title),
+                              Text(
+                                'Open Upcoming in Appointments. Choose Reschedule or Cancel when available. If changes are closed, contact the branch.',
+                                style: small,
+                              ),
+                              gap,
+                              Text('Was I charged?', style: title),
+                              Text(
+                                'Test payments reserve your time without a charge. For paid appointments, a deposit moves with a rescheduled visit. Cancellations go to refund review.',
+                                style: small,
+                              ),
+                              gap,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Divider(),
                   ListTile(
                     enabled: !busy,
                     onTap: () async {
@@ -416,6 +522,17 @@ class _PersonalState extends State<Personal> {
                   ),
                 ] else ...[
                   SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      backgroundColor: fog,
+                      foregroundColor: muted,
+                      selectedBackgroundColor: ink,
+                      selectedForegroundColor: paper,
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
                     segments: const [
                       ButtonSegment(value: false, label: Text('Upcoming')),
                       ButtonSegment(value: true, label: Text('History')),
@@ -453,7 +570,7 @@ class _PersonalState extends State<Personal> {
                                   ),
                                   trailing: const Icon(Icons.chevron_right),
                                 ),
-                                color: mint,
+                                color: blush,
                                 tap: () async {
                                   await open<bool>(
                                     context,

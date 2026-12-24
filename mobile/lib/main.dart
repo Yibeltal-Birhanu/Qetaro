@@ -9,13 +9,14 @@ part 'booking.dart';
 part 'payment.dart';
 part 'account.dart';
 
-const pine = Color(0xff093d38),
-    teal = Color(0xff087767),
-    mint = Color(0xffdff3ec),
-    muted = Color(0xff536b68),
-    paper = Color(0xfff7f9f7),
-    line = Color(0xffdfe8e4),
-    gold = Color(0xffffb858);
+const ink = Color(0xff1e1e20),
+    accent = Color(0xffce4026),
+    blush = Color(0xffffeee8),
+    muted = Color(0xff696971),
+    paper = Colors.white,
+    line = Color(0xffededf0),
+    fog = Color(0xfff6f6f7),
+    coral = Color(0xffff6a45);
 const gutter = EdgeInsets.all(20);
 const gap = SizedBox(height: 16);
 const heading = TextStyle(
@@ -23,10 +24,15 @@ const heading = TextStyle(
   fontSize: 21,
   fontWeight: FontWeight.w800,
   letterSpacing: -.65,
-  color: pine,
+  color: ink,
 );
-const small = TextStyle(fontSize: 14, color: muted, height: 1.5);
-const title = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: pine);
+const small = TextStyle(fontSize: 13, color: muted, height: 1.45);
+const title = TextStyle(
+  fontFamily: 'Roboto',
+  fontSize: 17,
+  fontWeight: FontWeight.w700,
+  color: ink,
+);
 void main() => runApp(Qetaro(api: CustomerApi()));
 
 class Qetaro extends StatelessWidget {
@@ -35,7 +41,7 @@ class Qetaro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: BorderRadius.circular(13),
     );
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(15),
@@ -47,28 +53,30 @@ class Qetaro extends StatelessWidget {
       theme: ThemeData(
         fontFamily: 'Roboto',
         colorScheme: ColorScheme.fromSeed(
-          seedColor: teal,
-          primary: teal,
-          onSurface: pine,
+          seedColor: accent,
+          primary: accent,
+          onSurface: ink,
           surface: Colors.white,
         ),
         scaffoldBackgroundColor: paper,
         dividerColor: line,
         appBarTheme: const AppBarTheme(
           backgroundColor: paper,
-          foregroundColor: pine,
-          centerTitle: false,
-          titleTextStyle: heading,
+          foregroundColor: ink,
+          centerTitle: true,
+          titleTextStyle: title,
           scrolledUnderElevation: 0,
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: Colors.white,
+          fillColor: fog,
           border: border,
           enabledBorder: border,
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xffdc4529),
+            foregroundColor: Colors.white,
             minimumSize: const Size(110, 54),
             shape: shape,
             textStyle: const TextStyle(
@@ -82,14 +90,30 @@ class Qetaro extends StatelessWidget {
           showCheckmark: false,
           padding: EdgeInsets.symmetric(horizontal: 5, vertical: 6),
           side: BorderSide(color: line),
-          selectedColor: pine,
-          backgroundColor: Colors.white,
+          selectedColor: ink,
+          backgroundColor: fog,
           shape: StadiumBorder(),
         ),
-        navigationBarTheme: const NavigationBarThemeData(
-          backgroundColor: Colors.white,
-          indicatorColor: mint,
-          height: 72,
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: ink,
+        ),
+        bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: paper,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          ),
+        ),
+        dialogTheme: const DialogThemeData(
+          backgroundColor: paper,
+          surfaceTintColor: Colors.transparent,
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            foregroundColor: ink,
+            backgroundColor: fog,
+          ),
         ),
       ),
       home: Home(api: api),
@@ -101,24 +125,129 @@ Widget choiceLabel(bool selected, String text) => Text(
   text,
   style: TextStyle(
     fontFamily: 'Roboto',
-    color: selected ? Colors.white : pine,
+    color: selected ? Colors.white : ink,
     fontWeight: FontWeight.w600,
     fontSize: 14,
   ),
 );
 Widget panel(Widget child, {VoidCallback? tap, Color color = Colors.white}) =>
-    Material(
-      color: color,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: line),
+    DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0e181821),
+            offset: Offset(0, 6),
+            blurRadius: 20,
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: tap,
-        child: Padding(padding: const EdgeInsets.all(16), child: child),
+      child: Material(
+        color: color,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: tap,
+          child: Padding(padding: const EdgeInsets.all(16), child: child),
+        ),
       ),
     );
+
+Widget avatar(String name, {double radius = 23}) => CircleAvatar(
+  radius: radius,
+  backgroundColor: fog,
+  child: Text(
+    name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((x) => x.isNotEmpty)
+        .take(2)
+        .map((x) => x.characters.first.toUpperCase())
+        .join(),
+    style: title.copyWith(fontSize: radius * .65),
+  ),
+);
+
+Widget dock(int tab, ValueChanged<int> select) {
+  const tabs = [
+    ('Explore', Icons.explore_outlined, Icons.explore_rounded),
+    (
+      'Appointments',
+      Icons.calendar_today_outlined,
+      Icons.calendar_month_rounded,
+    ),
+    ('Account', Icons.person_outline_rounded, Icons.person_rounded),
+  ];
+  return SafeArea(
+    top: false,
+    minimum: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+    child: Container(
+      decoration: BoxDecoration(
+        color: paper,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: line),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x15181822),
+            offset: Offset(0, 4),
+            blurRadius: 22,
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Row(
+          children: [
+            for (final (i, item) in tabs.indexed)
+              Expanded(
+                flex: i == 1 ? 13 : 10,
+                child: Semantics(
+                  selected: i == tab,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => select(i),
+                    borderRadius: BorderRadius.circular(26),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Badge(
+                            isLabelVisible: i == tab,
+                            backgroundColor: coral,
+                            child: Icon(
+                              i == tab ? item.$3 : item.$2,
+                              size: 24,
+                              color: i == tab ? ink : muted,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item.$1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: i == tab
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: i == tab ? ink : muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 Widget feedbackBox(
   String message, {
@@ -128,7 +257,7 @@ Widget feedbackBox(
   padding: gutter,
   child: Column(
     children: [
-      Icon(icon, size: 38, color: teal),
+      Icon(icon, size: 38, color: accent),
       gap,
       Text(message, style: small, textAlign: TextAlign.center),
       if (retry != null)
@@ -203,27 +332,7 @@ class _HomeState extends State<Home> {
               ],
             ),
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: tab,
-            onDestinationSelected: select,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.explore_outlined),
-                selectedIcon: Icon(Icons.explore),
-                label: 'Explore',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.calendar_today_outlined),
-                selectedIcon: Icon(Icons.calendar_month),
-                label: 'Appointments',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: 'Account',
-              ),
-            ],
-          ),
+          bottomNavigationBar: dock(tab, select),
         ),
         if (splash) Splash(() => setState(() => splash = false)),
       ],
@@ -238,7 +347,7 @@ class Splash extends StatelessWidget {
   Widget build(BuildContext context) => Positioned.fill(
     child: BlockSemantics(
       child: Material(
-        color: pine,
+        color: ink,
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: Duration(
@@ -309,7 +418,7 @@ class Mark extends CustomPainter {
       Offset.zero,
       Offset(17 + 17 * tail, 17 + 18 * tail),
       pen
-        ..color = gold
+        ..color = coral
         ..strokeWidth = 9 + 2 * tail,
     );
   }

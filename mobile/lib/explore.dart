@@ -4,23 +4,92 @@ const categories = {
   'BARBERSHOP': (
     'Barbers',
     Icons.content_cut_rounded,
-    Color(0xffe4effc),
-    Color(0xff285e98),
+    'barber',
+    'Barber',
+    'Grooming',
   ),
   'SALON': (
     'Salons',
     Icons.auto_awesome_outlined,
-    Color(0xffffe8dc),
-    Color(0xffa3452c),
+    'salon',
+    'Stylist',
+    'Hair & beauty',
   ),
-  'SPA': ('Spas', Icons.spa_outlined, mint, teal),
+  'SPA': ('Spas', Icons.spa_outlined, 'spa', 'Therapist', 'Treatments'),
   'CLINIC': (
     'Clinics',
     Icons.medical_services_outlined,
-    Color(0xffeee9fb),
-    Color(0xff62499c),
+    'clinic',
+    'Practitioner',
+    'Consultations',
   ),
 };
+
+Widget cover(Data b, {bool detail = false}) {
+  final c = categories[b['category']]!;
+  return AspectRatio(
+    aspectRatio: detail ? 2.15 : 2.65,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        ColorFiltered(
+          colorFilter: const ColorFilter.matrix([
+            .38,
+            .52,
+            .10,
+            0,
+            0,
+            .16,
+            .74,
+            .10,
+            0,
+            0,
+            .16,
+            .52,
+            .32,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+          ]),
+          child: Image.asset(
+            'assets/${c.$3}.jpg',
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomLeft,
+          child: Container(
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+            decoration: BoxDecoration(
+              color: paper,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(c.$2, color: ink, size: 15),
+                const SizedBox(width: 6),
+                Text(
+                  c.$5,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 class Explore extends StatefulWidget {
   final CustomerApi api;
@@ -74,7 +143,7 @@ class _ExploreState extends State<Explore> {
             children: [
               Container(
                 decoration: BoxDecoration(
-                  color: pine,
+                  color: ink,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 padding: const EdgeInsets.all(4),
@@ -93,7 +162,7 @@ class _ExploreState extends State<Explore> {
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.place_outlined, color: teal, size: 18),
+              const Icon(Icons.place_outlined, color: accent, size: 18),
               const Text(
                 ' Hawassa',
                 style: TextStyle(fontWeight: FontWeight.w600),
@@ -102,91 +171,93 @@ class _ExploreState extends State<Explore> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: ColoredBox(
-              color: pine,
-              child: CustomPaint(
-                painter: Lake(),
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Book your\nnext visit',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          height: 1.05,
-                          letterSpacing: -1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      TextField(
-                        controller: search,
-                        style: const TextStyle(fontSize: 15),
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (_) => reload(),
-                        onChanged: (_) {
-                          debounce?.cancel();
-                          debounce = Timer(
-                            const Duration(milliseconds: 300),
-                            reload,
-                          );
-                          setState(() {});
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Service, business or area',
-                          prefixIcon: const Icon(Icons.search, color: teal),
-                          suffixIcon: search.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Clear search',
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () {
-                                    search.clear();
-                                    reload();
-                                  },
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: TextField(
+            controller: search,
+            style: const TextStyle(fontSize: 15),
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => reload(),
+            onChanged: (_) {
+              debounce?.cancel();
+              debounce = Timer(const Duration(milliseconds: 300), reload);
+              setState(() {});
+            },
+            decoration: InputDecoration(
+              hintText: 'Service, business or area',
+              prefixIcon: const Icon(Icons.search, color: accent),
+              suffixIcon: search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        search.clear();
+                        reload();
+                      },
+                    ),
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 0),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final k in ['', ...categories.keys])
-                Padding(
-                  padding: const EdgeInsets.only(right: 7),
-                  child: ChoiceChip(
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-                    label: choiceLabel(filter == k, categories[k]?.$1 ?? 'All'),
+                Expanded(
+                  child: Semantics(
+                    button: true,
                     selected: filter == k,
-                    onSelected: (on) {
-                      filter = on ? k : '';
-                      reload();
-                    },
+                    child: InkWell(
+                      onTap: () {
+                        FocusScope.of(context).unfocus();
+                        filter = filter == k ? '' : k;
+                        reload();
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Column(
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 49,
+                            height: 49,
+                            decoration: BoxDecoration(
+                              color: filter == k ? ink : fog,
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            child: Icon(
+                              categories[k]?.$2 ?? Icons.grid_view_rounded,
+                              size: 22,
+                              color: filter == k ? paper : ink,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            categories[k]?.$1 ?? 'All',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: filter == k
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: filter == k ? ink : muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 14),
           child: Text(
             search.text.trim().isEmpty
-                ? 'Verified businesses'
+                ? filter.isEmpty
+                      ? 'Explore Hawassa'
+                      : categories[filter]!.$5
                 : 'Search results',
             style: heading,
           ),
@@ -217,125 +288,108 @@ class _ExploreState extends State<Explore> {
     ),
   );
   Widget business(Data b) {
-    final category = categories[b['category']]!;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-      child: panel(
-        Row(
-          children: [
-            Container(
-              width: 52,
-              height: 58,
-              decoration: BoxDecoration(
-                color: category.$3,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Icon(category.$2, color: category.$4, size: 26),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x11181822),
+              offset: Offset(0, 5),
+              blurRadius: 18,
             ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(b['name'], style: title),
-                  Text(
-                    b['area'] ?? b['address'],
-                    style: small,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    "${b['serviceCount']} ${b['serviceCount'] == 1 ? 'service' : 'services'}${b['fromPrice'] == null ? '' : '  \u00b7  ${b['fromPrice']}'}",
-                    style: const TextStyle(
-                      color: teal,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: muted),
           ],
         ),
-        tap: () async {
-          FocusScope.of(context).unfocus();
-          final ok = await open<bool>(context, Profile(widget.api, b));
-          if (mounted && ok == true) widget.booked();
-        },
+        child: Material(
+          color: paper,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: line),
+          ),
+          child: InkWell(
+            child: Column(
+              children: [
+                cover(b),
+                Padding(
+                  padding: const EdgeInsets.all(15),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    b['name'],
+                                    style: title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 16,
+                                  color: accent,
+                                  semanticLabel: 'Verified',
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              b['area'] ?? b['address'] ?? 'Hawassa',
+                              style: small,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (b['fromPrice'] != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  b['fromPrice'],
+                                  style: small.copyWith(
+                                    color: ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const CircleAvatar(
+                        radius: 20,
+                        backgroundColor: ink,
+                        child: Icon(
+                          Icons.arrow_outward_rounded,
+                          color: paper,
+                          size: 19,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            onTap: () async {
+              FocusScope.of(context).unfocus();
+              final ok = await open<bool>(context, Profile(widget.api, b));
+              if (mounted && ok == true) widget.booked();
+            },
+          ),
+        ),
       ),
     );
   }
 }
 
-class Lake extends CustomPainter {
-  @override
-  void paint(Canvas c, Size size) {
-    c.save();
-    c.translate(size.width - 170, 0);
-    final p = Paint();
-    c.drawCircle(const Offset(103, 57), 34, p..color = gold);
-    c.drawPath(
-      Path()
-        ..moveTo(-30, 115)
-        ..quadraticBezierTo(42, 30, 95, 77)
-        ..quadraticBezierTo(126, 85, 170, 29)
-        ..lineTo(170, 150)
-        ..lineTo(-30, 150)
-        ..close(),
-      p..color = const Color(0xff22685b),
-    );
-    c.drawPath(
-      Path()
-        ..moveTo(-15, 115)
-        ..quadraticBezierTo(50, 100, 93, 85)
-        ..quadraticBezierTo(152, 58, 170, 72)
-        ..lineTo(170, 150)
-        ..lineTo(-15, 150)
-        ..close(),
-      p..color = const Color(0xff399988),
-    );
-    c.drawRect(
-      const Rect.fromLTWH(0, 97, 170, 58),
-      p..color = const Color(0xff20796f),
-    );
-    for (int i = 0; i < 5; i++) {
-      c.drawLine(
-        Offset(83 + i * 3, 100 + i * 4),
-        Offset(122 - i * 4, 100 + i * 4),
-        p
-          ..color = gold
-          ..strokeWidth = 1.8
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-    c.drawPath(
-      Path()
-        ..moveTo(-60, 120)
-        ..quadraticBezierTo(4, 67, 73, 108)
-        ..lineTo(80, 150)
-        ..lineTo(-60, 150)
-        ..close(),
-      p..color = pine,
-    );
-    for (final a in [const Offset(36, 29), const Offset(51, 20)]) {
-      c.drawPath(
-        Path()
-          ..moveTo(a.dx, a.dy)
-          ..relativeQuadraticBezierTo(5, 0, 8, 4)
-          ..relativeQuadraticBezierTo(2, -4, 7, -5),
-        p
-          ..style = PaintingStyle.stroke
-          ..color = Colors.white,
-      );
-    }
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(Lake old) => false;
-}
+List<Data> teamFor(Data branch, Data service) => rows(
+  branch['providers'],
+).where((p) => service['providerIds'].contains(p['id'])).toList();
 
 String cost(Data s) =>
     s['price'] == null ? 'Ask for price' : "${s['price']} ${s['currency']}";
@@ -370,13 +424,28 @@ class _ProfileState extends State<Profile> {
           return ListView(
             padding: gutter,
             children: [
-              const Row(
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: cover(b, detail: true),
+              ),
+              gap,
+              Row(
                 children: [
-                  Icon(Icons.verified, size: 17, color: teal),
-                  Text('  Verified business', style: small),
+                  Flexible(
+                    child: Text(
+                      b['name'],
+                      style: heading.copyWith(fontSize: 25),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.verified_rounded,
+                    color: accent,
+                    size: 18,
+                    semanticLabel: 'Verified',
+                  ),
                 ],
               ),
-              Text(b['name'], style: heading.copyWith(fontSize: 29)),
               if (b['description'] != null)
                 Text(b['description'], style: small),
               gap,
@@ -398,7 +467,7 @@ class _ProfileState extends State<Profile> {
                 subtitle: Text("${branch['address']}\n${b['phone']}"),
               ),
               gap,
-              const Text('Services', style: heading),
+              Text(categories[b['category']]!.$5, style: heading),
               gap,
               if (rows(branch['services']).isEmpty)
                 feedbackBox('No services listed yet.'),
@@ -411,9 +480,7 @@ class _ProfileState extends State<Profile> {
   );
   Widget service(Data b, Data branch, Data s) {
     final payment = quote(s);
-    final providers = rows(
-      branch['providers'],
-    ).where((p) => s['providerIds'].contains(p['id'])).toList();
+    final providers = teamFor(branch, s);
     if (payment == null) providers.clear();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -425,6 +492,7 @@ class _ProfileState extends State<Profile> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(s['name'], style: title),
+                  const SizedBox(height: 4),
                   if (s['description'] != null)
                     Text(s['description'], style: small),
                   Text(
@@ -433,7 +501,7 @@ class _ProfileState extends State<Profile> {
                               ? 'Call the branch for a price'
                               : 'Currently unavailable'
                         : "${s['durationMinutes']} min   ·   ${cost(s)}",
-                    style: small.copyWith(color: teal),
+                    style: small.copyWith(color: accent),
                   ),
                   if (payment != null &&
                       payment.due != "0.00" &&
@@ -448,7 +516,15 @@ class _ProfileState extends State<Profile> {
               ),
             ),
             if (providers.isNotEmpty)
-              const Icon(Icons.arrow_forward, color: teal),
+              const CircleAvatar(
+                radius: 17,
+                backgroundColor: blush,
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  color: accent,
+                  size: 18,
+                ),
+              ),
           ],
         ),
         tap: providers.isEmpty

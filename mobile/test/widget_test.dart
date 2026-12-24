@@ -64,8 +64,10 @@ class TestApi extends CustomerApi {
           'branches': [branch],
           'phone': '0912345678',
         };
+      case 'providers/alex/availability':
+      case 'providers/robin/availability':
       case 'providers/sam/availability':
-        expect(query?['serviceId'], 'hair');
+        expect(query?['serviceId'], path.contains('/sam/') ? 'hair' : 'long');
         return {
           'slots': [
             {'startsAt': '2027-01-03T09:00:00Z'},
@@ -159,6 +161,67 @@ void main() {
   test('EAT rolls over at 21:00 UTC', () {
     expect(visitTime('2027-01-01T21:15:00Z'), contains('2 Jan 2027'));
   });
+  for (final (category, role) in [
+    ('CLINIC', 'Practitioner'),
+    ('SPA', 'Therapist'),
+    ('BARBERSHOP', 'Barber'),
+    ('SALON', 'Stylist'),
+  ]) {
+    testWidgets('Changes service and provider for $category', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = TestApi();
+      final second = {
+        ...api.service,
+        'name': 'Extended visit',
+        'id': 'long',
+        'providerIds': ['alex', 'robin'],
+      };
+      final team = [
+        api.provider,
+        {'id': 'alex', 'displayName': 'Alex'},
+        {'id': 'robin', 'displayName': 'Robin'},
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Booking(
+            api,
+            {...api.business, 'category': category},
+            {
+              ...api.branch,
+              'services': [api.service, second],
+              'providers': team,
+            },
+            api.service,
+            [api.provider],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(role), findsOneWidget);
+      await tester.tap(find.text('12:00 PM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Change service'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Extended visit'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Alex'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Robin'));
+      await tester.pumpAndSettle();
+      expect(find.text('Robin'), findsOneWidget);
+      expect(find.text('Alex'), findsNothing);
+      expect(find.text('Sam'), findsNothing);
+    });
+  }
   for (final demo in [true, false]) {
     testWidgets('Sign in, book, move and cancel (demo = $demo)', (
       tester,
