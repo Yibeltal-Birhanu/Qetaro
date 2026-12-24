@@ -9,14 +9,15 @@ import { Button } from "@/components/ui/button";
 import { IdentityFields } from "./identity-fields";
 import { businessAction } from "./actions";
 
-export function ApplicationForm({ phone, email, demo }: { demo: boolean; phone: string; email: string | null }) {
+export function ApplicationForm({ phone, email, demo, owner }: { owner?: string; demo: boolean; phone: string; email: string | null }) {
   const [category, setCategory] = useState<keyof typeof businessTypes>("CLINIC");
   const [home, setHome] = useState(false);
   const type = businessTypes[category];
   const [service, setService] = useState("");
   const [duration, setDuration] = useState("30");
   return (
-    <ActionForm submit={businessAction} action="apply" label="Submit for review">
+    <ActionForm submit={businessAction} action={owner ? "adminApply" : "apply"} label="Submit for review">
+      {owner && <input type="hidden" name="owner" value={owner}/>}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 rounded-surface border border-line bg-surface p-5 sm:p-7">
           <label className="mb-5 flex cursor-pointer items-start gap-3 rounded-surface bg-brand-soft p-4">

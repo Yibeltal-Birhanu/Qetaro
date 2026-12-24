@@ -82,10 +82,17 @@ class CustomerApi {
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  bool get visits => user.value?['home'] == '/visits';
   Future<void> restore() async {
     try {
       _token = await _store.read(key: _key);
-      if (_token != null) user.value = (await call('customer/session'))['user'];
+      if (_token != null) {
+        final provider = await _store.read(key: '$_key.visits') == 'yes';
+        user.value = (await call(
+          provider ? 'visits' : 'customer/session',
+          query: provider ? {'session': '1'} : null,
+        ))['user'];
+      }
     } on Failure {
       // Browsing remains available when a session cannot be restored.
     } on Exception {
@@ -97,6 +104,7 @@ class CustomerApi {
     _token = null;
     user.value = null;
     await _store.delete(key: _key);
+    await _store.delete(key: '$_key.visits');
   }
 
   Future<void> logout() async {
@@ -147,13 +155,18 @@ class CustomerApi {
       if (status < 200 || status >= 300) {
         throw Failure(data['error']?['message'] ?? 'Please try again.', status);
       }
-      if (path == 'customer/login' || path == 'auth/register') {
+      if (path == 'customer/login' ||
+          path == 'auth/register' ||
+          path == 'visits/login') {
+        final provider = path == 'visits/login';
         final session = response.cookies
             .where((c) => c.name == _cookie)
             .firstOrNull;
-        if (session == null || data['user']?['home'] != '/appointments') {
+        if (session == null ||
+            data['user']?['home'] != (provider ? '/visits' : '/appointments')) {
           throw const Failure('Please sign in with a customer account.');
         }
+        await _store.write(key: '$_key.visits', value: provider ? 'yes' : 'no');
         await _store.write(key: _key, value: session.value);
         _token = session.value;
         user.value = data['user'];

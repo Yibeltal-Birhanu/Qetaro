@@ -5,6 +5,8 @@ import 'package:qetaro_customer/api.dart';
 import 'package:qetaro_customer/main.dart';
 
 class TestApi extends CustomerApi {
+  String visitStatus = 'CONFIRMED';
+  bool paused = false;
   bool booked = false;
   final favorites = <Data>[];
   bool demo = false;
@@ -58,6 +60,47 @@ class TestApi extends CustomerApi {
     Map<String, String>? query,
   }) async {
     switch (path) {
+      case 'visits/login':
+        user.value = {
+          'home': '/visits',
+          'fullName': 'Mimi',
+          'phone': '0912345678',
+        };
+        return {};
+      case 'visits':
+        if (body != null) {
+          paused = body['paused'];
+          return {};
+        }
+        return {
+          'name': 'Mimi Home Studio',
+          'day': {
+            'date': query?['date'] ?? '2027-01-03',
+            'today': '2027-01-03',
+            'buffer': 30,
+            'paused': paused,
+            'services': [
+              {'name': 'Haircut', 'durationMinutes': 30, 'price': '250'},
+            ],
+            'visits': query?['date'] == null
+                ? [
+                    {
+                      'id': 'home',
+                      'reference': 'QT-27-000001',
+                      'service': 'Haircut',
+                      'name': 'Test customer',
+                      'phone': '0912345678',
+                      'address': 'Hawassa, Lake Road',
+                      'status': visitStatus,
+                      'startsAt': '2027-01-03T09:00:00Z',
+                    },
+                  ]
+                : [],
+          },
+        };
+      case 'business/appointments/home/transition':
+        visitStatus = body!['to'];
+        return {};
       case 'customer/favorites':
         if (body != null) {
           favorites.removeWhere((item) => item['id'] == body['id']);
@@ -225,6 +268,45 @@ void main() {
     expect(find.text('Sign in or register'), findsOneWidget);
     expect(find.text('Test Customer'), findsNothing);
   });
+  testWidgets(
+    'Independent owner signs in, handles a visit, pauses and signs out',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final api = TestApi();
+      await tester.pumpWidget(TeraHub(api: api));
+      await tester.pumpAndSettle();
+      Future<void> tap(String label) async {
+        final target = find.text(label).last;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Account');
+      await tap('Home visit provider sign in');
+      await tester.enterText(find.byType(TextField).first, '0912345678');
+      await tester.enterText(find.byType(TextField).last, 'testpass1');
+      await tap('Sign in');
+      expect(find.text('Explore'), findsNothing);
+      expect(find.text('Hawassa, Lake Road'), findsOneWidget);
+      await tap('I’ve arrived');
+      await tap('Confirm');
+      expect(api.visitStatus, 'ARRIVED');
+      await tester.tap(find.byTooltip('Next day'));
+      await tester.pumpAndSettle();
+      expect(find.text('No visits scheduled for this day.'), findsOneWidget);
+      await tap('My work');
+      await tap('Accept new bookings');
+      await tap('Save availability');
+      expect(api.paused, isTrue);
+      await tester.tap(find.byTooltip('Sign out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Explore'), findsOneWidget);
+      expect(find.text('My work'), findsNothing);
+    },
+  );
+
   test('EAT rolls over at 21:00 UTC', () {
     expect(visitTime('2027-01-01T21:15:00Z'), contains('2 Jan 2027'));
   });

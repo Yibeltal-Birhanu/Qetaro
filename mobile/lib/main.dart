@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 
 part 'explore.dart';
@@ -10,6 +11,7 @@ part 'payment.dart';
 part 'account.dart';
 part 'favorites.dart';
 part 'brand.dart';
+part 'visits.dart';
 
 const ink = Color(0xff082f2d),
     accent = Color(0xff007865),
@@ -318,7 +320,8 @@ class _HomeState extends State<Home> {
 
   void onAccount() {
     widget.api.saved.value = [];
-    unawaited(widget.api.refreshFavorites());
+    if (mounted) setState(() {});
+    if (!widget.api.visits) unawaited(widget.api.refreshFavorites());
   }
 
   @override
@@ -333,30 +336,33 @@ class _HomeState extends State<Home> {
     final api = widget.api;
     return Stack(
       children: [
-        Scaffold(
-          body: SafeArea(
-            bottom: false,
-            child: IndexedStack(
-              index: tab,
-              children: [
-                Explore(api, () => select(1)),
-                if (tab == 1)
-                  Personal(api, true, restore, () => select(0))
-                else
-                  const SizedBox.shrink(),
-                if (tab == 2)
-                  Favorites(api, () => select(1))
-                else
-                  const SizedBox.shrink(),
-                if (tab == 3)
-                  Personal(api, false, restore, () => select(1))
-                else
-                  const SizedBox.shrink(),
-              ],
+        if (api.visits)
+          VisitDesk(api)
+        else
+          Scaffold(
+            body: SafeArea(
+              bottom: false,
+              child: IndexedStack(
+                index: tab,
+                children: [
+                  Explore(api, () => select(1)),
+                  if (tab == 1)
+                    Personal(api, true, restore, () => select(0))
+                  else
+                    const SizedBox.shrink(),
+                  if (tab == 2)
+                    Favorites(api, () => select(1))
+                  else
+                    const SizedBox.shrink(),
+                  if (tab == 3)
+                    Personal(api, false, restore, () => select(1))
+                  else
+                    const SizedBox.shrink(),
+                ],
+              ),
             ),
+            bottomNavigationBar: dock(tab, select),
           ),
-          bottomNavigationBar: dock(tab, select),
-        ),
         if (splash) Splash(() => setState(() => splash = false)),
       ],
     );

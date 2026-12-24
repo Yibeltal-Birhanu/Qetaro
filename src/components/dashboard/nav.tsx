@@ -33,7 +33,14 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
 
 export function DashboardNav({ category, billing, homeVisits }: { homeVisits: boolean; category: BusinessCategory; billing: boolean }) {
   const type = businessTypes[category];
+  const visitLabels: Record<string, string> = {
+    "/dashboard": "My day", "/dashboard/calendar": "Availability",
+    "/dashboard/appointments": "Visit history", "/dashboard/team": "Work schedule",
+    "/dashboard/services": "My services", "/dashboard/gallery": "Portfolio",
+    "/dashboard/settings": "Profile & travel", "/dashboard/reports": "Visit reports",
+  };
   const items = ITEMS.map((item) => {
+    if (homeVisits) return { ...item, label: visitLabels[item.href] ?? item.label };
     if (item.href === "/dashboard/team") return { ...item, label: type.team };
     if (item.href === "/dashboard/services") return { ...item, label: type.services };
     return item;
@@ -46,7 +53,7 @@ export function DashboardNav({ category, billing, homeVisits }: { homeVisits: bo
 
   return (
     <nav
-      aria-label="Business dashboard"
+      aria-label={homeVisits ? "Home visits" : "Business dashboard"}
       className="flex gap-1 overflow-x-auto lg:flex-col"
     >
       {items.map((item) => {

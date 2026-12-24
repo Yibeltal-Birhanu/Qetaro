@@ -1,6 +1,16 @@
-# TeraHub for customers
+# TeraHub for customers and independent professionals
 
 Flutter app for Android and iOS. Customers can browse the verified Hawassa directory without an account. The app asks them to sign in or register when they review a booking. Appointment times use East Africa Time (UTC+3). The server determines availability, booking ownership, cancellation and rescheduling eligibility.
+
+## Home visit providers
+
+In Account, choose **Home visit provider sign in** and use the phone or email and password of the registered home visit owner. New providers can open **Offer services at home** to create a listing on the website. Regular shop staff and platform admins use their web dashboards.
+
+The Visits tab shows the selected day in East Africa Time. Use the arrows to browse days, call a customer, open directions, or confirm the next visit status. My work lets the owner pause new bookings, set travel time, and review services. Editing the portfolio, profile, weekly hours and service catalogue opens the website and may require a separate login.
+
+| Visits | My work |
+| --- | --- |
+| ![Provider schedule](screens/provider.png) | ![Availability and travel](screens/work.png) |
 
 ## Customer app preview
 

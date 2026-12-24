@@ -104,7 +104,15 @@ Copy `.env.example` to `.env` and adjust. Never commit `.env`.
 | `APP_URL` | Public base URL of the app |
 | `NODE_ENV` | `development` or `production` |
 
-## Customer mobile app
+## Workspaces and role checks
+
+Use /admin/login for platform administration. In Accounts, choose Add listing for an active customer with permission to apply on their behalf. The account becomes the owner after submission. Verification and subscription rules still apply. Suspending a user ends their sessions. Suspend a business separately under Verification to take its listing offline.
+
+Professionals are public worker profiles, separate from sign-in accounts. Add a professional under Businesses & visits, activate the profile under Professionals, then configure services and hours from the business workspace. Archive services to stop new bookings. Only archived services with no booking, deposit, queue or favorite history can be deleted. The payments page records manual refund decisions after external processing. It never transfers funds.
+
+For a repeatable local check, point a development server at a dedicated, migrated and seeded test database. Set a temporary BUSINESS_ID_KEY and enable demo payments. Run `node scripts/workspace-check.mjs http://127.0.0.1:3083` with the correct local port. The script adds synthetic accounts, applications, visits and audit rows. It must only be used on a disposable local instance.
+
+## Customer and home visit mobile app
 
 See [Flutter setup and local testing](mobile/README.md) for the Android and iOS booking app.
 

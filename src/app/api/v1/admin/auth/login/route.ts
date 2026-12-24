@@ -4,7 +4,7 @@ import { login, loginInputSchema } from "@/modules/identity/auth.service";
 export async function POST(request: Request) {
   try {
     const input = await parseJson(request, loginInputSchema);
-    const user = await login(input, false, true);
+    const user = await login(input, "admin");
     return apiJson(request, { user });
   } catch (error) {
     return apiError(request, error);

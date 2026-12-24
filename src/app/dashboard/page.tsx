@@ -1,3 +1,4 @@
+import { VisitWorkspace } from "@/components/dashboard/visit-workspace";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
@@ -47,6 +48,7 @@ export default async function DashboardPage({
   const business = businesses[0];
   if (!business) return null;
 
+  if (business.homeVisits) return <VisitWorkspace business={business} date={(await searchParams).date} />;
   const type = businessTypes[business.category];
   const clinic = requiresCalendarMaintenance(business.category);
   const settings = await getSettingsView(business.businessId);

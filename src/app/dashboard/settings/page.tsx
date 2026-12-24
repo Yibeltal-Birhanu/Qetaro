@@ -29,8 +29,8 @@ export default async function SettingsPage() {
     <div>
       <PageHeader
         eyebrow="Settings"
-        title="Business settings"
-        description="Profile, opening hours, and booking rules."
+        title={business.homeVisits ? "Profile & travel" : "Business settings"}
+        description={business.homeVisits ? "Set your public details, availability and time between visits." : "Profile, opening hours, and booking rules."}
         action={
           workspace.verificationStatus === "APPROVED" ? (
             <VerifiedBadge />

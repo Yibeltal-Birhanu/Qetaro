@@ -45,8 +45,8 @@ export default async function TeamPage() {
     <div>
       <PageHeader
         eyebrow="Team"
-        title={type.team}
-        description={type.guidance}
+        title={business.homeVisits ? "Work schedule" : type.team}
+        description={business.homeVisits ? "Edit your public profile, services and weekly hours." : type.guidance}
       />
       <div className="mt-6">
         <TeamManager

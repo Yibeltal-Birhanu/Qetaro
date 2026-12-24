@@ -2,7 +2,8 @@ part of 'main.dart';
 
 class SignIn extends StatefulWidget {
   final CustomerApi api;
-  const SignIn(this.api, {super.key});
+  final bool provider;
+  const SignIn(this.api, {super.key, this.provider = false});
   @override
   State<SignIn> createState() => _SignInState();
 }
@@ -37,7 +38,11 @@ class _SignInState extends State<SignIn> {
     });
     try {
       await widget.api.call(
-        register ? 'auth/register' : 'customer/login',
+        widget.provider
+            ? 'visits/login'
+            : register
+            ? 'auth/register'
+            : 'customer/login',
         body: {
           if (register) 'fullName': name.text.trim(),
           if (register && email.text.trim().isNotEmpty)
@@ -72,12 +77,18 @@ class _SignInState extends State<SignIn> {
             const Center(child: TeraHubLogo(width: 174)),
             gap,
             Text(
-              register ? 'Create your account' : 'Welcome back',
+              widget.provider
+                  ? 'Home visits'
+                  : register
+                  ? 'Create your account'
+                  : 'Welcome back',
               textAlign: TextAlign.center,
               style: heading.copyWith(fontSize: 29),
             ),
-            const Text(
-              'Book and manage your appointments with TeraHub.',
+            Text(
+              widget.provider
+                  ? 'Sign in with the owner account you used to register your home visit profile.'
+                  : 'Book and manage your appointments with TeraHub.',
               textAlign: TextAlign.center,
               style: small,
             ),
@@ -164,19 +175,20 @@ class _SignInState extends State<SignIn> {
                     : 'Sign in',
               ),
             ),
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => setState(() {
-                      register = !register;
-                      error = null;
-                    }),
-              child: Text(
-                register
-                    ? 'Already registered? Sign in'
-                    : 'New to TeraHub? Create account',
+            if (!widget.provider)
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        register = !register;
+                        error = null;
+                      }),
+                child: Text(
+                  register
+                      ? 'Already registered? Sign in'
+                      : 'New to TeraHub? Create account',
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -420,6 +432,24 @@ class _PersonalState extends State<Personal> {
                     onPressed: () => open<bool>(context, SignIn(widget.api)),
                     child: const Text('Sign in or register'),
                   ),
+                  if (!widget.appointments) ...[
+                    gap,
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.home_work_outlined),
+                      label: const Text('Home visit provider sign in'),
+                      onPressed: () => open<bool>(
+                        context,
+                        SignIn(widget.api, provider: true),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://qetaro.vercel.app/business'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      child: const Text('Offer services at home'),
+                    ),
+                  ],
                 ] else if (!widget.appointments) ...[
                   panel(
                     Row(

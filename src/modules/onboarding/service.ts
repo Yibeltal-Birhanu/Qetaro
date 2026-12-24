@@ -26,7 +26,7 @@ const application = z.object({
   open: clock, close: clock,
 });
 
-export async function applyForBusiness(userId: string, form: FormData) {
+export async function applyForBusiness(userId: string, form: FormData, adminId?: string) {
   const parsed = application.safeParse({ ...Object.fromEntries(form), weekdays: form.getAll("weekday") });
   if (!parsed.success) throw validationError("Check the business details and select at least one working day.");
   const input = parsed.data;
@@ -44,6 +44,11 @@ export async function applyForBusiness(userId: string, form: FormData) {
   const identity = await prepareIdentity(form, userId, homeVisits);
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+    if (adminId) {
+      const admin = await tx.user.findFirst({ where: { id: adminId, isPlatformAdmin: true, status: "ACTIVE" } });
+      const owner = await tx.user.findFirst({ where: { id: userId, isPlatformAdmin: false, status: "ACTIVE" } });
+      if (!admin || !owner) throw conflict("An active owner account is required.");
+    }
     const existing = await tx.businessMember.findFirst({ where: { userId, status: "ACTIVE" } });
     if (existing) throw conflict("This account already belongs to a business.");
     const business = await tx.business.create({
@@ -79,7 +84,7 @@ export async function applyForBusiness(userId: string, form: FormData) {
       },
     });
     await recordAudit(tx, {
-      actorId: userId, businessId: business.id, action: "business.applied",
+      actorId: adminId ?? userId, businessId: business.id, action: adminId ? "admin.applied" : "business.applied",
       entityType: "business", entityId: business.id,
     });
   });

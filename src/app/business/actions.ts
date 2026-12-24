@@ -14,6 +14,11 @@ export async function businessAction(form: FormData) {
   let destination = "/business";
   try {
     const user = await requireUser();
+    if (user.isPlatformAdmin && action === "adminApply") {
+      const owner = z.string().uuid().parse(form.get("owner"));
+      await applyForBusiness(owner, form, user.id);
+      return { destination: "/admin/verification" };
+    }
     if (user.isPlatformAdmin) return "Use a separate owner account.";
     const [member] = await listMemberships(user.id);
     if (!member && action === "apply") {

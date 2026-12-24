@@ -54,7 +54,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div className="min-w-0">
             <p className="break-words text-sm font-semibold">{business.businessName}</p>
             <p className="mt-1 text-xs text-ink-soft">
-              {categoryLabel(business.category)} · {ROLE_LABEL[business.role] ?? business.role}
+              {business.homeVisits ? "Home visits" : categoryLabel(business.category)} · {ROLE_LABEL[business.role] ?? business.role}
             </p>
           </div>
           <div className="lg:mt-3">

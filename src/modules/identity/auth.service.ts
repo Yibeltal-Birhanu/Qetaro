@@ -125,8 +125,7 @@ export async function registerCustomer(input: RegisterInput): Promise<AuthResult
 
 export async function login(
   input: LoginInput,
-  customerOnly = false,
-  adminOnly = false,
+  audience: "web" | "visits" | "customer" | "admin" = "web",
 ): Promise<AuthResult> {
   const phone = normalizeEthiopianPhone(input.phone ?? "");
   //401 for every credential failure so the response never reveals whether the
@@ -154,10 +153,16 @@ export async function login(
   }
 
   const home = await defaultHome(user.id, user.isPlatformAdmin);
-  if (customerOnly && home !== "/appointments") {
+  if (audience === "visits") {
+    const owner = (await listMemberships(user.id))[0];
+    if (user.isPlatformAdmin || owner?.role !== "OWNER" || !owner.homeVisits) {
+      throw forbidden("Use the owner account for your home visit profile.");
+    }
+  }
+  if (audience === "customer" && home !== "/appointments") {
     throw forbidden("Use a customer account to sign in to the TeraHub app.");
   }
-  if (adminOnly && !user.isPlatformAdmin) {
+  if (audience === "admin" && !user.isPlatformAdmin) {
     throw forbidden("Platform administrator access is required.");
   }
   await createSessionForUser(user.id);

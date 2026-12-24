@@ -21,10 +21,25 @@ describe("Sign in", () => {
     }
   });
 
+  it("issues mobile provider sessions only to home visit owners", async () => {
+    const input = { phone: "0912345678", password };
+    mocks.createSessionForUser.mockClear();
+    mocks.findFirst.mockResolvedValue({ id: "owner", status: "ACTIVE", isPlatformAdmin: false });
+    for (const memberships of [[], [{ role: "OWNER", homeVisits: false }], [{ role: "PROVIDER", homeVisits: true }]]) {
+      mocks.listMemberships.mockResolvedValue(memberships);
+      await expect(login(input, "visits")).rejects.toThrow(/owner account/);
+    }
+    mocks.listMemberships.mockResolvedValue([{ role: "OWNER", homeVisits: true }]);
+    await expect(login(input, "customer")).rejects.toThrow(/customer account/);
+    expect(mocks.createSessionForUser).not.toHaveBeenCalled();
+    await login(input, "visits");
+    expect(mocks.createSessionForUser).toHaveBeenCalledWith("owner");
+  });
+
   it("supports existing phone clients", async () => {
     mocks.findFirst.mockResolvedValue({ id: "customer", status: "ACTIVE" });
     mocks.listMemberships.mockResolvedValue([]);
-    await expect(login({ phone: "0912345678", password }, true)).resolves.toMatchObject({ home: "/appointments" });
+    await expect(login({ phone: "0912345678", password }, "customer")).resolves.toMatchObject({ home: "/appointments" });
     expect(mocks.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { phone: "+251912345678" } }));
   });
 
@@ -32,13 +47,13 @@ describe("Sign in", () => {
     mocks.createSessionForUser.mockClear();
     const input = loginInputSchema.parse({ email: " Admin@Example.com ", password });
     mocks.findFirst.mockResolvedValue({ id: "admin", status: "ACTIVE", isPlatformAdmin: true });
-    await expect(login(input, true)).rejects.toThrow(/customer account/);
+    await expect(login(input, "customer")).rejects.toThrow(/customer account/);
     expect(mocks.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { email: "admin@example.com" } }));
     expect(mocks.createSessionForUser).not.toHaveBeenCalled();
-    await expect(login(input, false, true)).resolves.toMatchObject({ home: "/admin" });
+    await expect(login(input, "admin")).resolves.toMatchObject({ home: "/admin" });
     mocks.findFirst.mockResolvedValue({ id: "owner", status: "ACTIVE", isPlatformAdmin: false });
     mocks.listMemberships.mockResolvedValue([{}]);
-    await expect(login(input, false, true)).rejects.toThrow(/administrator access/);
+    await expect(login(input, "admin")).rejects.toThrow(/administrator access/);
     await expect(login(input)).resolves.toMatchObject({ home: "/dashboard" });
   });
 });
