@@ -44,7 +44,7 @@ export function Review({ businessId, status: initialStatus, submitted, canReinst
           {document ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="tabular font-medium">TIN · {document.tin}</p>
+                <p className="tabular font-medium">TIN · {document.tin || "Optional for individuals · Not supplied"}</p>
                 <Button size="sm" variant="secondary" onClick={() => { setChecked(false); setDocument(null); }}>Hide ID</Button>
               </div>
               <button type="button" className="my-4 w-full cursor-zoom-in text-sm text-brand" onClick={() => setZoom(true)}>
@@ -62,7 +62,7 @@ export function Review({ businessId, status: initialStatus, submitted, canReinst
                 <label className="flex items-start gap-3 text-sm">
                   <input className="mt-0.5 size-4 shrink-0 accent-brand" type="checkbox" checked={checked}
                     onChange={(event) => setChecked(event.target.checked)} />
-                  I checked the owner’s ID, business TIN and application details.
+                  I checked the owner’s ID, any supplied TIN and application details.
                 </label>
               )}
             </>
@@ -72,7 +72,7 @@ export function Review({ businessId, status: initialStatus, submitted, canReinst
       ) : (
         <p className="mt-3 text-sm text-ink-soft">
           {status === "APPROVED" || canReinstate ? "Verified before ID uploads were introduced." :
-            "The owner must provide their TIN and ID photo on the business page before approval."}
+            "The owner must provide their required verification documents on the business page before approval."}
         </p>
       )}
       <div className="mt-5 border-t border-line pt-4">

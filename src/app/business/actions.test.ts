@@ -24,7 +24,7 @@ describe("business submission result", () => {
   it("returns the same confirmation for replacement documents", async () => {
     vi.mocked(listMemberships).mockResolvedValueOnce([{
       role: "OWNER", businessId: "shop", businessName: "Shop", businessSlug: "shop",
-      category: "SALON", verificationStatus: "REJECTED", legacyAccess: false, enabled: false,
+      category: "SALON", verificationStatus: "REJECTED", homeVisits: false, legacyAccess: false, enabled: false,
     }]);
     const data = new FormData();
     data.set("action", "identity");

@@ -11,9 +11,9 @@ function identityKey() {
   return key;
 }
 
-export async function prepareIdentity(form: FormData, ownerId: string) {
+export async function prepareIdentity(form: FormData, ownerId: string, individual = false) {
   const tin = String(form.get("tin") ?? "").trim();
-  if (!/^\d{10}$/.test(tin)) throw validationError("Enter a 10-digit business TIN.");
+  if (!(individual && !tin) && !/^\d{10}$/.test(tin)) throw validationError("Enter a 10-digit business TIN.");
   const file = form.get("idPhoto");
   if (!file || typeof file === "string" || !file.size || file.size > 5 * 1024 * 1024) {
     throw validationError("Choose an ID photo up to 5 MB.");
@@ -37,12 +37,13 @@ export async function prepareIdentity(form: FormData, ownerId: string) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", identityKey(), nonce);
   cipher.setAAD(Buffer.from(`${ownerId}:${revision}`));
-  const encrypted = Buffer.concat([cipher.update(tin), cipher.update(image), cipher.final()]);
+  const encrypted = Buffer.concat([cipher.update(tin.padEnd(10)), cipher.update(image), cipher.final()]);
   return { ownerId, revision, payload: Buffer.concat([nonce, cipher.getAuthTag(), encrypted]) };
 }
 
 export async function replaceIdentity(businessId: string, ownerId: string, form: FormData) {
-  const document = await prepareIdentity(form, ownerId);
+  const profile = await db.business.findUnique({ where: { id: businessId }, select: { homeVisits: true } });
+  const document = await prepareIdentity(form, ownerId, profile?.homeVisits);
   await db.$transaction(async (tx) => {
     const changed = await tx.business.updateMany({
       where: {
@@ -77,7 +78,7 @@ export async function viewIdentity(businessId: string, actorId: string) {
   await recordAudit(db, { actorId, businessId, action: "identity.viewed",
     entityType: "business_identity", entityId: row.revision });
   return {
-    revision: row.revision, tin: plain.subarray(0, 10).toString(),
+    revision: row.revision, tin: plain.subarray(0, 10).toString().trim(),
     image: "data:image/jpeg;base64," + plain.subarray(10).toString("base64"),
   };
 }

@@ -67,7 +67,7 @@ export async function startDeposit(command: BookingCommand, phone: string, expec
     const now = Date.now();
     const row = await tx.appointmentDeposit.create({ data: {
       requestKey, customerId, employeeId, serviceId, branchId: service.branchId,
-      customerNote: command.customerNote, startsAt,
+      visitAddress: command.visitAddress, customerNote: command.customerNote, startsAt,
       endsAt: new Date(startsAt.getTime() + service.durationMinutes * 60000),
       expiresAt: new Date(Math.min(now + holdMs, startsAt.getTime())),
       total, amount: total.div(2).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
@@ -128,7 +128,7 @@ export async function verifyDeposit(id: string, customerId?: string) {
         const result = await performBooking(tx, {
           customerId: row.customerId, actorUserId: row.customerId, source: "ONLINE",
           providerId: row.employeeId, branchId: row.branchId, serviceId: row.serviceId,
-          startsAt: row.startsAt, customerNote: row.customerNote, now: row.createdAt,
+          startsAt: row.startsAt, visitAddress: row.visitAddress, customerNote: row.customerNote, now: row.createdAt,
         }, (row.endsAt.getTime() - row.startsAt.getTime()) / 60000);
         await tx.appointmentDeposit.update({
           where: { id }, data: { review: false, appointmentId: result.appointmentId },

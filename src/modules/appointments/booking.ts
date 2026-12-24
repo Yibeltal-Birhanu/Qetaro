@@ -39,6 +39,7 @@ export interface BookingCommand {
   serviceId: string;
   branchId?: string | null;
   startsAt: Date;
+  visitAddress?: string | null;
   customerNote?: string | null;
   idempotencyKey?: string | null;
   freeOnly?: boolean;
@@ -150,6 +151,9 @@ export async function checkBooking(
   if (!service || !service.active || service.branchId !== data.branch.id) {
     throw notFound("Service not found.");
   }
+  if (data.business.homeVisits && (command.visitAddress?.trim().length ?? 0) < 8) {
+    throw validationError("Enter a visit address with an area and landmark.");
+  }
   if (command.demoTotal !== undefined && (!demoPayments() || !service.price?.gt(0) ||
       service.currency !== "ETB" || !service.price.equals(command.demoTotal))) {
     throw conflict("Refresh the service price before confirming your booking.");
@@ -216,6 +220,7 @@ export async function performBooking(
       status: "CONFIRMED",
       source: command.source,
       reference,
+      visitAddress: data.business.homeVisits ? command.visitAddress?.trim() : null,
       customerNote: command.customerNote?.trim() || null,
     },
     select: {
@@ -538,6 +543,8 @@ export async function rescheduleAppointment(params: {
           providerId: original.employee.id,
           serviceId: original.service.id,
           branchId: original.branch.id,
+          visitAddress: original.visitAddress,
+          customerNote: original.customerNote,
           startsAt: params.startsAt,
           now,
         });

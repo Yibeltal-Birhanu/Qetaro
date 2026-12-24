@@ -29,8 +29,8 @@ function Introduction() {
       <section className="grid items-center gap-8 rounded-surface bg-night p-6 text-ink-inverse sm:p-10 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <p className="flex items-center gap-2 text-sm font-medium text-success-inverse"><Store className="size-5" /> Qetaro for businesses</p>
-          <h1 className="display mt-5 text-4xl sm:text-5xl">Register your business</h1>
-          <p className="mt-4 max-w-xl text-lead text-ink-inverse/85">Let customers book your services in Hawassa. Manage appointments, staff schedules and prices in one place.</p>
+          <h1 className="display mt-5 text-4xl sm:text-5xl">Register a business or offer home visits</h1>
+          <p className="mt-4 max-w-xl text-lead text-ink-inverse/85">Let customers book your services in Hawassa. Run a shop or offer haircuts, beauty and wellness services at customers’ homes.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/register?next=/business" className={buttonClass({ variant: "inverse", size: "lg" })}>Create owner account</Link>
             <Link href="/login?next=/business" className="inline-flex min-h-11 items-center rounded-control border border-line-inverse px-4 text-sm font-medium hover:bg-white/10">Use my existing account</Link>
@@ -38,8 +38,8 @@ function Introduction() {
         </div>
         <ol className="space-y-5 lg:border-l lg:border-line-inverse lg:pl-9">
           {[
-            ["Set up your branch", "Add your location, opening hours, first service and staff member."],
-            ["Verify ownership", "Submit your business TIN and a photo of the owner’s ID for private review."],
+            ["Set up your profile", "Add a shop location or service area, your hours and your first service."],
+            ["Verify ownership", "Submit a photo of your ID for private review. A TIN is optional for independent home visits."],
             demoPayments() ? ["Get listed", "Approval publishes your business immediately. Payments are simulated. Clinics still need to confirm their calendar."] : ["Pay and start accepting bookings", "Once approved, pay with Chapa. Clinics also need to confirm their calendar."],
           ].map(([title, copy], i) => (
             <li key={title} className="flex items-start gap-4">
@@ -68,7 +68,7 @@ export default async function BusinessPage({ searchParams }: {
   const business = businessId ? await db.business.findUniqueOrThrow({
     where: { id: businessId },
     select: {
-      verificationStatus: true, verificationNote: true, paidUntil: true,
+      homeVisits: true, verificationStatus: true, verificationNote: true, paidUntil: true,
       identity: { select: { uploadedAt: true } },
       payments: { orderBy: { createdAt: "desc" }, take: 20 },
     },
@@ -110,7 +110,7 @@ export default async function BusinessPage({ searchParams }: {
               {(business.verificationStatus === "REJECTED" || (!business.identity && business.verificationStatus === "PENDING_REVIEW")) &&
                 <div className="rounded-surface border border-line bg-surface p-6">
                   <ActionForm submit={businessAction} action="identity" label="Submit documents for review">
-                    <div className="mb-6"><IdentityFields /></div>
+                    <div className="mb-6"><IdentityFields individual={business.homeVisits} /></div>
                   </ActionForm>
                 </div>}
               <PlanPicker demo={demoPayments()} now={new Date()} />

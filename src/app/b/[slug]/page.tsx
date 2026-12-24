@@ -1,3 +1,7 @@
+import Image from "next/image";
+import { getSessionUser } from "@/lib/session";
+import { favorites } from "@/modules/directory/favorites";
+import { FavoriteButton } from "@/components/favorite-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -86,6 +90,9 @@ export default async function BusinessProfilePage({
 }) {
   const { slug } = await params;
   const profile = await loadProfile(slug);
+  const user = await getSessionUser();
+  const saved = user ? await favorites(user.id) : [];
+  const heart = (kind: string, id: string, name: string) => <FavoriteButton kind={kind} id={id} name={name} initial={saved.some(f => f.kind === kind && f.id === id)} />;
   const branch = profile.branches[0];
   const bookedServiceId = branch?.services[0]?.id;
 
@@ -103,6 +110,8 @@ export default async function BusinessProfilePage({
 
       <header className="mt-4 border-b border-line pb-7">
         <div className="flex flex-wrap items-center gap-2">
+          {heart("business", profile.id, profile.name)}
+          {profile.homeVisits && <strong className="text-brand">Home visits · Travel included</strong>}
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-micro font-medium text-ink-soft">
             <CategoryIcon category={profile.category} className="size-3" />
             {categoryLabel(profile.category)}
@@ -133,6 +142,17 @@ export default async function BusinessProfilePage({
         </div>
       </header>
 
+      {!!profile.gallery.length && <section className="my-6">
+        <h2 className="text-lg font-semibold">Work & space</h2>
+        <div className="mt-3 flex gap-3 overflow-x-auto pb-3">{profile.gallery.map(photo => {
+          const src = "/api/v1/photos/" + photo.id;
+          const person = profile.branches.flatMap(b => b.providers).find(p => p.id === photo.employeeId);
+          return <a key={photo.id} href={src} target="_blank" rel="noopener" className="w-56 shrink-0">
+            <Image unoptimized width={360} height={260} alt={photo.caption || photo.kind} src={src} className="aspect-[4/3] w-full rounded-surface object-cover" />
+            <p className="mt-2 text-sm">{person?.displayName ?? (photo.kind === "SHOP" ? "Our space" : "Our work")} {photo.caption}</p>
+          </a>;
+        })}</div>
+      </section>}
       {!branch ? (
         <EmptyState
           className="mt-8"
@@ -169,6 +189,7 @@ export default async function BusinessProfilePage({
                         <h3 className="text-sm font-semibold text-ink">
                           {service.name}
                         </h3>
+                        {heart("service", service.id, service.name)}
                         {service.description ? (
                           <p className="mt-0.5 max-w-lg text-ui text-ink-soft">
                             {service.description}
@@ -227,7 +248,7 @@ export default async function BusinessProfilePage({
                         aria-hidden="true"
                         className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-ui font-semibold text-brand-ink"
                       >
-                        {initials(provider.displayName)}
+                        {provider.photoId ? <Image unoptimized src={"/api/v1/photos/" + provider.photoId} width={40} height={40} alt="" className="size-full rounded-full object-cover" /> : initials(provider.displayName)}
                       </span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-ink">
@@ -236,6 +257,8 @@ export default async function BusinessProfilePage({
                         <p className="text-xs text-ink-soft">
                           {provider.specialty ?? provider.title ?? "Provider"}
                         </p>
+                        {heart("provider", provider.id, provider.displayName)}
+                        {branch.services.some(s => s.providerIds.includes(provider.id)) && <Link className="ml-2 text-sm font-semibold text-brand" href={"/b/" + profile.slug + "/book?provider=" + provider.id}>Book</Link>}
                         {provider.bio ? (
                           <p className="mt-1 text-xs text-ink-faint">
                             {provider.bio}

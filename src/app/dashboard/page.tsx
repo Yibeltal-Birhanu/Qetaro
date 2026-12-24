@@ -65,7 +65,7 @@ export default async function DashboardPage({
   const quickLink = {
     CLINIC: { href: calendar, label: "Manage blocked time" },
     SPA: { href: "/dashboard/settings", label: "Set turnover time" },
-    BARBERSHOP: { href: "/dashboard/queue", label: "Manage walk-ins" },
+    BARBERSHOP: business.homeVisits ? { href: "/dashboard/gallery", label: "Update portfolio" } : { href: "/dashboard/queue", label: "Manage walk-ins" },
     SALON: { href: "/dashboard/team", label: "Assign stylists" },
   }[business.category];
 

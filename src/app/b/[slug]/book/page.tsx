@@ -19,10 +19,10 @@ export default async function BookPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ service?: string }>;
+  searchParams: Promise<{ service?: string; provider?: string; branch?: string }>;
 }) {
   const { slug } = await params;
-  const { service: requestedService } = await searchParams;
+  const { service: requestedService, provider, branch: requestedBranch } = await searchParams;
   const user = await getSessionUser();
 
   let profile;
@@ -33,7 +33,7 @@ export default async function BookPage({
     throw error;
   }
 
-  const branch = profile.branches[0];
+  const branch = profile.branches.find(b => b.id === requestedBranch) ?? profile.branches[0];
   if (!branch) {
     return (
       <div className="shell py-12">
@@ -69,7 +69,7 @@ export default async function BookPage({
   }
 
   const initialService =
-    branch.services.find((item) => item.id === requestedService) ?? branch.services[0];
+    branch.services.find((item) => item.id === requestedService) ?? branch.services.find(item => provider && item.providerIds.includes(provider)) ?? branch.services[0];
   if (!initialService) notFound();
 
   return (
@@ -95,6 +95,8 @@ export default async function BookPage({
 
       <div className="mt-7">
         <BookingFlow
+          homeVisits={profile.homeVisits}
+          preferredProvider={provider}
           demoPayments={profile.demoPayments}
           business={{ name: profile.name, slug: profile.slug, category: profile.category }}
           branch={{
@@ -115,6 +117,7 @@ export default async function BookPage({
           }))}
           providers={branch.providers.map((provider) => ({
             id: provider.id,
+            photoId: provider.photoId,
             displayName: provider.displayName,
             title: provider.title,
             specialty: provider.specialty,

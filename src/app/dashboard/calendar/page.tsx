@@ -105,6 +105,7 @@ export default async function CalendarPage({
             providers={calendar.providers}
           />
           <NewBookingDialog
+            homeVisits={business.homeVisits}
             dateKey={calendar.dateKey}
             timezone={calendar.timezone}
             providers={eligibleProviders.map((provider) => ({

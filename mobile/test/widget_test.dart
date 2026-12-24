@@ -5,7 +5,9 @@ import 'package:qetaro_customer/main.dart';
 
 class TestApi extends CustomerApi {
   bool booked = false;
+  final favorites = <Data>[];
   bool demo = false;
+  bool home = false;
   @override
   Future<bool> openCheckout(String url) async => true;
   Data get deposit => {
@@ -20,6 +22,7 @@ class TestApi extends CustomerApi {
         .toIso8601String(),
   };
   final business = {
+    'id': 'biz',
     'name': 'Lake Studio',
     'slug': 'lake',
     'category': 'SALON',
@@ -38,6 +41,7 @@ class TestApi extends CustomerApi {
   final provider = {'id': 'sam', 'displayName': 'Sam'};
   Data get branch => {
     'id': 'one',
+    'area': 'Center',
     'address': 'Lake Road',
     'name': 'Main',
     'services': [service],
@@ -53,6 +57,24 @@ class TestApi extends CustomerApi {
     Map<String, String>? query,
   }) async {
     switch (path) {
+      case 'customer/favorites':
+        if (body != null) {
+          favorites.removeWhere((item) => item['id'] == body['id']);
+          if (body['saved']) {
+            favorites.add({
+              ...body,
+              'business': business,
+              'name': switch (body['kind']) {
+                'provider' => 'Sam',
+                'service' => 'Haircut',
+                _ => 'Lake Studio',
+              },
+            });
+          }
+        }
+        return {
+          'favorites': [...favorites],
+        };
       case 'customer/businesses':
         return {
           'businesses': query?['category'] == 'CLINIC' ? [] : [business],
@@ -61,6 +83,7 @@ class TestApi extends CustomerApi {
         return {
           ...business,
           'demoPayments': demo,
+          'homeVisits': home,
           'branches': [branch],
           'phone': '0912345678',
         };
@@ -88,6 +111,7 @@ class TestApi extends CustomerApi {
         expect(body['startsAt'], when);
         expect(body['providerId'], 'sam');
         expect(body['expectedTotal'], '250');
+        if (home) expect(body['visitAddress'], 'Main road gate 22');
         if (demo) {
           expect(body['demoPayment'], isTrue);
           booked = true;
@@ -222,6 +246,51 @@ void main() {
       expect(find.text('Sam'), findsNothing);
     });
   }
+  testWidgets(
+    'Save a place, service and professional, then book a home visit from Favorites',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = TestApi()
+        ..demo = true
+        ..home = true;
+      api.user.value = {'fullName': 'Customer', 'phone': '0912345678'};
+      await tester.pumpWidget(Qetaro(api: api));
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f.last);
+        await tester.pumpAndSettle();
+        await tester.tap(f.last);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.byTooltip('Save Lake Studio'));
+      await tap(find.text('Lake Studio'));
+      await tap(find.byTooltip('Save Haircut'));
+      await tap(find.byTooltip('Save Sam'));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tap(find.text('Favorites'));
+      expect(api.favorites, hasLength(3));
+      await tap(find.byTooltip('Remove Haircut from favorites'));
+      expect(api.favorites, hasLength(2));
+      await tap(find.text('Sam'));
+      await tap(find.text('Haircut'));
+      await tap(find.text('12:00 PM'));
+      await tap(find.text('Continue'));
+      expect(
+        find.text('Enter your area and a nearby landmark.'),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byType(TextField).last, 'Main road gate 22');
+      await tap(find.text('Continue'));
+      await tap(find.text('Pay & confirm (test)'));
+      expect(find.text('Booking confirmed'), findsOneWidget);
+    },
+  );
+
   for (final demo in [true, false]) {
     testWidgets('Sign in, book, move and cancel (demo = $demo)', (
       tester,

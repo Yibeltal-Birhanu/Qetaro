@@ -204,6 +204,7 @@ export default async function AppointmentsPage({
                       {appointment.serviceName} · {appointment.providerName}
                     </p>
                     <p className="tabular mt-0.5 text-micro text-ink-faint">
+                      {appointment.visitAddress && <span className="block break-words text-sm text-ink">Home visit · {appointment.visitAddress}</span>}
                       {appointment.reference} · {appointment.customerPhone}
                     </p>
                   </div>

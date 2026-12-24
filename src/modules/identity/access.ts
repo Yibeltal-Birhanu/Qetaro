@@ -14,6 +14,7 @@ export interface BusinessAccess {
   category: "CLINIC" | "SALON" | "BARBERSHOP" | "SPA";
   verificationStatus: string;
   role: MemberRole;
+  homeVisits: boolean;
   enabled: boolean;
   legacyAccess: boolean;
 }
@@ -37,7 +38,7 @@ export async function requireBusinessAccess(
   const member = await db.businessMember.findUnique({
     where: { businessId_userId: { businessId, userId } },
     select: { businessId: true, status: true, role: true, business: { select: {
-      name: true, slug: true, category: true, verificationStatus: true, legacyAccess: true, paidUntil: true,
+      name: true, slug: true, category: true, homeVisits: true, verificationStatus: true, legacyAccess: true, paidUntil: true,
     } } },
   });
 
@@ -56,6 +57,7 @@ export async function requireBusinessAccess(
     category: member.business.category,
     verificationStatus: member.business.verificationStatus,
     role: member.role,
+    homeVisits: member.business.homeVisits,
     enabled: canOperate(member.business),
     legacyAccess: member.business.legacyAccess,
   };
@@ -71,7 +73,7 @@ export const listMemberships = cache(async function listMemberships(userId: stri
   const members = await db.businessMember.findMany({
     where: { userId, status: "ACTIVE" },
     select: { businessId: true, status: true, role: true, business: { select: {
-      name: true, slug: true, category: true, verificationStatus: true, legacyAccess: true, paidUntil: true,
+      name: true, slug: true, category: true, homeVisits: true, verificationStatus: true, legacyAccess: true, paidUntil: true,
     } } },
     orderBy: { createdAt: "asc" },
   });
@@ -83,6 +85,7 @@ export const listMemberships = cache(async function listMemberships(userId: stri
     category: member.business.category,
     verificationStatus: member.business.verificationStatus,
     role: member.role,
+    homeVisits: member.business.homeVisits,
     enabled: canOperate(member.business),
     legacyAccess: member.business.legacyAccess,
   }));

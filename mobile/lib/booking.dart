@@ -89,7 +89,22 @@ class _BookingState extends State<Booking> {
     selection = null;
     times = fetch();
   });
+  final address = TextEditingController();
+  @override
+  void dispose() {
+    address.dispose();
+    super.dispose();
+  }
+
+  bool get homeVisit =>
+      widget.business['homeVisits'] == true && widget.original == null;
+
   Future<void> review() async {
+    if (homeVisit && address.text.trim().length < 8) {
+      notice(context, 'Enter your area and a nearby landmark.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
     if (widget.api.user.value == null) {
       await open<bool>(context, SignIn(widget.api));
       if (!mounted || widget.api.user.value == null) return;
@@ -146,6 +161,11 @@ class _BookingState extends State<Booking> {
                 color: paper,
               ),
               gap,
+              if (homeVisit)
+                Text(
+                  'Home visit · ${address.text.trim()}',
+                  style: title.copyWith(color: paper),
+                ),
               Text(
                 "Booking for ${widget.api.user.value?['fullName']} \u00b7 ${widget.api.user.value?['phone']}",
                 style: small.copyWith(color: Colors.white70),
@@ -201,6 +221,7 @@ class _BookingState extends State<Booking> {
         body: {
           'startsAt': when,
           if (!moving) ...{
+            if (homeVisit) 'visitAddress': address.text.trim(),
             'providerId': provider['id'],
             'serviceId': service['id'],
             'branchId': widget.branch['id'],
@@ -347,7 +368,7 @@ class _BookingState extends State<Booking> {
             for (final person in providers)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: avatar(person['displayName']),
+                leading: portrait(widget.api, person),
                 title: Text(person['displayName'], style: title),
                 subtitle: Text(
                   [
@@ -459,12 +480,29 @@ class _BookingState extends State<Booking> {
               ],
             ),
             gap,
+            if (homeVisit) ...[
+              TextField(
+                controller: address,
+                maxLength: 300,
+                minLines: 1,
+                maxLines: 3,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: 'Home visit address',
+                  hintText: 'Area, street, house and landmark',
+                  helperMaxLines: 3,
+                  helperText:
+                      "Service area · ${widget.branch['area']}. Shared only with the booked team.",
+                ),
+              ),
+              gap,
+            ],
             Text(role, style: small),
             const SizedBox(height: 7),
             panel(
               Row(
                 children: [
-                  avatar(provider['displayName']),
+                  portrait(widget.api, provider),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

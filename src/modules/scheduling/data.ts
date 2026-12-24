@@ -34,6 +34,7 @@ export interface ProviderDayData {
     name: string;
     slug: string;
     category: "CLINIC" | "SALON" | "BARBERSHOP" | "SPA";
+    homeVisits: boolean;
     verificationStatus: string;
   };
   settings: {
@@ -173,6 +174,7 @@ export async function loadProviderDay(
       name: employee.branch.business.name,
       slug: employee.branch.business.slug,
       category: employee.branch.business.category,
+      homeVisits: employee.branch.business.homeVisits,
       verificationStatus: employee.branch.business.verificationStatus,
     },
     settings,

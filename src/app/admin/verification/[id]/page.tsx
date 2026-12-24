@@ -45,7 +45,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
       <Link href="/admin/verification" className="text-sm font-medium text-brand">← All applications</Link>
       <div className="my-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">{categoryLabel(business.category)} · Applied {date(business.createdAt)}</p>
+          <p className="eyebrow">{business.homeVisits && "Independent · Home visits · "}{categoryLabel(business.category)} · Applied {date(business.createdAt)}</p>
           <h1 className="display mt-2 text-3xl">{business.name}</h1>
         </div>
       </div>

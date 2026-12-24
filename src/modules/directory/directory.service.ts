@@ -1,5 +1,6 @@
 import "server-only";
 
+import { visiblePhoto, photoFields } from "./photos";
 import { demoPayments } from "@/modules/billing/mode";
 import { publicAccess } from "@/modules/billing/plans";
 import { db } from "@/lib/db";
@@ -7,6 +8,8 @@ import { notFound } from "@/lib/errors";
 import { formatMoney } from "@/lib/datetime";
 
 export interface BusinessListItem {
+  homeVisits: boolean;
+  coverId: string | null;
   id: string;
   name: string;
   slug: string;
@@ -22,6 +25,7 @@ export interface BusinessListItem {
 export interface BusinessSearchParams {
   q?: string;
   category?: "CLINIC" | "SALON" | "BARBERSHOP" | "SPA";
+  homeVisits?: boolean;
   limit?: number;
 }
 
@@ -32,12 +36,14 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
   const businesses = await db.business.findMany({
     where: {
       AND: [publicAccess()],
+      homeVisits: params.homeVisits,
       ...(params.category ? { category: params.category } : {}),
       branches: { some: { isActive: true } },
       ...(q
         ? {
             OR: [
               { name: { contains: q, mode: "insensitive" } },
+              { branches: { some: { isActive: true, employees: { some: { active: true, displayName: { contains: q, mode: "insensitive" } } } } } },
               { description: { contains: q, mode: "insensitive" } },
               { branches: { some: { area: { contains: q, mode: "insensitive" } } } },
               {
@@ -54,6 +60,7 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
         : {}),
     },
     include: {
+      photos: { where: visiblePhoto, orderBy: { createdAt: "desc" }, select: { id: true, kind: true } },
       branches: {
         where: { isActive: true },
         orderBy: { createdAt: "asc" },
@@ -82,6 +89,8 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
     return [
       {
         id: business.id,
+        homeVisits: business.homeVisits,
+        coverId: (business.photos.find(p => p.kind === (business.homeVisits ? "PORTRAIT" : "SHOP")) ?? business.photos[0])?.id ?? null,
         name: business.name,
         slug: business.slug,
         category: business.category,
@@ -100,6 +109,8 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
 }
 
 export interface BusinessProfile {
+  homeVisits: boolean;
+  gallery: { id: string; employeeId: string | null; kind: string; caption: string }[];
   demoPayments: boolean;
   id: string;
   name: string;
@@ -125,6 +136,7 @@ export interface BusinessProfile {
       providerIds: string[];
     }[];
     providers: {
+      photoId: string | null;
       id: string;
       displayName: string;
       title: string | null;
@@ -138,6 +150,7 @@ export async function getBusinessProfile(slug: string): Promise<BusinessProfile>
   const business = await db.business.findFirst({
     where: { slug, ...publicAccess() },
     include: {
+      photos: { where: visiblePhoto, orderBy: { createdAt: "desc" }, select: photoFields },
       branches: {
         where: { isActive: true },
         orderBy: { createdAt: "asc" },
@@ -167,6 +180,8 @@ export async function getBusinessProfile(slug: string): Promise<BusinessProfile>
   if (!business) throw notFound("That business could not be found.");
 
   return {
+    homeVisits: business.homeVisits,
+    gallery: business.photos.filter(p => p.kind !== "PORTRAIT"),
     demoPayments: demoPayments(),
     id: business.id,
     name: business.name,
@@ -196,7 +211,9 @@ export async function getBusinessProfile(slug: string): Promise<BusinessProfile>
         currency: service.currency,
         providerIds: service.employeeServices.map((es) => es.employeeId),
       })),
-      providers: branch.employees,
+      providers: branch.employees.map(person => ({ ...person,
+        photoId: business.photos.find(p => p.kind === "PORTRAIT" && p.employeeId === person.id)?.id ?? null,
+      })),
     })),
   };
 }

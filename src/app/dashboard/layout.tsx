@@ -47,7 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <Workspace
       home="/dashboard"
-      navigation={<DashboardNav category={business.category} billing={!business.legacyAccess && business.role === "OWNER"} />}
+      navigation={<DashboardNav homeVisits={business.homeVisits} category={business.category} billing={!business.legacyAccess && business.role === "OWNER"} />}
       identity={
         <>
           <div className="min-w-0">

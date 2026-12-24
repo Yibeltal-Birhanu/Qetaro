@@ -13,6 +13,7 @@ const bodySchema = z.object({
   serviceId: z.string().uuid("Choose a service."),
   customerPhone: z.string().trim().min(7).max(24),
   startsAt: z.string().datetime({ offset: true, message: "Choose a valid time." }),
+  visitAddress: z.string().trim().min(8).max(300).optional(),
   customerNote: z.string().trim().max(300).optional().or(z.literal("")),
 });
 
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
       serviceId: body.serviceId,
       branchId: null,
       startsAt: new Date(body.startsAt),
+      visitAddress: body.visitAddress,
       customerNote: body.customerNote?.trim() || null,
     });
 

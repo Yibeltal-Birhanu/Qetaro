@@ -8,6 +8,7 @@ part 'explore.dart';
 part 'booking.dart';
 part 'payment.dart';
 part 'account.dart';
+part 'favorites.dart';
 
 const ink = Color(0xff1e1e20),
     accent = Color(0xffce4026),
@@ -179,6 +180,7 @@ Widget dock(int tab, ValueChanged<int> select) {
       Icons.calendar_today_outlined,
       Icons.calendar_month_rounded,
     ),
+    ('Favorites', Icons.favorite_border, Icons.favorite),
     ('Account', Icons.person_outline_rounded, Icons.person_rounded),
   ];
   return SafeArea(
@@ -203,7 +205,7 @@ Widget dock(int tab, ValueChanged<int> select) {
           children: [
             for (final (i, item) in tabs.indexed)
               Expanded(
-                flex: i == 1 ? 13 : 10,
+                flex: i == 1 ? 16 : 10,
                 child: Semantics(
                   selected: i == tab,
                   button: true,
@@ -305,7 +307,23 @@ class _HomeState extends State<Home> {
   @override
   void initState() {
     super.initState();
-    unawaited(restore);
+    widget.api.user.addListener(onAccount);
+    unawaited(
+      restore.then((_) {
+        if (mounted) onAccount();
+      }),
+    );
+  }
+
+  void onAccount() {
+    widget.api.saved.value = [];
+    unawaited(widget.api.refreshFavorites());
+  }
+
+  @override
+  void dispose() {
+    widget.api.user.removeListener(onAccount);
+    super.dispose();
   }
 
   void select(int i) => setState(() => tab = i);
@@ -326,6 +344,10 @@ class _HomeState extends State<Home> {
                 else
                   const SizedBox.shrink(),
                 if (tab == 2)
+                  Favorites(api, () => select(1))
+                else
+                  const SizedBox.shrink(),
+                if (tab == 3)
                   Personal(api, false, restore, () => select(1))
                 else
                   const SizedBox.shrink(),

@@ -323,6 +323,7 @@ export async function listAppointmentsForBusiness(
       startsAt: appointment.startsAt.toISOString(),
       endsAt: appointment.endsAt.toISOString(),
       customerName: appointment.customer.fullName,
+      visitAddress: appointment.visitAddress,
       customerPhone: appointment.customer.phone,
       serviceName: appointment.service.name,
       servicePrice: appointment.deposit?.total.toFixed(2) ?? appointment.service.price?.toString() ?? null,

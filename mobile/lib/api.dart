@@ -35,6 +35,43 @@ class CustomerApi {
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 8);
   final user = ValueNotifier<Data?>(null);
   String? _token;
+  final saved = ValueNotifier<List<Data>>([]);
+  String? savedError;
+  int _revision = 0;
+  bool isSaved(String kind, String id) =>
+      saved.value.any((item) => item['kind'] == kind && item['id'] == id);
+  Future<void> refreshFavorites() async {
+    final revision = ++_revision;
+    savedError = null;
+    if (user.value == null) {
+      saved.value = [];
+      return;
+    }
+    try {
+      final data = await call('customer/favorites');
+      if (revision == _revision) saved.value = rows(data['favorites']);
+    } on Failure catch (error) {
+      if (revision == _revision) {
+        savedError = error.message;
+        saved.value = [...saved.value];
+      }
+    }
+  }
+
+  Future<void> toggleFavorite(String kind, String id) async {
+    final account = user.value;
+    if (savedError != null) await refreshFavorites();
+    if (user.value != account || account == null) return;
+    if (savedError != null) throw Failure(savedError!);
+    final revision = ++_revision;
+    final result = await call(
+      'customer/favorites',
+      body: {'kind': kind, 'id': id, 'saved': !isSaved(kind, id)},
+    );
+    if (account == user.value && revision == _revision) {
+      saved.value = rows(result['favorites']);
+    }
+  }
 
   Future<bool> openCheckout(String url) async {
     final uri = Uri.parse(url);

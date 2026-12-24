@@ -25,42 +25,50 @@ const categories = {
   ),
 };
 
-Widget cover(Data b, {bool detail = false}) {
+Widget cover(CustomerApi api, Data b, {bool detail = false}) {
   final c = categories[b['category']]!;
   return AspectRatio(
     aspectRatio: detail ? 2.15 : 2.65,
     child: Stack(
       fit: StackFit.expand,
       children: [
-        ColorFiltered(
-          colorFilter: const ColorFilter.matrix([
-            .38,
-            .52,
-            .10,
-            0,
-            0,
-            .16,
-            .74,
-            .10,
-            0,
-            0,
-            .16,
-            .52,
-            .32,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-          ]),
-          child: Image.asset(
-            'assets/${c.$3}.jpg',
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
+        if (b['coverId'] != null)
+          photo(
+            api,
+            b['coverId'],
+            fallback: Image.asset('assets/${c.$3}.jpg', fit: BoxFit.cover),
+          )
+        else
+          ColorFiltered(
+            colorFilter: const ColorFilter.matrix([
+              .38,
+              .52,
+              .10,
+              0,
+              0,
+              .16,
+              .74,
+              .10,
+              0,
+              0,
+              .16,
+              .52,
+              .32,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+            ]),
+            child: Image.asset(
+              'assets/${c.$3}.jpg',
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+            ),
           ),
-        ),
+        Positioned(right: 10, top: 8, child: Heart(api, 'business', b)),
         Align(
           alignment: Alignment.bottomLeft,
           child: Container(
@@ -102,11 +110,13 @@ class Explore extends StatefulWidget {
 class _ExploreState extends State<Explore> {
   final search = TextEditingController();
   Timer? debounce;
+  bool homeOnly = false;
   String filter = '';
   late Future<Data> items = fetch();
   Future<Data> fetch() => widget.api.call(
     'customer/businesses',
     query: {
+      if (homeOnly) 'homeVisits': 'true',
       if (filter.isNotEmpty) 'category': filter,
       if (search.text.trim().isNotEmpty) 'q': search.text.trim(),
     },
@@ -252,14 +262,33 @@ class _ExploreState extends State<Explore> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 14),
-          child: Text(
-            search.text.trim().isEmpty
-                ? filter.isEmpty
-                      ? 'Explore Hawassa'
-                      : categories[filter]!.$5
-                : 'Search results',
-            style: heading,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                search.text.trim().isEmpty
+                    ? filter.isEmpty
+                          ? 'Explore Hawassa'
+                          : categories[filter]!.$5
+                    : 'Search results',
+                style: heading,
+              ),
+              FilterChip(
+                avatar: Icon(
+                  Icons.home_outlined,
+                  size: 18,
+                  color: homeOnly ? paper : ink,
+                ),
+                label: choiceLabel(homeOnly, 'Home visits'),
+                selected: homeOnly,
+                onSelected: (value) {
+                  homeOnly = value;
+                  reload();
+                },
+              ),
+            ],
           ),
         ),
         result(items, reload, (data) {
@@ -311,7 +340,7 @@ class _ExploreState extends State<Explore> {
           child: InkWell(
             child: Column(
               children: [
-                cover(b),
+                cover(widget.api, b),
                 Padding(
                   padding: const EdgeInsets.all(15),
                   child: Row(
@@ -341,7 +370,7 @@ class _ExploreState extends State<Explore> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              b['area'] ?? b['address'] ?? 'Hawassa',
+                              "${b['homeVisits'] == true ? 'Home visits · ' : ''}${b['area'] ?? b['address'] ?? 'Hawassa'}",
                               style: small,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -397,13 +426,20 @@ String cost(Data s) =>
 class Profile extends StatefulWidget {
   final CustomerApi api;
   final Data business;
-  const Profile(this.api, this.business, {super.key});
+  final Data? favorite;
+  const Profile(this.api, this.business, {super.key, this.favorite});
   @override
   State<Profile> createState() => _ProfileState();
 }
 
 class _ProfileState extends State<Profile> {
-  int index = 0;
+  int? index;
+  late String? selectedPerson = widget.favorite?['kind'] == 'provider'
+      ? widget.favorite!['id']
+      : null;
+  late String? selectedService = widget.favorite?['kind'] == 'service'
+      ? widget.favorite!['id']
+      : null;
   late Future<Data> profile = fetch();
   Future<Data> fetch() => widget.api.call(
     "customer/businesses/${Uri.encodeComponent(widget.business['slug'])}",
@@ -420,13 +456,36 @@ class _ProfileState extends State<Profile> {
         (b) {
           final branches = rows(b['branches']);
           if (branches.isEmpty) return feedbackBox('No branches available.');
-          final branch = branches[index];
+          final current =
+              index ??
+              math.max(
+                0,
+                branches.indexWhere(
+                  (x) => x['id'] == widget.favorite?['branchId'],
+                ),
+              );
+          final branch = branches[current];
+          final people = rows(branch['providers']);
+          final services = rows(branch['services'])
+              .where(
+                (s) =>
+                    (selectedPerson == null ||
+                        s['providerIds'].contains(selectedPerson)) &&
+                    (selectedService == null || s['id'] == selectedService),
+              )
+              .toList();
           return ListView(
             padding: gutter,
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: cover(b, detail: true),
+                child: cover(widget.api, {
+                  ...b,
+                  'coverId':
+                      rows(b['gallery'] ?? []).firstOrNull?['id'] ??
+                      widget.business['coverId'] ??
+                      rows(branch['providers']).firstOrNull?['photoId'],
+                }, detail: true),
               ),
               gap,
               Row(
@@ -451,27 +510,72 @@ class _ProfileState extends State<Profile> {
               gap,
               if (branches.length > 1)
                 DropdownButtonFormField<int>(
-                  initialValue: index,
+                  initialValue: current,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Branch'),
                   items: [
                     for (final (i, item) in branches.indexed)
                       DropdownMenuItem(value: i, child: Text(item['name'])),
                   ],
-                  onChanged: (v) => setState(() => index = v!),
+                  onChanged: (v) => setState(() {
+                    index = v!;
+                    selectedPerson = null;
+                    selectedService = null;
+                  }),
                 ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.place_outlined),
-                title: Text(branch['name']),
+                title: Text(
+                  b['homeVisits'] == true
+                      ? "Home visits · ${branch['area']}"
+                      : branch['name'],
+                ),
                 subtitle: Text("${branch['address']}\n${b['phone']}"),
               ),
               gap,
+              portfolio(widget.api, b, branch),
+              if (selectedPerson != null || selectedService != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() {
+                      selectedPerson = null;
+                      selectedService = null;
+                    }),
+                    icon: const Icon(Icons.close),
+                    label: const Text('Show all services'),
+                  ),
+                ),
               Text(categories[b['category']]!.$5, style: heading),
               gap,
-              if (rows(branch['services']).isEmpty)
-                feedbackBox('No services listed yet.'),
-              for (final s in rows(branch['services'])) service(b, branch, s),
+              if (services.isEmpty) feedbackBox('No services listed yet.'),
+              for (final s in services) service(b, branch, s),
+              if (people.isNotEmpty) ...[
+                gap,
+                const Text('Meet your professionals', style: heading),
+                for (final person in people)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: portrait(widget.api, person),
+                    title: Text(person['displayName']),
+                    selected: person['id'] == selectedPerson,
+                    subtitle: Text(
+                      [
+                        person['specialty'] ?? categories[b['category']]!.$4,
+                        person['bio'],
+                        'See services',
+                      ].whereType<String>().join(' · '),
+                    ),
+                    trailing: Heart(widget.api, 'provider', person),
+                    onTap: () => setState(() {
+                      selectedPerson = person['id'] == selectedPerson
+                          ? null
+                          : person['id'];
+                      selectedService = null;
+                    }),
+                  ),
+              ],
             ],
           );
         },
@@ -482,6 +586,9 @@ class _ProfileState extends State<Profile> {
     final payment = quote(s);
     final providers = teamFor(branch, s);
     if (payment == null) providers.clear();
+    if (selectedPerson != null) {
+      providers.removeWhere((p) => p['id'] != selectedPerson);
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: panel(
@@ -515,6 +622,7 @@ class _ProfileState extends State<Profile> {
                 ],
               ),
             ),
+            Heart(widget.api, 'service', s),
             if (providers.isNotEmpty)
               const CircleAvatar(
                 radius: 17,

@@ -6,7 +6,7 @@ import { FileCheck2 } from "lucide-react";
 import { idFileMessage, maxIdBytes } from "@/lib/id-upload";
 import { Field, Input } from "@/components/ui/field";
 
-export function IdentityFields() {
+export function IdentityFields({ individual = false }: { individual?: boolean }) {
   const [preview, setPreview] = useState("");
   const [error, setError] = useState("");
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -17,9 +17,9 @@ export function IdentityFields() {
         <FileCheck2 className="size-5 text-brand" aria-hidden="true" /> Owner verification
       </legend>
       <p className="text-sm text-ink-soft">Only platform administrators can open these documents for review. Your TIN and ID photo stay off your public profile.</p>
-      <Field id="tin" label="Business tax identification number (TIN)" hint="Enter all 10 digits, including leading zeros.">
+      <Field id="tin" label={individual ? "TIN (optional for individuals)" : "Business tax identification number (TIN)"} hint="Enter all 10 digits, including leading zeros.">
         <Input name="tin" id="tin" inputMode="numeric" pattern="[0-9]{10}" maxLength={10}
-          autoComplete="off" required aria-describedby="tin-hint" />
+          autoComplete="off" required={!individual} aria-describedby="tin-hint" />
       </Field>
       <Field id="idPhoto" label="Photo of the owner’s ID" error={error}
         hint="Upload a clear JPEG or PNG up to 5 MB. Large photos are resized on your device. Keep all four corners visible.">

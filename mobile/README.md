@@ -4,7 +4,7 @@ Flutter app for Android and iOS. Customers can browse the verified Hawassa direc
 
 ## Customer app preview
 
-Sample data is shown below. The four locally bundled [barbershop](https://images.unsplash.com/photo-1585747860715-2ba37e788b70), [salon](https://images.unsplash.com/photo-1560066984-138dadb4c035), [spa](https://images.unsplash.com/photo-1544161515-4ab6ce6db874) and [clinic](https://images.unsplash.com/photo-1505751172876-fa1923c5c528) photos from Unsplash illustrate categories. Individual business photos are not yet provided by the API.
+Sample data is shown below. The four locally bundled [barbershop](https://images.unsplash.com/photo-1585747860715-2ba37e788b70), [salon](https://images.unsplash.com/photo-1560066984-138dadb4c035), [spa](https://images.unsplash.com/photo-1544161515-4ab6ce6db874) and [clinic](https://images.unsplash.com/photo-1505751172876-fa1923c5c528) photos from Unsplash illustrate categories. The app uses these as fallbacks until the business publishes photos in Dashboard → Gallery. Customers can tap a heart to save businesses, services and individual professionals. [Open the Favorites preview](screens/favorites.png).
 
 | Explore | Service selection | Booking |
 | --- | --- | --- |

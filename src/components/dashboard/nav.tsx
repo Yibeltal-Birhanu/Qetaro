@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Images,
   BarChart3,
   CalendarDays,
   ClipboardList,
@@ -26,17 +27,18 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard/reports", label: "Reports", icon: BarChart3 },
   { href: "/dashboard/services", label: "Services", icon: Wrench },
   { href: "/dashboard/team", label: "Team", icon: Users },
+  { href: "/dashboard/gallery", label: "Gallery", icon: Images },
   { href: "/dashboard/settings", label: "Settings", icon: Settings2 },
 ];
 
-export function DashboardNav({ category, billing }: { category: BusinessCategory; billing: boolean }) {
+export function DashboardNav({ category, billing, homeVisits }: { homeVisits: boolean; category: BusinessCategory; billing: boolean }) {
   const type = businessTypes[category];
   const items = ITEMS.map((item) => {
     if (item.href === "/dashboard/team") return { ...item, label: type.team };
     if (item.href === "/dashboard/services") return { ...item, label: type.services };
     return item;
   });
-  if (supportsWalkInQueue(category)) {
+  if (!homeVisits && supportsWalkInQueue(category)) {
     items.splice(2, 0, { href: "/dashboard/queue", label: "Walk-ins", icon: ListOrdered });
   }
   if (billing) items.push({ href: "/business", label: "Subscription", icon: CreditCard });

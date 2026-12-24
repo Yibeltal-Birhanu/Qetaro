@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
@@ -24,13 +25,15 @@ const categories = [
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; home?: string }>;
 }) {
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const selected = categories.find((item) => item.value === params.category) ?? categories[0];
-  const filtered = Boolean(q || selected.value);
+  const home = params.home === "1";
+  const filtered = Boolean(q || selected.value || home);
   const businesses = await searchBusinesses({
+    homeVisits: home || undefined,
     q: q || undefined,
     category: selected.value || undefined,
   }).catch((error) => {
@@ -57,7 +60,7 @@ export default async function HomePage({
               name="q"
               aria-label="Search by business, service or area"
               defaultValue={q}
-              placeholder="Name or service"
+              placeholder="Business, professional or service"
               className="h-11 min-w-0 flex-1 rounded-control px-1 text-base sm:px-2 placeholder:text-ink-faint"
             />
             <button name="category" value={selected.value} className={buttonClass({ size: "lg", className: "px-3 sm:px-6" })}>
@@ -82,6 +85,11 @@ export default async function HomePage({
             </button>
           ))}
         </div>
+        {home && <input type="hidden" name="home" value="1" />}
+        <Link href={{ pathname: "/", query: { q, category: selected.value, ...(home ? {} : { home: "1" }) }, hash: "directory" }}
+          className="mt-4 inline-flex items-center gap-2 rounded-control bg-brand-soft px-4 py-2 text-sm font-medium text-brand">
+          {home ? "Home visits only · Clear" : "Show home visits only"}
+        </Link>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-7 pb-3">
           <h2 id="results-heading" className="min-w-0 text-xl font-semibold tracking-tight break-words sm:text-2xl">
             {q ? `Results for “${q}”` : selected.value ? selected.label : "Businesses in Hawassa"}
@@ -118,14 +126,14 @@ export default async function HomePage({
                       BARBERSHOP: "bg-brand-soft text-brand",
                       SPA: "bg-warning-soft text-warning",
                     }[business.category])}>
-                      <Icon aria-hidden="true" className="size-5 sm:size-7" />
+                      {business.coverId ? <Image unoptimized width={64} height={64} alt="" className="size-full rounded-surface object-cover" src={"/api/v1/photos/" + business.coverId} /> : <Icon aria-hidden="true" className="size-5 sm:size-7" />}
                     </span>
                     <div className="min-w-0 break-words">
                       <h3 className="text-title font-semibold tracking-tight group-hover:text-brand sm:text-xl">
                         {business.name} <BadgeCheck aria-label="Verified business" role="img" className="inline size-4 text-brand" />
                       </h3>
                       <p className="mt-1 text-sm text-ink-soft">
-                        {categoryLabel(business.category)} · {business.area || business.address} · {business.serviceCount} {business.serviceCount === 1 ? "service" : "services"}
+                        {business.homeVisits && <strong className="text-brand">Home visits · </strong>}{categoryLabel(business.category)} · {business.area || business.address} · {business.serviceCount} {business.serviceCount === 1 ? "service" : "services"}
                       </p>
                       {business.description && (
                         <p className="mt-1 hidden max-w-2xl text-sm text-ink-faint sm:block">{business.description}</p>
@@ -148,7 +156,7 @@ export default async function HomePage({
             <h2 className="text-title font-semibold">Run a business in Hawassa?</h2>
             <p className="mt-1 text-sm text-ink-soft">Set up your services, staff and booking hours.</p>
           </div>
-          <Link href="/business" className={buttonClass()}>Register a business</Link>
+          <Link href="/business" className={buttonClass()}>Register a business or offer home visits</Link>
         </div>
       </section>
     </form>

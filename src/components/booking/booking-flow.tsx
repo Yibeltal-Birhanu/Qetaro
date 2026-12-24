@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import Link from "next/link";
 import {
@@ -39,6 +40,7 @@ export interface BookingService {
 }
 
 export interface BookingProvider {
+  photoId?: string | null;
   id: string;
   displayName: string;
   title: string | null;
@@ -134,6 +136,7 @@ interface BookingResult {
 }
 
 export function BookingFlow({
+  homeVisits, preferredProvider,
   demoPayments,
   business,
   branch,
@@ -143,6 +146,7 @@ export function BookingFlow({
   initialDateKey,
   user,
 }: {
+  homeVisits: boolean; preferredProvider?: string;
   demoPayments: boolean;
   business: { name: string; slug: string; category: string };
   branch: { id: string; name: string; address: string; area: string | null; timezone: string };
@@ -154,7 +158,7 @@ export function BookingFlow({
 }) {
   const [step, setStep] = useState<Step>(1);
   const [serviceId, setServiceId] = useState(initialServiceId);
-  const [providerId, setProviderId] = useState("");
+  const [providerId, setProviderId] = useState(preferredProvider && services.find(s => s.id === initialServiceId)?.providerIds.includes(preferredProvider) ? preferredProvider : "");
   const [dateKey, setDateKey] = useState(initialDateKey);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [slots, setSlots] = useState<AvailabilityResponse | null>(null);
@@ -178,7 +182,7 @@ export function BookingFlow({
   const due = (Math.ceil(cents / 2) / 100).toFixed(2);
   const balance = (Math.floor(cents / 2) / 100).toFixed(2);
   const returnPath = "/b/" + business.slug + "/book?" + new URLSearchParams({
-    service: serviceId, provider: providerId, time: selectedSlot ?? "", date: dateKey,
+    branch: branch.id, service: serviceId, provider: providerId, time: selectedSlot ?? "", date: dateKey,
   });
   const eligibleProviders = useMemo(
     () =>
@@ -251,7 +255,7 @@ export function BookingFlow({
 
   function chooseService(id: string) {
     setServiceId(id);
-    setProviderId("");
+    setProviderId(preferredProvider && services.find(s => s.id === id)?.providerIds.includes(preferredProvider) ? preferredProvider : "");
     setSelectedSlot(null);
   }
 
@@ -268,7 +272,7 @@ export function BookingFlow({
         expectedTotal: service.price,
         demoPayment: demoPayments && cents > 0,
         idempotencyKey: idempotencyKey.current,
-        customerNote: note.trim() || undefined,
+        ...(homeVisits ? { visitAddress: note.trim() } : { customerNote: note.trim() || undefined }),
       });
       if (booking.deposit) {
         window.location.assign(booking.deposit.checkoutUrl ?? "/appointments");
@@ -510,7 +514,7 @@ export function BookingFlow({
                         aria-hidden="true"
                         className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ui font-semibold text-ink-soft"
                       >
-                        {initials(item.displayName)}
+                        {item.photoId ? <Image unoptimized width={40} height={40} alt="" src={"/api/v1/photos/" + item.photoId} className="size-full rounded-full object-cover" /> : initials(item.displayName)}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-ink">
@@ -689,7 +693,7 @@ export function BookingFlow({
                   htmlFor="customer-note"
                   className="block text-ui font-medium text-ink"
                 >
-                  Note for the branch <span className="font-normal text-ink-faint">(optional)</span>
+                  {homeVisits ? "Home visit address · Shared with your booked team" : "Note for the branch (optional)"}
                 </label>
                 <Textarea
                   id="customer-note"
@@ -697,7 +701,7 @@ export function BookingFlow({
                   onChange={(event) => setNote(event.target.value)}
                   maxLength={300}
                   rows={3}
-                  placeholder="Anything they should know before you arrive"
+                  placeholder={homeVisits ? "Area, street, house number and landmark" : "Anything they should know before you arrive"}
                   className="mt-1.5"
                 />
                 <p className="tabular mt-1 text-micro text-ink-faint">{note.length}/300</p>
@@ -752,7 +756,7 @@ export function BookingFlow({
               <ArrowRight aria-hidden="true" className="size-4" />
             </Button>
           ) : (
-            <Button onClick={confirm} loading={submitting} disabled={!user || !priced}>
+            <Button onClick={confirm} loading={submitting} disabled={!user || !priced || (homeVisits && note.trim().length < 8)}>
               {submitting ? "Holding your slot" : cents > 0 && demoPayments ? "Pay & confirm (test)" : cents > 0 ? "Pay ETB " + due + " with Chapa" : "Confirm booking"}
             </Button>
           )}

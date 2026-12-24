@@ -62,6 +62,7 @@ export function SiteHeader({ user, staff }: {
         <>
           <NavLink href="/">Find a business</NavLink>
           <NavLink href="/appointments">My appointments</NavLink>
+          {user && !user.isPlatformAdmin && <NavLink href="/favorites">Favorites</NavLink>}
         </>
       )}
       {staff && <NavLink href="/dashboard" matchPrefix>Dashboard</NavLink>}

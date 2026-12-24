@@ -31,11 +31,13 @@ function toIso(dateKey: string, time: string, timezone: string): string | null {
 }
 
 export function NewBookingDialog({
+  homeVisits,
   dateKey,
   timezone,
   providers,
   services,
 }: {
+  homeVisits: boolean;
   dateKey: string;
   timezone: string;
   providers: CalendarProviderOption[];
@@ -90,7 +92,7 @@ export function NewBookingDialog({
         serviceId: service.id,
         customerPhone: phone,
         startsAt,
-        customerNote: note,
+        ...(homeVisits ? { visitAddress: note } : { customerNote: note }),
       });
       setOpen(false);
       reset();
@@ -196,9 +198,11 @@ export function NewBookingDialog({
             />
           </Field>
 
-          <Field id="staff-note" label="Note" hint="Optional. Visible to the team only.">
+          <Field id="staff-note" label={homeVisits ? "Visit address" : "Note"} hint={homeVisits ? "Include a landmark. Visible to the customer and team." : "Optional. Visible to the team only."}>
             <Textarea
               id="staff-note"
+              required={homeVisits}
+              minLength={homeVisits ? 8 : undefined}
               rows={2}
               maxLength={300}
               value={note}

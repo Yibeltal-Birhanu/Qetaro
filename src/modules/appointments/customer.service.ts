@@ -27,6 +27,7 @@ function mapAppointment(
     status: string;
     startsAt: Date;
     endsAt: Date;
+    visitAddress: string | null;
     branch: {
       id: string;
       name: string;
@@ -34,6 +35,7 @@ function mapAppointment(
       timezone: string;
       business: {
         name: string;
+        homeVisits: boolean;
         slug: string;
         settings: { cancellationCutoffMinutes: number; cancellationPolicyText: string | null } | null;
       };
@@ -67,7 +69,7 @@ function mapAppointment(
     branch: {
       id: appointment.branch.id,
       name: appointment.branch.name,
-      address: appointment.branch.address,
+      address: appointment.branch.business.homeVisits && appointment.visitAddress ? appointment.visitAddress : appointment.branch.address,
       timezone: appointment.branch.timezone,
     },
     provider: appointment.employee,
@@ -94,6 +96,7 @@ const includeShape = {
       business: {
         select: {
           name: true,
+          homeVisits: true,
           slug: true,
           settings: {
             select: { cancellationCutoffMinutes: true, cancellationPolicyText: true },

@@ -1,3 +1,7 @@
+import { favorites, setFavorite } from "@/modules/directory/favorites";
+import { managePhoto } from "@/modules/directory/photos";
+import { getBusinessProfile } from "@/modules/directory/directory.service";
+import { listCustomerAppointments } from "@/modules/appointments/customer.service";
 import { startDeposit, verifyDeposit } from "@/modules/appointments/deposits";
 import { cancelAppointment, createAppointment, rescheduleAppointment } from "@/modules/appointments/booking";
 import { getProviderAvailability } from "@/modules/scheduling/scheduling.service";
@@ -40,7 +44,7 @@ afterEach(async () => {
   users.length = 0;
 });
 
-async function setup(category: "SPA" | "CLINIC") {
+async function setup(category: "SPA" | "CLINIC" | "BARBERSHOP", home = false) {
   const name = randomUUID();
   const user = await db.user.create({ data: {
     fullName: "Test Owner", phone: name.slice(0, 18), passwordHash: "unused",
@@ -52,6 +56,12 @@ async function setup(category: "SPA" | "CLINIC") {
     duration: "45", price: "", weekday: "1", open: "08:00", close: "17:00" };
   for (const [key, value] of Object.entries(values)) data.set(key, value);
   await attachIdentity(data);
+  if (home) {
+    data.set("homeVisits", "on");
+    data.delete("address");
+    data.delete("tin");
+    data.set("price", "350");
+  }
   await applyForBusiness(user.id, data);
   await expect(applyForBusiness(user.id, data)).rejects.toMatchObject({ status: 409 });
   const business = await db.business.findFirstOrThrow({ where: { name } });
@@ -275,4 +285,69 @@ it("holds a slot, verifies a half deposit once, and keeps payment records throug
   mock.mockResolvedValueOnce(response({ ...verified, tx_ref: late.deposit.id, reference: randomUUID() }));
   expect(await verifyDeposit(late.deposit.id)).toMatchObject({ status: "REVIEW" });
   expect((await availability()).slots).toContainEqual(slots[0]);
+});
+
+it("keeps home addresses private, isolates favorites and restricts publishing photos", async () => {
+  vi.stubEnv("QETARO_PAYMENT_MODE", "demo");
+  vi.stubEnv("CHAPA_SECRET_KEY", "");
+  const { owner, id, name } = await setup("BARBERSHOP", true);
+  const other = await setup("SPA");
+  const reviewer = await db.user.create({ data: { fullName: "Reviewer", isPlatformAdmin: true,
+    phone: randomUUID().slice(0,18), passwordHash: "unused" } });
+  const client = await db.user.create({ data: { fullName: "Client", phone: randomUUID().slice(0,18), passwordHash: "unused" } });
+  users.push(reviewer.id,client.id);
+  const doc = await viewIdentity(id, reviewer.id);
+  expect(doc.tin).toBe("");
+  expect(doc.image).toMatch(/^data:image\/jpeg;base64,\/9j/);
+  await expect(setFavorite(client.id,{kind:"business",id,saved:true})).rejects.toThrow();
+  await approveBusiness(id,reviewer.id,doc.revision);
+  const [entry] = await searchBusinesses({q:name,homeVisits:true});
+  expect(entry?.homeVisits).toBe(true);
+  const profile = await getBusinessProfile(entry!.slug);
+  const branch = profile.branches[0]!;
+  const providerId = branch.providers[0]!.id;
+  const serviceId = branch.services[0]!.id;
+  const photos = new FormData();
+  photos.set("kind","PORTRAIT");
+  photos.set("employeeId",providerId);
+  photos.set("photo",new File(["invalid"],"bad.png",{type:"image/png"}));
+  await expect(managePhoto(owner,photos)).rejects.toThrow("readable");
+  const pixels = await sharp({create:{width:400,height:300,channels:3,background:"#223344"}}).png().toBuffer();
+  photos.set("photo",new File([new Uint8Array(pixels)],"test.png",{type:"image/png"}));
+  await expect(managePhoto(client.id,photos)).rejects.toThrow();
+  await db.business.update({where:{id:other.id},data:{verificationStatus:"APPROVED"}});
+  await expect(managePhoto(other.owner,photos)).rejects.toThrow();
+  await managePhoto(owner,photos);
+  await managePhoto(owner,photos);
+  photos.set("kind","WORK");
+  await managePhoto(owner,photos);
+  const published=await getBusinessProfile(entry!.slug);
+  expect(published.gallery).toHaveLength(1);
+  expect(published.branches[0]!.providers[0]!.photoId).toBeTruthy();
+  const remove = new FormData();
+  remove.set("action","remove");
+  remove.set("id",published.gallery[0]!.id);
+  await expect(managePhoto(other.owner,remove)).rejects.toThrow();
+  await managePhoto(owner,remove);
+  for(const [kind,target] of [["business",id],["provider",providerId],["service",serviceId]] as const){
+    await setFavorite(client.id,{kind,id:target,saved:true});
+    await setFavorite(client.id,{kind,id:target,saved:true});
+  }
+  expect(await favorites(client.id)).toHaveLength(3);
+  expect(await favorites(owner)).toHaveLength(0);
+  await setFavorite(client.id,{kind:"service",id:serviceId,saved:false});
+  expect(await favorites(client.id)).toHaveLength(2);
+  const monday=new Date();
+  monday.setUTCDate(monday.getUTCDate()+8-monday.getUTCDay());
+  const {slots}=await getProviderAvailability({providerId,serviceId,dateKey:monday.toISOString().slice(0,10)});
+  const cmd={customerId:client.id,actorUserId:client.id,source:"ONLINE" as const,serviceId,providerId,
+    startsAt:new Date(slots[0]!.startsAt),idempotencyKey:randomUUID(),demoTotal:"350"};
+  await expect(createAppointment(cmd)).rejects.toThrow("address");
+  const visitAddress="Private gate at test road 101";
+  const result=await createAppointment({...cmd,visitAddress});
+  await rescheduleAppointment({appointmentId:result.appointmentId,startsAt:new Date(slots.at(-1)!.startsAt),actorUserId:client.id,asStaff:false});
+  expect((await listCustomerAppointments(client.id)).upcoming[0]?.branch.address).toBe(visitAddress);
+  expect(JSON.stringify(await getBusinessProfile(entry!.slug))).not.toContain(visitAddress);
+  await db.business.update({where:{id},data:{verificationStatus:"SUSPENDED"}});
+  expect(await favorites(client.id)).toHaveLength(0);
 });
