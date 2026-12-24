@@ -25,7 +25,7 @@ export default async function AdminPage() {
   const [applications, counts, accounts, homes, scheduled, reviews, recent] = await Promise.all([
     listApplications("PENDING_REVIEW", 1, 5),
     applicationCounts(),
-    db.user.count({ where: { status: "ACTIVE" } }),
+    db.user.count({ where: { status: "ACTIVE", isPlatformAdmin: false, memberships: { none: {} } } }),
     db.business.count({ where: { homeVisits: true, verificationStatus: "APPROVED" } }),
     db.appointment.count({
       where: {
@@ -41,10 +41,8 @@ export default async function AdminPage() {
       select: {
         id: true,
         name: true,
-        phone: true,
         category: true,
         verificationStatus: true,
-        verificationNote: true,
       },
     }),
   ]);
@@ -86,8 +84,8 @@ export default async function AdminPage() {
         <div className="mt-6 grid grid-cols-2 gap-6 xl:grid-cols-4">
           {(
             [
-              ["Today's appointments", scheduled, "/admin/manage/bookings?filter=TODAY"],
-              ["Active accounts", accounts, "/admin/manage/accounts"],
+              ["Today's appointments", scheduled, "/admin/reports"],
+              ["Active customers", accounts, "/admin/manage/accounts"],
               ["Home visit providers", homes, "/admin/manage/listings?filter=HOME"],
               ["Refunds to review", reviews, "/admin/billing"],
             ] as const
@@ -113,13 +111,6 @@ export default async function AdminPage() {
           href="/admin/manage/listings"
         >
           Listings & providers
-        </Link>
-        <Link
-          prefetch={false}
-          className={buttonClass({ variant: "secondary" })}
-          href="/admin/manage/services"
-        >
-          Service catalogue
         </Link>
       </div>
       <dl className="my-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -157,8 +148,7 @@ export default async function AdminPage() {
                     </span>
                   </div>
                   <p className="break-words text-ui text-ink-soft">
-                    {categoryLabel(item.category)} · {item.phone}
-                    {item.email && ` · ${item.email}`}
+                    {categoryLabel(item.category)}
                   </p>
                   <Link
                     prefetch={false}
@@ -189,9 +179,8 @@ export default async function AdminPage() {
                     </Link>
                   </h3>
                   <p className="mt-1 text-xs text-ink-soft">
-                    {categoryLabel(item.category)} · {item.phone}
+                    {categoryLabel(item.category)}
                   </p>
-                  {item.verificationNote && <p className="mt-1 text-ui">{item.verificationNote}</p>}
                 </div>
                 <VerificationPill status={item.verificationStatus} />
               </li>

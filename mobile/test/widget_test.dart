@@ -121,7 +121,11 @@ class TestApi extends CustomerApi {
         };
       case 'customer/businesses':
         return {
-          'businesses': query?['category'] == 'CLINIC' ? [] : [business],
+          'businesses':
+              query?['category'] == 'CLINIC' ||
+                  query?['homeVisits'] != home.toString()
+              ? []
+              : [business],
         };
       case 'customer/businesses/lake':
         return {
@@ -391,6 +395,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      await tap(find.text('Home visits'));
       await tap(find.byTooltip('Save Lake Studio'));
       await tap(find.text('Lake Studio'));
       await tap(find.byTooltip('Save Haircut'));
@@ -437,6 +442,10 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      await tap('Home visits');
+      expect(find.textContaining('No matches'), findsOneWidget);
+      await tap('At a business');
+      expect(find.text('Lake Studio'), findsOneWidget);
       await tap('Clinics');
       expect(find.textContaining('No matches'), findsOneWidget);
       await tap('All');

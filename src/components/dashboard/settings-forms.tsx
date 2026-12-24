@@ -60,7 +60,7 @@ function SaveRow({
 export function ProfileForm({
   profile,
 }: {
-  profile: { name: string; description: string | null; phone: string; email: string | null };
+  profile: { homeVisits: boolean; name: string; description: string | null; phone: string; email: string | null };
 }) {
   const { pending, error, saved, run } = useSaveState();
 
@@ -98,7 +98,7 @@ export function ProfileForm({
       </Field>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="business-phone" label="Public phone" required>
+        <Field id="business-phone" label={profile.homeVisits ? "Private contact phone" : "Public phone"} required>
           <Input
             id="business-phone"
             name="phone"

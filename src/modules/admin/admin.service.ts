@@ -11,13 +11,9 @@ export interface AdminApplication {
   name: string;
   slug: string;
   category: BusinessCategory;
-  phone: string;
-  email: string | null;
   description: string | null;
   verificationStatus: VerificationStatus;
   listed: boolean;
-  address: string;
-  verificationNote: string | null;
   createdAt: string;
   branchCount: number;
   serviceCount: number;
@@ -36,11 +32,12 @@ export async function listApplications(status?: VerificationStatus, page = 1, li
   const businesses = await db.business.findMany({
     where: status ? { verificationStatus: status } : {},
     orderBy: [{ verificationStatus: "asc" }, { createdAt: "desc" }, { id: "asc" }],
-    include: {
+    select: {
+      id: true, name: true, slug: true, category: true, description: true, createdAt: true,
+      verificationStatus: true, legacyAccess: true, paidUntil: true,
       branches: {
         select: {
           id: true,
-          address: true,
           _count: { select: { services: true, employees: true } },
         },
       },
@@ -54,13 +51,9 @@ export async function listApplications(status?: VerificationStatus, page = 1, li
     name: business.name,
     slug: business.slug,
     category: business.category,
-    phone: business.phone,
-    email: business.email,
     description: business.description,
     verificationStatus: business.verificationStatus,
     listed: business.verificationStatus === "APPROVED" && canOperate(business),
-    address: business.branches[0]?.address ?? "",
-    verificationNote: business.verificationNote,
     createdAt: business.createdAt.toISOString(),
     branchCount: business.branches.length,
     serviceCount: business.branches.reduce((sum, branch) => sum + branch._count.services, 0),
@@ -93,8 +86,8 @@ export async function approveBusiness(businessId: string, actorId: string, revis
     if (!business) throw notFound();
     if (business.verificationStatus === "APPROVED") throw conflict("Already approved.");
     const document = business.identity;
-    const reinstating = business.verificationStatus === "SUSPENDED" && business.verifiedAt && !document;
-    if (!reinstating && (!document || document.revision !== revision ||
+    const reinstating = business.verificationStatus === "SUSPENDED" && business.verifiedAt;
+    if (!reinstating && (business.verificationStatus !== "PENDING_REVIEW" || !document || document.revision !== revision ||
       !business.members.some((member) => member.userId === document.ownerId) ||
       !await tx.auditLog.findFirst({ where: { actorId, businessId,
         action: "identity.viewed", entityId: document.revision }, select: { id: true } }))) {
@@ -124,10 +117,11 @@ export async function rejectBusiness(
     throw validationError("Give a reason of at least 5 characters so the business knows what to fix.");
   }
   const business = await getBusinessOrThrow(businessId);
+  if (business.verificationStatus !== "PENDING_REVIEW") throw conflict("Only pending applications can be rejected.");
 
   await db.$transaction(async (tx) => {
     await tx.business.update({
-      where: { id: business.id },
+      where: { id: business.id, verificationStatus: "PENDING_REVIEW" },
       data: { verificationStatus: "REJECTED", verificationNote: reason.trim(), verifiedAt: null },
     });
     await recordAudit(tx, {
@@ -150,10 +144,11 @@ export async function suspendBusiness(
     throw validationError("Give a reason of at least 5 characters.");
   }
   const business = await getBusinessOrThrow(businessId);
+  if (business.verificationStatus !== "APPROVED") throw conflict("Only approved listings can be suspended.");
 
   await db.$transaction(async (tx) => {
     await tx.business.update({
-      where: { id: business.id },
+      where: { id: business.id, verificationStatus: "APPROVED" },
       data: { verificationStatus: "SUSPENDED", verificationNote: reason.trim() },
     });
     await recordAudit(tx, {
@@ -178,22 +173,16 @@ export interface PlatformOverview {
   businessesByCategory: { category: string; count: number }[];
   businessesByStatus: { status: string; count: number }[];
   appointmentsByStatus: { status: string; count: number }[];
-  recentBusinesses: Omit<AdminApplication, "listed" | "address">[];
+
 }
 
 export async function getPlatformOverview(): Promise<PlatformOverview> {
   const [
-    businesses,
     appointmentStats,
     ticketStats,
     categoryStats,
     statusStats,
   ] = await Promise.all([
-    db.business.findMany({
-      select: { id: true, name: true, slug: true, category: true, phone: true, email: true, description: true, verificationStatus: true, createdAt: true },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-    }),
     db.appointment.groupBy({
       by: ["status"],
       _count: { _all: true },
@@ -212,11 +201,12 @@ export async function getPlatformOverview(): Promise<PlatformOverview> {
     }),
   ]);
 
-  const totalBusinesses = businesses.length;
-  const pendingBusinesses = businesses.filter((b) => b.verificationStatus === "PENDING_REVIEW").length;
-  const approvedBusinesses = businesses.filter((b) => b.verificationStatus === "APPROVED").length;
-  const rejectedBusinesses = businesses.filter((b) => b.verificationStatus === "REJECTED").length;
-  const suspendedBusinesses = businesses.filter((b) => b.verificationStatus === "SUSPENDED").length;
+  const totalBusinesses = statusStats.reduce((sum, group) => sum + group._count._all, 0);
+  const count = (status: VerificationStatus) => statusStats.find(group => group.verificationStatus === status)?._count._all ?? 0;
+  const pendingBusinesses = count("PENDING_REVIEW");
+  const approvedBusinesses = count("APPROVED");
+  const rejectedBusinesses = count("REJECTED");
+  const suspendedBusinesses = count("SUSPENDED");
 
   const totalAppointments = appointmentStats.reduce((sum, s) => sum + s._count._all, 0);
   const totalQueueTickets = ticketStats.reduce((sum, s) => sum + s._count._all, 0);
@@ -232,21 +222,6 @@ export async function getPlatformOverview(): Promise<PlatformOverview> {
     businessesByCategory: categoryStats.map((s) => ({ category: s.category, count: s._count._all })),
     businessesByStatus: statusStats.map((s) => ({ status: s.verificationStatus, count: s._count._all })),
     appointmentsByStatus: appointmentStats.map((s) => ({ status: s.status, count: s._count._all })),
-    recentBusinesses: businesses.map((b) => ({
-      id: b.id,
-      name: b.name,
-      slug: b.slug,
-      category: b.category,
-      phone: b.phone ?? "",
-      email: b.email ?? null,
-      description: b.description ?? null,
-      verificationStatus: b.verificationStatus,
-      verificationNote: null,
-      createdAt: b.createdAt.toISOString(),
-      branchCount: 0,
-      serviceCount: 0,
-      providerCount: 0,
-    })),
   };
 }
 

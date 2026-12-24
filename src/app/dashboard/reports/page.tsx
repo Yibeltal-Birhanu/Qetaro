@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { listBusinessAccess } from "@/modules/identity/access";
+import { canManageBusiness, listBusinessAccess } from "@/modules/identity/access";
 import { getActor } from "@/lib/auth";
 import { getBusinessReport } from "@/modules/appointments/report.service";
 import { formatLocalDate } from "@/lib/datetime";
@@ -27,6 +27,7 @@ export default async function BusinessReportsPage({
 
   const [businessAccess] = await listBusinessAccess(actor.userId);
   if (!businessAccess) return null;
+  if (!canManageBusiness(businessAccess.role)) redirect("/dashboard");
   const report = await getBusinessReport(businessAccess.businessId, dateKey);
 
   return (

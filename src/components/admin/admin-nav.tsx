@@ -3,13 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ListOrdered,
-  Contact,
   Users,
   Store,
-  CalendarDays,
   History,
-  Wrench,
   BarChart3,
   CreditCard,
   LayoutDashboard,
@@ -23,10 +19,6 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/manage/accounts", label: "Accounts", icon: Users },
   { href: "/admin/manage/listings", label: "Businesses & visits", icon: Store },
-  { href: "/admin/manage/professionals", label: "Professionals", icon: Contact },
-  { href: "/admin/manage/services", label: "Services", icon: Wrench },
-  { href: "/admin/manage/bookings", label: "Appointments", icon: CalendarDays },
-  { href: "/admin/manage/queues", label: "Walk-ins", icon: ListOrdered },
   { href: "/admin/verification", label: "Verification", icon: ShieldCheck },
   { href: "/admin/billing", label: "Payments", icon: CreditCard },
   { href: "/admin/reports", label: "Reports", icon: BarChart3 },

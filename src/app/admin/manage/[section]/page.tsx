@@ -7,33 +7,18 @@ import { recordAudit } from "@/modules/audit/service";
 import { PageHeader } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { ManageButton } from "@/components/admin/manage-button";
-import { QueueTicketStatus } from "@prisma/client";
-import { formatLocalDateTime, localDateKey, startOfLocalDay, endOfLocalDay } from "@/lib/datetime";
+import { formatLocalDateTime } from "@/lib/datetime";
 import { normalizeEthiopianPhone } from "@/lib/phone";
-import { APPOINTMENT_STATUSES } from "@/modules/appointments/status";
 import { z } from "zod";
 
 const sections = {
-  accounts: ["Accounts", "Find people by name, phone or email. Suspension ends all active sessions."],
+  accounts: [
+    "Accounts",
+    "Find customers by name, phone or email. Team and owner accounts are private. Suspension ends all active sessions.",
+  ],
   listings: [
     "Businesses & home visits",
-    "Manage public details and branch services. Open verification to review owner documents or suspend a listing.",
-  ],
-  professionals: [
-    "Professionals",
-    "Manage worker profiles. Activate a profile and assign services and hours before it can accept bookings.",
-  ],
-  services: [
-    "Services",
-    "Edit prices and durations. Archive a service to stop new bookings while retaining its history.",
-  ],
-  queues: [
-    "Walk-ins",
-    "Check ticket progress across locations. Queue operations stay with the team serving the customer.",
-  ],
-  bookings: [
-    "Appointments",
-    "Look up a booking reference or business. Only the customer and the assigned business can change a booking.",
+    "Review pending applications and manage listing status. Teams manage their own services and staff.",
   ],
   activity: [
     "Audit log",
@@ -71,67 +56,6 @@ function Row({
   );
 }
 
-function ProfessionalFields({
-  person,
-}: {
-  person?: { displayName: string; title: string | null; bio: string | null };
-}) {
-  return (
-    <>
-      <label>
-        Display name
-        <input name="name" required minLength={2} maxLength={120} defaultValue={person?.displayName} />
-      </label>
-      <label>
-        Title
-        <input name="title" maxLength={120} defaultValue={person?.title ?? ""} />
-      </label>
-      <label>
-        Public bio
-        <textarea
-          className={field + " block w-full"}
-          name="bio"
-          maxLength={1000}
-          defaultValue={person?.bio ?? ""}
-        />
-      </label>
-    </>
-  );
-}
-
-function ServiceFields({ service }: { service?: { name: string; durationMinutes: number; price: unknown } }) {
-  return (
-    <>
-      <label>
-        Service name
-        <input name="name" required minLength={2} maxLength={120} defaultValue={service?.name} />
-      </label>
-      <label>
-        Duration in minutes
-        <input
-          name="duration"
-          type="number"
-          min={5}
-          max={480}
-          required
-          defaultValue={service?.durationMinutes ?? 30}
-        />
-      </label>
-      <label>
-        Price in ETB
-        <input
-          name="price"
-          type="number"
-          step="0.01"
-          min={0}
-          required
-          defaultValue={String(service?.price ?? "")}
-        />
-      </label>
-    </>
-  );
-}
-
 export default async function ManagePage({
   params,
   searchParams,
@@ -149,13 +73,8 @@ export default async function ManagePage({
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const page = z.coerce.number().int().min(1).max(100000).catch(1).parse(query.page);
   const options: Record<string, readonly string[]> = {
-    accounts: ["ACTIVE", "SUSPENDED", "CUSTOMERS", "OWNERS"],
+    accounts: ["ACTIVE", "SUSPENDED"],
     listings: ["HOME", "SHOP", "APPROVED", "SUSPENDED", "PENDING_REVIEW"],
-    professionals: ["ACTIVE", "INACTIVE"],
-    services: ["ACTIVE", "ARCHIVED"],
-    queues: Object.values(QueueTicketStatus),
-    bookings: ["TODAY", ...APPOINTMENT_STATUSES],
-    activity: ["ADMIN"],
   };
   const filters = options[section] ?? [];
   const filter = typeof query.filter === "string" && filters.includes(query.filter) ? query.filter : "";
@@ -178,68 +97,49 @@ export default async function ManagePage({
         ...(q && {
           OR: [{ fullName: text }, { phone: normalizeEthiopianPhone(q) ?? text }, { email: text }],
         }),
-        ...(filter === "CUSTOMERS"
-          ? { isPlatformAdmin: false, memberships: { none: { status: "ACTIVE" } } }
-          : filter === "OWNERS"
-            ? { memberships: { some: { status: "ACTIVE", role: "OWNER" } } }
-            : filter === "ACTIVE" || filter === "SUSPENDED"
-              ? { status: filter }
-              : {}),
+        isPlatformAdmin: false,
+        memberships: { none: {} },
+        ...(filter === "ACTIVE" || filter === "SUSPENDED" ? { status: filter } : {}),
       },
       select: {
         id: true,
         fullName: true,
         phone: true,
-        email: true,
         status: true,
-        isPlatformAdmin: true,
-        memberships: {
-          where: { status: "ACTIVE" },
-          select: { role: true, business: { select: { name: true } } },
-        },
         _count: { select: { sessions: { where: { expiresAt: { gt: new Date() } } } } },
       },
     });
     for (const u of users) {
-      const role = u.isPlatformAdmin
-        ? "Administrator"
-        : u.memberships.map((m) => m.role + " · " + m.business.name).join(", ") || "Customer";
       const active = u.status === "ACTIVE";
       rows.push(
         <Row
           key={u.id}
           title={u.fullName}
           state={u.status}
-          detail={[role, u.phone, u.email, u._count.sessions + " sessions"].filter(Boolean).join(" · ")}
+          detail={["Customer", "•••• " + u.phone.slice(-4), u._count.sessions + " sessions"]
+            .filter(Boolean)
+            .join(" · ")}
         >
-          {!u.isPlatformAdmin && (
-            <>
-              {!u.memberships.length && active && (
-                <Link prefetch={false} className={secondary} href={"/admin/apply/" + u.id}>
-                  Add listing
-                </Link>
-              )}
-              <ManageButton label="Edit name" subject={u.fullName} values={{ action: "editUser", id: u.id }}>
-                <label>
-                  Full name
-                  <input name="name" minLength={2} maxLength={120} required defaultValue={u.fullName} />
-                </label>
-              </ManageButton>
-              {u._count.sessions > 0 && (
-                <ManageButton
-                  label="End sessions"
-                  subject={u.fullName}
-                  values={{ action: "logout", id: u.id }}
-                />
-              )}
-              <ManageButton
-                label={active ? "Suspend" : "Restore"}
-                danger={active}
-                subject={u.fullName + " · " + u.phone}
-                values={{ action: "access", id: u.id, status: active ? "SUSPENDED" : "ACTIVE" }}
-              />
-            </>
+          {active && (
+            <Link prefetch={false} className={secondary} href={"/admin/apply/" + u.id}>
+              Add listing
+            </Link>
           )}
+          <ManageButton label="Edit name" subject={u.fullName} values={{ action: "editUser", id: u.id }}>
+            <label>
+              Full name
+              <input name="name" minLength={2} maxLength={120} required defaultValue={u.fullName} />
+            </label>
+          </ManageButton>
+          {u._count.sessions > 0 && (
+            <ManageButton label="End sessions" subject={u.fullName} values={{ action: "logout", id: u.id }} />
+          )}
+          <ManageButton
+            label={active ? "Suspend" : "Restore"}
+            danger={active}
+            subject={u.fullName}
+            values={{ action: "access", id: u.id, status: active ? "SUSPENDED" : "ACTIVE" }}
+          />
         </Row>,
       );
     }
@@ -248,7 +148,7 @@ export default async function ManagePage({
       ...paging,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       where: {
-        ...(q && { OR: [{ name: text }, { phone: text }, { slug: text }] }),
+        ...(q && { OR: [{ name: text }, { slug: text }] }),
         ...(filter === "HOME" || filter === "SHOP"
           ? { homeVisits: filter === "HOME" }
           : filter
@@ -258,20 +158,8 @@ export default async function ManagePage({
       select: {
         id: true,
         name: true,
-        email: true,
-        phone: true,
-        description: true,
         homeVisits: true,
         verificationStatus: true,
-        branches: {
-          where: { isActive: true },
-          select: {
-            id: true,
-            name: true,
-            area: true,
-            employees: { where: { active: true }, select: { id: true, displayName: true } },
-          },
-        },
       },
     });
     for (const b of businesses)
@@ -280,250 +168,11 @@ export default async function ManagePage({
           key={b.id}
           title={b.name}
           state={b.verificationStatus}
-          detail={[
-            b.homeVisits ? "Home visits" : "On site",
-            b.phone,
-            b.branches.map((v) => v.area).join(", "),
-          ].join(" · ")}
+          detail={b.homeVisits ? "Home visits" : "At a business"}
         >
           <Link prefetch={false} className={secondary} href={"/admin/verification/" + b.id}>
             Review
           </Link>
-          <ManageButton label="Edit listing" subject={b.name} values={{ action: "listing", id: b.id }}>
-            <label>
-              Public name
-              <input name="name" required defaultValue={b.name} maxLength={120} />
-            </label>
-            <label>
-              Contact phone
-              <input name="phone" required defaultValue={b.phone} />
-            </label>
-            <label>
-              Email
-              <input name="email" type="email" defaultValue={b.email ?? ""} />
-            </label>
-            <label>
-              Description
-              <textarea
-                name="description"
-                className={field + " block w-full"}
-                defaultValue={b.description ?? ""}
-                maxLength={1000}
-              />
-            </label>
-          </ManageButton>
-          {b.branches.map((v) => (
-            <ManageButton
-              key={v.id}
-              label={b.branches.length > 1 ? "Add professional · " + v.name : "Add professional"}
-              subject={b.name + " · New profiles start inactive."}
-              values={{ action: "addProfessional", id: v.id }}
-            >
-              <ProfessionalFields />
-            </ManageButton>
-          ))}
-          {b.branches
-            .filter((v) => v.employees.length)
-            .map((v) => (
-              <ManageButton
-                key={v.id}
-                label={b.branches.length > 1 ? "Add service · " + v.name : "Add service"}
-                subject={b.name + " · " + v.name}
-                values={{ action: "newService", id: v.id }}
-              >
-                <ServiceFields />
-                <label>
-                  Professional
-                  <select name="provider" required>
-                    {v.employees.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.displayName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </ManageButton>
-            ))}
-        </Row>,
-      );
-  } else if (section === "professionals") {
-    const people = await db.employee.findMany({
-      ...paging,
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      where: {
-        ...(q && { OR: [{ displayName: text }, { branch: { business: { name: text } } }] }),
-        ...(filter ? { active: filter === "ACTIVE" } : {}),
-      },
-      select: {
-        id: true,
-        displayName: true,
-        title: true,
-        bio: true,
-        active: true,
-        branch: { select: { name: true, business: { select: { name: true } } } },
-        _count: { select: { services: true, schedules: true } },
-      },
-    });
-    for (const person of people)
-      rows.push(
-        <Row
-          key={person.id}
-          state={person.active ? "Active" : "Inactive"}
-          title={person.displayName}
-          detail={[
-            person.branch.business.name,
-            person.branch.name,
-            person.title,
-            person._count.services + " services",
-            person._count.schedules + " shifts",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        >
-          <ManageButton
-            label="Edit professional"
-            subject={person.branch.business.name}
-            values={{ action: "professional", id: person.id }}
-          >
-            <ProfessionalFields person={person} />
-          </ManageButton>
-          <ManageButton
-            label={person.active ? "Deactivate" : "Activate"}
-            danger={person.active}
-            subject={person.displayName + " · " + person.branch.business.name}
-            values={{
-              action: "availability",
-              id: person.id,
-              state: person.active ? "deactivate" : "activate",
-            }}
-          />
-        </Row>,
-      );
-  } else if (section === "services") {
-    const services = await db.service.findMany({
-      ...paging,
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      where: {
-        ...(q && { OR: [{ name: text }, { branch: { business: { name: text } } }] }),
-        ...(filter ? { active: filter === "ACTIVE" } : {}),
-      },
-      include: { branch: { select: { name: true, business: { select: { name: true } } } } },
-    });
-    for (const s of services)
-      rows.push(
-        <Row
-          key={s.id}
-          state={s.active ? "Active" : "Archived"}
-          title={s.name}
-          detail={[
-            s.branch.business.name,
-            s.branch.name,
-            s.durationMinutes + " min",
-            s.price === null ? "Price on request" : "ETB " + s.price,
-          ].join(" · ")}
-        >
-          <ManageButton
-            label="Edit service"
-            subject={s.branch.business.name}
-            values={{ action: "service", id: s.id }}
-          >
-            <ServiceFields service={s} />
-          </ManageButton>
-          {!s.active && (
-            <ManageButton
-              label="Delete unused service"
-              danger
-              subject={
-                "Permanently delete " + s.name + " at " + s.branch.business.name + "? This cannot be undone."
-              }
-              values={{ action: "deleteService", id: s.id }}
-            />
-          )}
-          <ManageButton
-            label={s.active ? "Archive" : "Publish"}
-            danger={s.active}
-            subject={s.name + " · " + s.branch.business.name}
-            values={{ action: "visibility", id: s.id, state: s.active ? "archive" : "publish" }}
-          />
-        </Row>,
-      );
-  } else if (section === "queues") {
-    const tickets = await db.queueTicket.findMany({
-      ...paging,
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      where: {
-        ...(q ? { business: { name: text } } : {}),
-        ...(filter ? { status: z.nativeEnum(QueueTicketStatus).parse(filter) } : {}),
-      },
-      select: {
-        id: true,
-        ticketNumber: true,
-        status: true,
-        createdAt: true,
-        business: { select: { name: true } },
-        branch: { select: { name: true } },
-      },
-    });
-    for (const ticket of tickets)
-      rows.push(
-        <Row
-          key={ticket.id}
-          title={"Ticket #" + ticket.ticketNumber}
-          state={ticket.status}
-          detail={[ticket.business.name, ticket.branch.name, formatLocalDateTime(ticket.createdAt)].join(
-            " · ",
-          )}
-        />,
-      );
-  } else if (section === "bookings") {
-    const today = localDateKey(new Date());
-    const visits = await db.appointment.findMany({
-      ...paging,
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      where: {
-        ...(q && { OR: [{ reference: text }, { branch: { business: { name: text } } }] }),
-        ...(filter === "TODAY"
-          ? {
-              startsAt: { gte: startOfLocalDay(today), lt: endOfLocalDay(today) },
-              status: { notIn: ["CANCELLED", "RESCHEDULED"] },
-            }
-          : filter
-            ? { status: z.enum(APPOINTMENT_STATUSES).parse(filter) }
-            : {}),
-      },
-      select: {
-        id: true,
-        reference: true,
-        status: true,
-        startsAt: true,
-        source: true,
-        history: { orderBy: { createdAt: "asc" }, select: { id: true, toStatus: true, createdAt: true } },
-        branch: { select: { business: { select: { name: true, homeVisits: true } } } },
-      },
-    });
-    for (const v of visits)
-      rows.push(
-        <Row
-          key={v.id}
-          state={v.status}
-          title={v.reference}
-          detail={[
-            formatLocalDateTime(v.startsAt),
-            v.branch.business.name,
-            v.branch.business.homeVisits ? "Home visit" : "On site",
-            v.source,
-          ].join(" · ")}
-        >
-          <details className="text-sm">
-            <summary className="cursor-pointer font-semibold text-brand">Status history</summary>
-            <ol className="mt-2 space-y-1">
-              {v.history.map((h) => (
-                <li key={h.id}>
-                  {formatLocalDateTime(h.createdAt)} · {h.toStatus.replaceAll("_", " ")}
-                </li>
-              ))}
-            </ol>
-          </details>
         </Row>,
       );
   } else {
@@ -532,7 +181,7 @@ export default async function ManagePage({
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       where: {
         ...(q && { OR: [{ action: text }, { actor: { fullName: text } }, { business: { name: text } }] }),
-        ...(filter ? { action: { startsWith: "admin." } } : {}),
+        actor: { isPlatformAdmin: true },
       },
       select: {
         id: true,
@@ -541,24 +190,15 @@ export default async function ManagePage({
         entityType: true,
         actor: { select: { fullName: true } },
         business: { select: { name: true } },
-        metadata: true,
       },
     });
     for (const a of logs) {
-      const reason = a.action.startsWith("admin.")
-        ? z.object({ reason: z.string() }).safeParse(a.metadata)
-        : null;
       rows.push(
         <Row
           key={a.id}
           title={a.action}
           state={a.entityType}
-          detail={[
-            formatLocalDateTime(a.createdAt),
-            a.actor?.fullName ?? "System",
-            a.business?.name,
-            reason?.success ? reason.data.reason : null,
-          ]
+          detail={[formatLocalDateTime(a.createdAt), a.actor?.fullName ?? "System", a.business?.name]
             .filter(Boolean)
             .join(" · ")}
         />,
@@ -596,16 +236,9 @@ export default async function ManagePage({
                 <input name="password" type="password" autoComplete="new-password" required minLength={8} />
               </label>
             </ManageButton>
-          ) : section === "listings" || section === "services" || section === "professionals" ? (
-            <Link
-              className={secondary}
-              href={
-                section === "listings" ? "/admin/manage/accounts?filter=CUSTOMERS" : "/admin/manage/listings"
-              }
-            >
-              {section === "listings"
-                ? "Choose owner to add listing"
-                : "Choose listing to add " + (section === "services" ? "service" : "professional")}
+          ) : section === "listings" ? (
+            <Link className={secondary} href="/admin/manage/accounts">
+              Choose owner to add listing
             </Link>
           ) : undefined
         }

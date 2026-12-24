@@ -33,11 +33,12 @@ export default async function AppointmentsPage({
   const business = businesses[0];
   if (!business) return null;
 
+  const personal = business.role === "PROVIDER";
   const resolved = await searchParams;
   const q = first(resolved.q).trim();
   const dateKey = first(resolved.date);
   const status = first(resolved.status);
-  const providerId = first(resolved.provider);
+  const providerId = personal ? "" : first(resolved.provider);
 
   const settings = await getSettingsView(business.businessId);
   const [result, providers] = await Promise.all([
@@ -46,9 +47,10 @@ export default async function AppointmentsPage({
       dateKey: /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey : undefined,
       status: APPOINTMENT_STATUSES.includes(status as AppointmentStatus) ? status : undefined,
       providerId: providerId || undefined,
+      assignedUserId: personal ? user!.id : undefined,
       limit: 100,
     }),
-    listBusinessProviders(business.businessId),
+    personal ? [] : listBusinessProviders(business.businessId),
   ]);
 
   const hasFilters = Boolean(q || dateKey || status || providerId);
@@ -57,9 +59,9 @@ export default async function AppointmentsPage({
     <div>
       <PageHeader
         eyebrow="Appointments"
-        title="Every booking, one list"
+        title={personal ? "My appointments" : "Every booking, one list"}
         description="Search by reference, name or phone."
-        action={
+        action={!personal &&
           <Link href="/dashboard/calendar" className={buttonClass({ size: "sm" })}>
             Open calendar
           </Link>
@@ -108,7 +110,7 @@ export default async function AppointmentsPage({
             </Select>
           </div>
 
-          <div className="sm:col-span-2">
+          {!personal && <div className="sm:col-span-2">
             <label htmlFor="provider" className="sr-only">
               Provider
             </label>
@@ -122,7 +124,7 @@ export default async function AppointmentsPage({
                 </option>
               ))}
             </Select>
-          </div>
+          </div>}
 
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" className="flex-1">
@@ -169,7 +171,7 @@ export default async function AppointmentsPage({
               >
                 Clear filters
               </Link>
-            ) : (
+            ) : personal ? null : (
               <Link href="/dashboard/calendar" className={buttonClass({ size: "sm" })}>
                 Add a booking
               </Link>

@@ -46,7 +46,7 @@ export async function applyForBusiness(userId: string, form: FormData, adminId?:
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
     if (adminId) {
       const admin = await tx.user.findFirst({ where: { id: adminId, isPlatformAdmin: true, status: "ACTIVE" } });
-      const owner = await tx.user.findFirst({ where: { id: userId, isPlatformAdmin: false, status: "ACTIVE" } });
+      const owner = await tx.user.findFirst({ where: { id: userId, isPlatformAdmin: false, memberships: { none: {} }, status: "ACTIVE" } });
       if (!admin || !owner) throw conflict("An active owner account is required.");
     }
     const existing = await tx.businessMember.findFirst({ where: { userId, status: "ACTIVE" } });

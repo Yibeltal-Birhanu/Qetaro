@@ -1,7 +1,8 @@
+import { redirect } from "next/navigation";
 import { businessTypes } from "@/lib/business-types";
 import type { Metadata } from "next";
 import { getSessionUser } from "@/lib/session";
-import { listBusinessAccess } from "@/modules/identity/access";
+import { canManageBusiness, listBusinessAccess } from "@/modules/identity/access";
 import { getServiceCatalogue } from "@/modules/catalog/catalog.service";
 import { listEligibleProviders } from "@/modules/catalog/catalog.service";
 import { PageHeader } from "@/components/ui/card";
@@ -18,6 +19,7 @@ export default async function ServicesPage() {
   const businesses = user ? await listBusinessAccess(user.id) : [];
   const business = businesses[0];
   if (!business) return null;
+  if (!canManageBusiness(business.role)) redirect("/dashboard");
   const type = businessTypes[business.category];
 
   const catalogue = await getServiceCatalogue(business.businessId);

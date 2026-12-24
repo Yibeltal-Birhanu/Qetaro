@@ -135,13 +135,13 @@ export default async function BusinessProfilePage({
               {branch.address}
             </span>
           ) : null}
-          <a
+          {profile.phone && <a
             href={`tel:${profile.phone}`}
             className="inline-flex items-center gap-1.5 font-medium text-brand hover:text-brand-strong"
           >
             <Phone aria-hidden="true" className="size-3.5" />
             {formatEthiopianPhone(profile.phone)}
-          </a>
+          </a>}
         </div>
       </header>
 

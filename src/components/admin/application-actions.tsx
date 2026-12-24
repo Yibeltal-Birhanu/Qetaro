@@ -7,7 +7,7 @@ import { apiPost, ApiRequestError } from "@/lib/client";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/alert";
-import { Field, Select, Textarea } from "@/components/ui/field";
+import { Field, Textarea } from "@/components/ui/field";
 
 export function ApplicationActions({
   businessId,
@@ -49,7 +49,7 @@ export function ApplicationActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {error && !open && <Alert className="w-full" tone="danger">{error}</Alert>}
-      {status !== "APPROVED" ? (
+      {status === "PENDING_REVIEW" || canReinstate ? (
         <Button
           size="sm"
           onClick={() => decide({ decision: "approve" })}
@@ -60,7 +60,7 @@ export function ApplicationActions({
         </Button>
       ) : null}
 
-      {status !== "SUSPENDED" ? (
+      {status === "APPROVED" ? (
         <Button
           size="sm"
           variant="secondary"
@@ -113,17 +113,6 @@ export function ApplicationActions({
       >
         <div className="space-y-3">
           {error ? <Alert tone="danger">{error}</Alert> : null}
-          <Field id="decision-type" label="Decision">
-            {/* ds-allow-native-select: custom combobox (components/ui/field.tsx), not a native select */}
-            <Select
-              id="decision-type"
-              value={decision}
-              onChange={(event) => setDecision(event.target.value as "reject" | "suspend")}
-            >
-              <option value="reject">Reject application</option>
-              <option value="suspend">Suspend business</option>
-            </Select>
-          </Field>
           <Field id="decision-reason" label="Reason" required hint="At least 5 characters.">
             <Textarea
               id="decision-reason"

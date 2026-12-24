@@ -1,7 +1,8 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Store } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
-import { listBusinessAccess } from "@/modules/identity/access";
+import { canManageBusiness, listBusinessAccess } from "@/modules/identity/access";
 import { getBusinessWorkspace } from "@/modules/directory/settings.service";
 import { PageHeader, Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,6 +22,7 @@ export default async function SettingsPage() {
   const businesses = user ? await listBusinessAccess(user.id) : [];
   const business = businesses[0];
   if (!business) return null;
+  if (!canManageBusiness(business.role)) redirect("/dashboard");
 
   const workspace = await getBusinessWorkspace(business.businessId);
   const branch = workspace.branches[0];
@@ -57,11 +59,12 @@ export default async function SettingsPage() {
         <Card>
           <CardHeader
             title="Public profile"
-            description="This is what customers see on your business page."
+            description="Customers see your name and description. Contact visibility is marked below."
           />
           <div className="px-5 py-4">
             <ProfileForm
               profile={{
+                homeVisits: business.homeVisits,
                 name: workspace.name,
                 description: workspace.description,
                 phone: workspace.phone,

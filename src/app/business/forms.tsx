@@ -49,8 +49,8 @@ export function ApplicationForm({ phone, email, demo, owner }: { owner?: string;
             {!home && <Field className="sm:col-span-2" id="address" label="Street address or landmark">
               <Input id="address" name="address" minLength={3} maxLength={300} required />
             </Field>}
-            <Field id="phone" label="Public business phone"><Input id="phone" name="phone" type="tel" defaultValue={phone} required /></Field>
-            <Field id="email" label="Business email (optional)"><Input id="email" name="email" type="email" defaultValue={email ?? ""} /></Field>
+            <Field id="phone" label={home ? "Private contact phone" : "Public business phone"}><Input id="phone" name="phone" type="tel" defaultValue={phone} required /></Field>
+            <Field id="email" label="Private business email (optional)"><Input id="email" name="email" type="email" defaultValue={email ?? ""} /></Field>
             <Field className="sm:col-span-2" id="description" label={home ? "About you, your skills and experience" : "Business description"}>
               <Textarea id="description" name="description" minLength={5} maxLength={1000} required />
             </Field>
@@ -67,7 +67,7 @@ export function ApplicationForm({ phone, email, demo, owner }: { owner?: string;
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="service" label="First service"><Input id="service" name="service" value={service} onChange={(e) => setService(e.target.value)} minLength={2} maxLength={120} required /></Field>
-            <Field id="provider" label={home ? "Your professional name" : `First ${type.person}’s name`}><Input id="provider" name="provider" minLength={2} maxLength={120} required /></Field>
+            <Field id="provider" label={home ? "Your public professional name" : `First ${type.person}’s public display name`}><Input id="provider" name="provider" minLength={2} maxLength={120} required /></Field>
             <Field id="duration" label="Duration in minutes"><Input id="duration" name="duration" type="number" min={5} max={480} value={duration} onChange={(e) => setDuration(e.target.value)} required /></Field>
             <Field id="price" label={home ? "Price including travel (ETB)" : "Service price in ETB (optional)"}><Input id="price" required={home} name="price" type="number" min={0} max={1000000} step="0.01" /></Field>
           </div>

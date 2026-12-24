@@ -273,7 +273,7 @@ export async function getCalendar(
 
 export async function listAppointmentsForBusiness(
   businessId: string,
-  filters: { dateKey?: string; status?: string; q?: string; providerId?: string; limit?: number },
+  filters: { assignedUserId?: string; dateKey?: string; status?: string; q?: string; providerId?: string; limit?: number },
 ) {
   const settings = await getSettingsView(businessId);
   const branches = await db.branch.findMany({
@@ -291,6 +291,7 @@ export async function listAppointmentsForBusiness(
     };
   }
   if (filters.status) where.status = filters.status;
+  if (filters.assignedUserId) where.employee = { userId: filters.assignedUserId, active: true };
   if (filters.providerId) where.employeeId = filters.providerId;
   if (filters.q) {
     where.OR = [

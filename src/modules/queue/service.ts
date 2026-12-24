@@ -8,7 +8,7 @@ import { canTransitionQueueTicket, QUEUE_TICKET_STATUSES, supportsWalkInQueue } 
 
 export async function queueContext(actorId: string) {
   const business = await requirePrimaryBusiness(actorId);
-  if (business.homeVisits || !supportsWalkInQueue(business.category) || business.verificationStatus !== "APPROVED") {
+  if (business.role === "PROVIDER" || business.homeVisits || !supportsWalkInQueue(business.category) || business.verificationStatus !== "APPROVED") {
     throw forbidden("Walk-ins are unavailable for this business.");
   }
   const branch = await db.branch.findFirst({

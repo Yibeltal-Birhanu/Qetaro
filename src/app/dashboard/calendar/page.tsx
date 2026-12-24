@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
-import { listBusinessAccess } from "@/modules/identity/access";
+import { canManageBusiness, listBusinessAccess } from "@/modules/identity/access";
 import { getCalendar } from "@/modules/appointments/manage.service";
 import { listBranchServices, listEligibleProviders } from "@/modules/catalog/catalog.service";
 import { addDaysToDateKey, formatLocalTime, formatLongDate, localDateKey } from "@/lib/datetime";
@@ -31,7 +32,9 @@ export default async function CalendarPage({
   const businesses = user ? await listBusinessAccess(user.id) : [];
   const business = businesses[0];
   if (!business) return null;
+  if (business.role === "PROVIDER") redirect("/dashboard/appointments");
 
+  const manage = canManageBusiness(business.role);
   const resolved = await searchParams;
   const requested =
     typeof resolved.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(resolved.date)
@@ -99,11 +102,11 @@ export default async function CalendarPage({
           {calendar.providers.length === 1 ? "provider" : "providers"}.
         </p>
         <div className="flex flex-wrap gap-2">
-          <BlockTimeDialog
+          {manage && <BlockTimeDialog
             dateKey={calendar.dateKey}
             timezone={calendar.timezone}
             providers={calendar.providers}
-          />
+          />}
           <NewBookingDialog
             homeVisits={business.homeVisits}
             dateKey={calendar.dateKey}
@@ -130,7 +133,7 @@ export default async function CalendarPage({
           icon={CalendarDays}
           title="No active providers"
           description="Add a provider and a weekly schedule before bookings can be made."
-          action={
+          action={manage &&
             <Link href="/dashboard/team" className={buttonClass({ size: "sm" })}>
               Add a provider
             </Link>
@@ -191,9 +194,9 @@ export default async function CalendarPage({
                                 entry.kind === "block" ? "text-ink-soft" : "text-ink",
                               )}
                             >
-                              {entry.title}
+                              {entry.kind === "block" && !manage ? "Unavailable" : entry.title}
                             </p>
-                            {entry.subtitle ? (
+                            {entry.subtitle && (manage || entry.kind !== "block") ? (
                               <p className="truncate text-xs text-ink-faint">
                                 {entry.subtitle}
                               </p>
@@ -210,7 +213,7 @@ export default async function CalendarPage({
                               className="shrink-0"
                             />
                           ) : (
-                            <RemoveBlockButton blockId={entry.id} />
+                            manage && <RemoveBlockButton blockId={entry.id} />
                           )}
                         </div>
                       </li>

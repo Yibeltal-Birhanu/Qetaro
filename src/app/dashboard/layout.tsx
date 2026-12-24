@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ExternalLink, Store } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
-import { listMemberships } from "@/modules/identity/access";
+import { canManageBusiness, listMemberships } from "@/modules/identity/access";
 import { categoryLabel } from "@/lib/brand";
 import { DashboardNav } from "@/components/dashboard/nav";
 import { Workspace } from "@/components/workspace";
@@ -48,7 +48,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <Workspace
       home="/dashboard"
-      navigation={<DashboardNav homeVisits={business.homeVisits} category={business.category} billing={!business.legacyAccess && business.role === "OWNER"} />}
+      navigation={<DashboardNav personal={business.role === "PROVIDER"} manage={canManageBusiness(business.role)} homeVisits={business.homeVisits} category={business.category} billing={!business.legacyAccess && business.role === "OWNER"} />}
       identity={
         <>
           <div className="min-w-0">

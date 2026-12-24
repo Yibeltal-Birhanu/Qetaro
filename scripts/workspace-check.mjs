@@ -74,6 +74,10 @@ try {
   const decision = page.waitForResponse((r) => r.url().includes("/businesses/decision"));
   await button("Approve").click();
   assert.equal((await decision).status(), 200);
+  await page.reload();
+  await page.getByText(/Owner documents are accessible/).waitFor();
+  assert.equal(await button("View ID photo and TIN").count(), 0);
+  assert(!(await page.locator("body").innerText()).includes(name + " Owner"));
   console.log("Home provider application, ID review and approval passed");
   assert.equal((await post(mobile, "customer/login", { phone, password })).status(), 403);
   assert.equal((await post(mobile, "visits/login", { phone, password })).status(), 200);
@@ -101,6 +105,24 @@ try {
   const profile = await (
     await customer.get("/api/v1/customer/businesses/" + catalog.businesses[0].slug)
   ).json();
+  assert.equal(profile.phone, null);
+  assert(!("email" in profile));
+  const shops = await (await customer.get("/api/v1/customer/businesses?homeVisits=false")).json();
+  assert(shops.businesses.length && shops.businesses.every((b) => !b.homeVisits));
+  const directory = await client.newPage();
+  directory.setDefaultTimeout(90000);
+  await directory.setViewportSize({ width: 360, height: 800 });
+  await directory.goto("/");
+  assert.equal(await directory.getByText(name, { exact: false }).count(), 0);
+  await directory.getByRole("link", { name: /Home visits.*They come to you/ }).click();
+  await directory.waitForURL(/home=1/);
+  await directory.getByText(name, { exact: false }).first().waitFor();
+  assert(await directory.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await directory.screenshot({ path: ".tools/privacy-home.png" });
+  await directory.getByRole("searchbox").fill(name);
+  await directory.getByRole("button", { name: "Search", exact: true }).click();
+  await directory.waitForURL(/q=.*home=1/);
+  await directory.getByText(name, { exact: false }).first().waitFor();
   const branch = profile.branches[0];
   const serviceId = branch.services[0].id;
   const providerId = branch.services[0].providerIds[0];
@@ -141,59 +163,49 @@ try {
   assert.equal(finished.phone, null);
   await client.close();
   console.log("Customer booking, provider itinerary, completion and contact masking passed");
-  await manage({ action: "logout", id: user.id });
-  assert.equal((await mobile.get("/api/v1/visits")).status(), 401);
-  console.log("Mobile provider API, web dashboard, role checks and session revocation passed");
-  await page.goto("/admin/manage/listings?q=" + encodeURIComponent(name));
-  await button("Add professional").click();
-  await dialog.locator('[name="name"]').fill("Demo assistant");
-  await dialog.locator('[name="reason"]').fill(reason);
-  const personResponse = page.waitForResponse((r) => r.url().endsWith("/admin/manage"));
-  await button("Confirm").click();
-  const person = await (await personResponse).json();
-  assert(person.id);
-  await manage({
-    action: "professional",
-    id: person.id,
-    name: "Updated assistant",
-    title: "Barber",
-    bio: "Demo",
-  });
-  for (const state of ["activate", "deactivate"])
-    await manage({ action: "availability", id: person.id, state });
-  await button("Add service").click();
-  await dialog.locator('[name="name"]').fill("Beard trim");
-  await dialog.locator('[name="price"]').fill("200");
-  await dialog.locator('[name="reason"]').fill(reason);
-  const created = page.waitForResponse((r) => r.url().endsWith("/admin/manage"));
-  await button("Confirm").click();
-  const service = await (await created).json();
-  assert(service.id);
-  await manage({ action: "service", id: service.id, name: "Deluxe trim", price: "270", duration: 25 });
-  await manage({ action: "visibility", id: service.id, state: "archive" });
-  await page.goto("/admin/manage/services?q=Deluxe%20trim&filter=ARCHIVED");
-  await page.getByText("Deluxe trim", { exact: true }).first().waitFor();
-  await manage({ action: "visibility", id: service.id, state: "publish" });
-  assert.equal(
-    (await post(admin, "admin/manage", { action: "deleteService", id: service.id, reason })).status(),
-    409,
-  );
-  await manage({ action: "visibility", id: service.id, state: "archive" });
-  await manage({ action: "deleteService", id: service.id });
-  for (const route of [
-    "queues",
-    "professionals",
-    "bookings",
-    "activity",
-    "accounts",
-    "listings",
-    "services",
+  assert.equal((await post(admin, "admin/manage", { action: "logout", id: user.id, reason })).status(), 403);
+  assert.equal((await mobile.get("/api/v1/visits")).status(), 200);
+  await page.goto("/admin/manage/accounts?q=" + encodeURIComponent(name));
+  assert.equal(await page.getByText(name + " Owner", { exact: true }).count(), 0);
+  // Streamed Next.js responses can send the layout before the not-found boundary.
+  for (const path of [
+    "/admin/apply/" + user.id,
+    ...["queues", "professionals", "bookings", "services"].map((route) => "/admin/manage/" + route),
   ]) {
+    await page.goto(path);
+    await page.getByRole("heading", { name: "Page unavailable" }).waitFor();
+    assert(!(await page.locator("body").innerText()).includes(name));
+    assert.equal(await page.getByRole("searchbox").count(), 0);
+  }
+  for (const data of [
+    { action: "availability", id: providerId, state: "deactivate" },
+    { action: "visibility", id: serviceId, state: "archive" },
+  ]) {
+    const res = await post(admin, "admin/manage", { ...data, reason });
+    assert([400, 422].includes(res.status()), String(res.status()));
+  }
+  for (const route of ["activity", "accounts", "listings"]) {
     await page.goto("/admin/manage/" + route);
     await page.getByRole("searchbox").waitFor();
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
-  console.log("Service creation, editing, archiving, restoration and management pages passed");
+  const reports = await (await admin.get("/api/v1/admin/reports")).json();
+  assert(reports.overview.totalBusinesses > 0);
+  assert(!("recentBusinesses" in reports.overview));
+  console.log("Admin privacy and aggregate reporting passed");
+  const reception = await browser.newPage({ baseURL });
+  reception.setDefaultTimeout(90000);
+  assert.equal(
+    (await post(reception.request, "auth/login", { phone: "0911000005", password })).status(),
+    200,
+  );
+  assert.equal((await reception.request.get("/api/v1/business/reports")).status(), 403);
+  for (const path of ["reports", "team", "settings", "services"]) {
+    await reception.goto("/dashboard/" + path);
+    await reception.waitForURL("**/dashboard");
+    assert.equal(await reception.locator('a[href="/dashboard/' + path + '"]').count(), 0);
+  }
+  console.log("Reception cannot open manager screens or pull business reports");
 } finally {
   await browser.close();
 }

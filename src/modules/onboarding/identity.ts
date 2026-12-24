@@ -68,8 +68,13 @@ export async function viewIdentity(businessId: string, actorId: string) {
     where: { id: actorId, isPlatformAdmin: true, status: "ACTIVE" }, select: { id: true },
   });
   if (!admin) throw forbidden();
-  const row = await db.businessIdentity.findUnique({ where: { businessId } });
+  const row = await db.businessIdentity.findUnique({ where: { businessId, business: { verificationStatus: "PENDING_REVIEW" } } });
   if (!row) throw notFound("No ID submitted.");
+  const applicant = await db.user.findFirst({
+    where: { id: row.ownerId, memberships: { some: { businessId, role: "OWNER", status: "ACTIVE" } } },
+    select: { fullName: true },
+  });
+  if (!applicant) throw notFound("Owner not found.");
   const data = Buffer.from(row.payload);
   const decipher = createDecipheriv("aes-256-gcm", identityKey(), data.subarray(0, 12));
   decipher.setAAD(Buffer.from(`${row.ownerId}:${row.revision}`));
@@ -78,7 +83,7 @@ export async function viewIdentity(businessId: string, actorId: string) {
   await recordAudit(db, { actorId, businessId, action: "identity.viewed",
     entityType: "business_identity", entityId: row.revision });
   return {
-    revision: row.revision, tin: plain.subarray(0, 10).toString().trim(),
+    owner: applicant.fullName, revision: row.revision, tin: plain.subarray(0, 10).toString().trim(),
     image: "data:image/jpeg;base64," + plain.subarray(10).toString("base64"),
   };
 }

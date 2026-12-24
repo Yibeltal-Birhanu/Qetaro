@@ -116,7 +116,7 @@ class _ExploreState extends State<Explore> {
   Future<Data> fetch() => widget.api.call(
     'customer/businesses',
     query: {
-      if (homeOnly) 'homeVisits': 'true',
+      'homeVisits': homeOnly.toString(),
       if (filter.isNotEmpty) 'category': filter,
       if (search.text.trim().isNotEmpty) 'q': search.text.trim(),
     },
@@ -158,6 +158,69 @@ class _ExploreState extends State<Explore> {
                 ' Hawassa',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          child: Row(
+            children: [
+              for (final visit in [false, true])
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Semantics(
+                      selected: homeOnly == visit,
+                      button: true,
+                      child: Material(
+                        color: homeOnly == visit ? ink : fog,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () {
+                            FocusScope.of(context).unfocus();
+                            if (homeOnly == visit) return;
+                            homeOnly = visit;
+                            reload();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                              horizontal: 4,
+                            ),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  visit
+                                      ? Icons.home_outlined
+                                      : Icons.storefront_rounded,
+                                  color: homeOnly == visit ? paper : ink,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  visit ? 'Home visits' : 'At a business',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: homeOnly == visit ? paper : ink,
+                                  ),
+                                ),
+                                Text(
+                                  visit ? 'They come to you' : 'You go to them',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: homeOnly == visit ? paper : muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -251,23 +314,12 @@ class _ExploreState extends State<Explore> {
               Text(
                 search.text.trim().isEmpty
                     ? filter.isEmpty
-                          ? 'Explore Hawassa'
+                          ? (homeOnly
+                                ? 'Home visits in Hawassa'
+                                : 'Businesses in Hawassa')
                           : categories[filter]!.$5
                     : 'Search results',
                 style: heading,
-              ),
-              FilterChip(
-                avatar: Icon(
-                  Icons.home_outlined,
-                  size: 18,
-                  color: homeOnly ? paper : ink,
-                ),
-                label: choiceLabel(homeOnly, 'Home visits'),
-                selected: homeOnly,
-                onSelected: (value) {
-                  homeOnly = value;
-                  reload();
-                },
               ),
             ],
           ),
@@ -512,7 +564,12 @@ class _ProfileState extends State<Profile> {
                       ? "Home visits · ${branch['area']}"
                       : branch['name'],
                 ),
-                subtitle: Text("${branch['address']}\n${b['phone']}"),
+                subtitle: Text(
+                  [
+                    branch['address'],
+                    if (b['homeVisits'] != true) b['phone'],
+                  ].whereType<String>().join('\n'),
+                ),
               ),
               gap,
               portfolio(widget.api, b, branch),

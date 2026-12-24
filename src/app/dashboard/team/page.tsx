@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import { businessTypes } from "@/lib/business-types";
 import type { Metadata } from "next";
 import { Store } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
-import { listBusinessAccess } from "@/modules/identity/access";
+import { canManageBusiness, listBusinessAccess } from "@/modules/identity/access";
 import { listBusinessProviders } from "@/modules/scheduling/scheduling.service";
 import { getServiceCatalogue } from "@/modules/catalog/catalog.service";
 import { PageHeader } from "@/components/ui/card";
@@ -18,6 +19,7 @@ export default async function TeamPage() {
   const businesses = user ? await listBusinessAccess(user.id) : [];
   const business = businesses[0];
   if (!business) return null;
+  if (!canManageBusiness(business.role)) redirect("/dashboard");
   const type = businessTypes[business.category];
 
   const [providers, catalogue] = await Promise.all([

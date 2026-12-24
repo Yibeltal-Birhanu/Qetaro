@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
-  ArrowRight, BadgeCheck, Flower2, Grid2X2, MapPin, Scissors, Search, Stethoscope, Brush,
+  House, Store, ArrowRight, BadgeCheck, Flower2, Grid2X2, MapPin, Scissors, Search, Stethoscope, Brush,
 } from "lucide-react";
 import { searchBusinesses } from "@/modules/directory/directory.service";
 import { categoryLabel } from "@/lib/brand";
@@ -33,9 +33,9 @@ export default async function HomePage({
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const selected = categories.find((item) => item.value === params.category) ?? categories[0];
   const home = params.home === "1";
-  const filtered = Boolean(q || selected.value || home);
+  const filtered = Boolean(q || selected.value);
   const businesses = await searchBusinesses({
-    homeVisits: home || undefined,
+    homeVisits: home,
     q: q || undefined,
     category: selected.value || undefined,
   }).catch((error) => {
@@ -54,7 +54,19 @@ export default async function HomePage({
           <h1 className="display mt-3 max-w-[13ch] text-[clamp(2rem,10.5vw,2.5rem)] text-brand-ink sm:text-5xl lg:text-6xl">
             Book an appointment
           </h1>
-          <div className="mt-6 flex max-w-xl items-center gap-2 rounded-surface border border-ink/15 bg-surface p-1.5 shadow-2 md:w-[53%]">
+          <nav aria-label="Where would you like your service?" className="mt-5 grid max-w-xl grid-cols-2 gap-2 md:w-[53%]">
+            {([ [false, Store, "At a business", "You go to them"], [true, House, "Home visits", "They come to you"] ] as const).map(([visit, Icon, title, hint]) => (
+              <Link key={title} scroll={false}
+                href={{ pathname: "/", query: { ...(q && { q }), ...(selected.value && { category: selected.value }), ...(visit && { home: "1" }) } }}
+                aria-current={home === visit ? "page" : undefined}
+                className={cn("flex flex-col gap-1 rounded-surface border p-3 text-sm sm:flex-row sm:items-center sm:gap-3",
+                  home === visit ? "border-brand-ink bg-brand-ink text-white" : "border-brand/20 bg-surface text-brand-ink hover:border-brand")}>
+                <Icon aria-hidden="true" className="size-5 shrink-0" />
+                <span><strong className="block">{title}</strong><span className="text-xs">{hint}</span></span>
+              </Link>
+            ))}
+          </nav>
+          <div className="mt-3 flex max-w-xl items-center gap-2 rounded-surface border border-ink/15 bg-surface p-1.5 shadow-2 md:w-[53%]">
             <Search aria-hidden="true" className="ml-2 hidden size-5 shrink-0 text-ink-faint sm:block" />
             <input
               type="search"
@@ -88,15 +100,12 @@ export default async function HomePage({
           ))}
         </div>
         {home && <input type="hidden" name="home" value="1" />}
-        <Link href={{ pathname: "/", query: { q, category: selected.value, ...(home ? {} : { home: "1" }) }, hash: "directory" }}
-          className="mt-4 inline-flex items-center gap-2 rounded-control bg-brand-soft px-4 py-2 text-sm font-medium text-brand">
-          {home ? "Home visits only · Clear" : "Show home visits only"}
-        </Link>
+
         <div className="flex flex-wrap items-center justify-between gap-2 pt-7 pb-3">
           <h2 id="results-heading" className="min-w-0 text-xl font-semibold tracking-tight break-words sm:text-2xl">
-            {q ? `Results for “${q}”` : selected.value ? selected.label : "Businesses in Hawassa"}
+            {q ? `Results for “${q}”` : home ? "Home visits in Hawassa" : selected.value ? selected.label : "Businesses in Hawassa"}
           </h2>
-          {filtered && <Link href="/" className="py-2 text-sm font-medium text-brand hover:underline">Clear filters</Link>}
+          {filtered && <Link href={home ? "/?home=1" : "/"} className="py-2 text-sm font-medium text-brand hover:underline">Clear filters</Link>}
         </div>
         {!businesses ? (
           <EmptyState
@@ -108,9 +117,9 @@ export default async function HomePage({
         ) : !businesses.length ? (
           <EmptyState
             icon={Search}
-            title={filtered ? "No matching businesses" : "No businesses listed yet"}
+            title={home ? (filtered ? "No matching home visits" : "No home visits listed yet") : filtered ? "No matching businesses" : "No businesses listed yet"}
             description={filtered ? "Try a different service, business name or area." : "Check back later for new listings."}
-            action={filtered && <Link href="/" className={buttonClass()}>Show all businesses</Link>}
+            action={filtered && <Link href={home ? "/?home=1" : "/"} className={buttonClass()}>Clear search and category</Link>}
           />
         ) : (
           <ul className="divide-y divide-line border-b border-line">
@@ -135,7 +144,7 @@ export default async function HomePage({
                         {business.name} <BadgeCheck aria-label="Verified business" role="img" className="inline size-4 text-brand" />
                       </h3>
                       <p className="mt-1 text-sm text-ink-soft">
-                        {business.homeVisits && <strong className="text-brand">Home visits · </strong>}{categoryLabel(business.category)} · {business.area || business.address} · {business.serviceCount} {business.serviceCount === 1 ? "service" : "services"}
+                        <strong className="text-brand">{home ? "Home visit" : "At a business"} · </strong>{categoryLabel(business.category)} · {business.area || business.address} · {business.serviceCount} {business.serviceCount === 1 ? "service" : "services"}
                       </p>
                       {business.description && (
                         <p className="mt-1 hidden max-w-2xl text-sm text-ink-faint sm:block">{business.description}</p>

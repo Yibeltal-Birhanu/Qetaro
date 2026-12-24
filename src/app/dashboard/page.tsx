@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { VisitWorkspace } from "@/components/dashboard/visit-workspace";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -11,7 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
-import { listBusinessAccess } from "@/modules/identity/access";
+import { canManageBusiness, listBusinessAccess } from "@/modules/identity/access";
 import { getOverview } from "@/modules/appointments/manage.service";
 import { getSettingsView } from "@/modules/appointments/manage.service";
 import {
@@ -47,8 +48,10 @@ export default async function DashboardPage({
   const businesses = user ? await listBusinessAccess(user.id) : [];
   const business = businesses[0];
   if (!business) return null;
+  if (business.role === "PROVIDER") redirect("/dashboard/appointments");
 
   if (business.homeVisits) return <VisitWorkspace business={business} date={(await searchParams).date} />;
+  const manage = canManageBusiness(business.role);
   const type = businessTypes[business.category];
   const clinic = requiresCalendarMaintenance(business.category);
   const settings = await getSettingsView(business.businessId);
@@ -119,7 +122,7 @@ export default async function DashboardPage({
         </Alert>
       ) : null}
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-surface border border-line bg-surface p-4">
+      {manage && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-surface border border-line bg-surface p-4">
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="font-semibold">{type.services}</h2>
           <p className="mt-1 text-sm text-ink-soft">{type.guidance}</p>
@@ -127,7 +130,7 @@ export default async function DashboardPage({
         <Link href={quickLink.href} className={buttonClass({ variant: "secondary" })}>
           {quickLink.label}
         </Link>
-      </div>
+      </div>}
 
       {(clinic && overview.freshness !== "FRESH") || overview.bookingPaused ? (
         <div className="mt-5 space-y-2">
@@ -141,7 +144,7 @@ export default async function DashboardPage({
             <Alert
               tone="warning"
               title="The calendar is due for a review"
-              action={<ConfirmCalendarButton />}
+              action={manage && <ConfirmCalendarButton />}
             >
               Bookings still work, but confirm the calendar to keep availability
               trustworthy.
@@ -150,7 +153,7 @@ export default async function DashboardPage({
             <Alert
               tone="danger"
               title="Online booking is paused until the calendar is reviewed"
-              action={<ConfirmCalendarButton label="Review calendar" />}
+              action={manage && <ConfirmCalendarButton label="Review calendar" />}
             >
               The calendar has not been confirmed recently, so new online bookings are
               blocked to prevent clashes.
@@ -167,7 +170,7 @@ export default async function DashboardPage({
               : "recently"}
             .{business.verificationStatus === "APPROVED" && " Online booking is open."}
           </p>
-          <ConfirmCalendarButton label="Review again" />
+          {manage && <ConfirmCalendarButton label="Review again" />}
         </div>
       ) : null}
 
@@ -285,7 +288,7 @@ export default async function DashboardPage({
               </ol>
             )}
           </Card>
-          <Card className="p-5">
+          {manage && <Card className="p-5">
             <p className="eyebrow">Branch settings</p>
             <ul className="mt-3 space-y-2.5">
               <li className="flex items-center justify-between gap-3">
@@ -339,7 +342,7 @@ export default async function DashboardPage({
                 <ChevronRight aria-hidden="true" className="size-3.5" />
               </Link>
             </div>
-          </Card>
+          </Card>}
 
         </aside>
       </div>

@@ -13,7 +13,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const owner = await db.user.findFirst({
-    where: { id, status: "ACTIVE", isPlatformAdmin: false, memberships: { none: { status: "ACTIVE" } } },
+    where: { id, status: "ACTIVE", isPlatformAdmin: false, memberships: { none: {} } },
     select: { fullName: true, email: true, phone: true },
   });
   if (!owner) notFound();

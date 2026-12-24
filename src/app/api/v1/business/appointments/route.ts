@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     const body = await parseJson(request, bodySchema);
     const access = await resolveBusinessForRequest(user.id, body.businessId);
 
+    if (access.role === "PROVIDER") throw forbidden("Ask reception to add an appointment.");
     const phone = normalizeEthiopianPhone(body.customerPhone);
     if (!phone) {
       throw validationError("Enter a valid Ethiopian mobile number, for example 0912 345 678.");

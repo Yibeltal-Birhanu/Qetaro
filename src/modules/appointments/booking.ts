@@ -404,7 +404,7 @@ async function loadAppointmentForActor(
           },
         },
       },
-      employee: { select: { id: true, displayName: true } },
+      employee: { select: { id: true, displayName: true, userId: true, active: true } },
       service: { select: { id: true, name: true, durationMinutes: true } },
       customer: { select: { id: true, fullName: true } },
     },
@@ -593,6 +593,7 @@ export async function rescheduleAppointment(params: {
 }
 
 export async function transitionAppointment(params: {
+  assignedOnly?: boolean;
   businessId: string;
   appointmentId: string;
   actorUserId: string;
@@ -604,7 +605,8 @@ export async function transitionAppointment(params: {
 
   return db.$transaction(async (tx) => {
     const appointment = await loadAppointmentForActor(tx, params.appointmentId);
-    if (appointment.branch.businessId !== params.businessId) {
+    if (appointment.branch.businessId !== params.businessId ||
+      (params.assignedOnly && (!appointment.employee.active || appointment.employee.userId !== params.actorUserId))) {
       throw notFound("Appointment not found.");
     }
 

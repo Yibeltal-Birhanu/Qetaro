@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { ApplicationActions } from "@/components/admin/application-actions";
 
-type Document = { revision: string; tin: string; image: string };
+type Document = { owner: string; revision: string; tin: string; image: string };
 
 export function Review({ businessId, status: initialStatus, submitted, canReinstate, load }: {
   businessId: string;
@@ -38,12 +38,13 @@ export function Review({ businessId, status: initialStatus, submitted, canReinst
         <h2 className="text-title font-semibold">Owner verification</h2>
         <span role="status"><VerificationPill status={status} /></span>
       </div>
-      {submitted ? (
+      {submitted && status === "PENDING_REVIEW" ? (
         <>
           <p className="my-3 text-sm text-ink-soft">Private documents. Each view is recorded in the audit log.</p>
           {document ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium">Applicant · {document.owner}</p>
                 <p className="tabular font-medium">TIN · {document.tin || "Optional for individuals · Not supplied"}</p>
                 <Button size="sm" variant="secondary" onClick={() => { setChecked(false); setDocument(null); }}>Hide ID</Button>
               </div>
@@ -58,20 +59,18 @@ export function Review({ businessId, status: initialStatus, submitted, canReinst
                     className="h-auto max-w-none" />
                 </div>
               </Dialog>
-              {status !== "APPROVED" && (
                 <label className="flex items-start gap-3 text-sm">
                   <input className="mt-0.5 size-4 shrink-0 accent-brand" type="checkbox" checked={checked}
                     onChange={(event) => setChecked(event.target.checked)} />
                   I checked the owner’s ID, any supplied TIN and application details.
                 </label>
-              )}
             </>
           ) : <Button loading={loading} variant="secondary" onClick={show}>View ID photo and TIN</Button>}
           {error && <Alert className="mt-3" tone="danger">Could not open this document. Refresh and try again.</Alert>}
         </>
       ) : (
         <p className="mt-3 text-sm text-ink-soft">
-          {status === "APPROVED" || canReinstate ? "Verified before ID uploads were introduced." :
+          {status !== "PENDING_REVIEW" ? "Owner documents are accessible only during a pending review." :
             "The owner must provide their required verification documents on the business page before approval."}
         </p>
       )}

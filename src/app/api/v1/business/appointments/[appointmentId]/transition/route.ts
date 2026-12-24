@@ -23,6 +23,7 @@ export async function POST(
 
     const result = await transitionAppointment({
       businessId: access.businessId,
+      assignedOnly: access.role === "PROVIDER",
       appointmentId,
       actorUserId: user.id,
       to: body.to,

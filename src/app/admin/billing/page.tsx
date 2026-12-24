@@ -15,24 +15,15 @@ export default async function BillingPage() {
   if (!user.isPlatformAdmin) redirect("/");
   await recordAudit(db, { actorId: user.id, action: "admin.view.billing", entityType: "billing" });
   const deposits = await db.appointmentDeposit.findMany({
-    where: { status: "PAID" },
+    where: { status: "PAID", review: true },
     orderBy: [{ review: "desc" }, { paidAt: "desc" }],
     take: 100,
-    include: { appointment: { select: { reference: true, status: true } } },
+    select: { id: true, reference: true, amount: true },
   });
   const payments = await db.businessPayment.findMany({
     orderBy: { createdAt: "desc" },
     take: 100,
     include: { business: { select: { name: true, paidUntil: true } } },
-  });
-  const decisions = await db.auditLog.findMany({
-    where: {
-      entityType: "deposit",
-      action: { startsWith: "admin.review." },
-      entityId: { in: deposits.map((d) => d.id) },
-    },
-    select: { entityId: true, action: true },
-    orderBy: { createdAt: "desc" },
   });
   return (
     <>
@@ -49,53 +40,40 @@ export default async function BillingPage() {
           </Alert>
         )
       )}
-      <h2 className="mt-6 text-lg font-semibold">Appointment deposits</h2>
+      <h2 className="mt-6 text-lg font-semibold">Deposits requiring review</h2>
       <ul className="divide-y divide-line">
         {deposits.map((deposit) => (
           <li key={deposit.id} className="flex flex-wrap justify-between gap-3 py-4">
             <div className="min-w-0 break-words">
-              <p className="font-semibold">
-                {deposit.appointment?.reference ?? "No booking issued"} / ETB {deposit.amount.toFixed(2)}
-              </p>
+              <p className="font-semibold">ETB {deposit.amount.toFixed(2)}</p>
               <p className="text-sm">Chapa reference {deposit.reference}</p>
               <p className="text-xs text-ink-soft">Payment ID {deposit.id}</p>
             </div>
-            {deposit.review ? (
-              <div className="max-w-sm space-y-2">
-                <strong>Manual refund review</strong>
-                <p className="text-xs text-ink-soft">
-                  Record the outcome only after external review. This does not transfer funds.
-                </p>
-                <ManageButton
-                  label="Record outcome"
-                  subject={deposit.reference ?? deposit.id}
-                  values={{ action: "review", id: deposit.id }}
-                >
-                  <label>
-                    Decision
-                    <select name="outcome" required defaultValue="">
-                      <option value="">Select outcome</option>
-                      <option value="refunded">Refund completed externally</option>
-                      <option value="retained">Deposit retained</option>
-                    </select>
-                  </label>
-                  <p>Include the external reference or policy reason in the log.</p>
-                </ManageButton>
-              </div>
-            ) : (
-              <strong>
-                {decisions
-                  .find((d) => d.entityId === deposit.id)
-                  ?.action.split(".")
-                  .pop() ??
-                  deposit.appointment?.status ??
-                  "Paid"}
-              </strong>
-            )}
+            <div className="max-w-sm space-y-2">
+              <strong>Manual refund review</strong>
+              <p className="text-xs text-ink-soft">
+                Record the outcome only after external review. This does not transfer funds.
+              </p>
+              <ManageButton
+                label="Record outcome"
+                subject={deposit.reference ?? deposit.id}
+                values={{ action: "review", id: deposit.id }}
+              >
+                <label>
+                  Decision
+                  <select name="outcome" required defaultValue="">
+                    <option value="">Select outcome</option>
+                    <option value="refunded">Refund completed externally</option>
+                    <option value="retained">Deposit retained</option>
+                  </select>
+                </label>
+                <p>Include the external reference or policy reason in the log.</p>
+              </ManageButton>
+            </div>
           </li>
         ))}
       </ul>
-      {!deposits.length && <p>No verified deposits yet.</p>}
+      {!deposits.length && <p>No deposits need review.</p>}
       <h2 className="mt-6 text-lg font-semibold">Business subscriptions</h2>
       <ul className="mt-5 divide-y divide-line">
         {payments.map((item) => (

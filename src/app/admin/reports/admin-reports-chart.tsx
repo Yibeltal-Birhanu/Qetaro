@@ -31,21 +31,6 @@ interface AdminReportsChartProps {
     businessesByCategory: { category: string; count: number }[];
     businessesByStatus: { status: string; count: number }[];
     appointmentsByStatus: { status: string; count: number }[];
-    recentBusinesses: Array<{
-      id: string;
-      name: string;
-      slug: string;
-      category: string;
-      phone: string;
-      email: string | null;
-      description: string | null;
-      verificationStatus: string;
-      verificationNote: string | null;
-      createdAt: string;
-      branchCount: number;
-      serviceCount: number;
-      providerCount: number;
-    }>;
   };
   trends: Array<{ date: string; count: number }>;
   daysNum: number;

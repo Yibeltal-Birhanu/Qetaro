@@ -87,10 +87,8 @@ export default async function VerificationPage({ searchParams }: { searchParams:
                         </StatusPill>
                       </div>
                       <p className="mt-1 text-xs text-ink-faint">
-                        {categoryLabel(application.category)} · {application.phone}
-                        {application.email ? ` · ${application.email}` : ""}
+                        {categoryLabel(application.category)}
                       </p>
-                      <p className="mt-1 text-sm text-ink-soft">{application.address}</p>
                       {application.description ? (
                         <p className="mt-2 max-w-2xl text-ui leading-relaxed text-ink-soft">
                           {application.description}
@@ -140,8 +138,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
                     <p className="text-sm text-warning">Payment required</p>
                   )}
                   <p className="text-xs text-ink-faint">
-                    {categoryLabel(application.category)} · {application.phone}
-                    {application.verificationNote ? ` · ${application.verificationNote}` : ""}
+                    {categoryLabel(application.category)}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">

@@ -45,10 +45,11 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
               { name: { contains: q, mode: "insensitive" } },
               { branches: { some: { isActive: true, employees: { some: { active: true, displayName: { contains: q, mode: "insensitive" } } } } } },
               { description: { contains: q, mode: "insensitive" } },
-              { branches: { some: { area: { contains: q, mode: "insensitive" } } } },
+              { branches: { some: { isActive: true, area: { contains: q, mode: "insensitive" } } } },
               {
                 branches: {
                   some: {
+                    isActive: true,
                     services: {
                       some: { active: true, name: { contains: q, mode: "insensitive" } },
                     },
@@ -59,7 +60,8 @@ export async function searchBusinesses(params: BusinessSearchParams): Promise<Bu
           }
         : {}),
     },
-    include: {
+    select: {
+      id: true, name: true, slug: true, category: true, description: true, homeVisits: true,
       photos: { where: visiblePhoto, orderBy: { createdAt: "desc" }, select: { id: true, kind: true } },
       branches: {
         where: { isActive: true },
@@ -117,8 +119,7 @@ export interface BusinessProfile {
   slug: string;
   category: "CLINIC" | "SALON" | "BARBERSHOP" | "SPA";
   description: string | null;
-  phone: string;
-  email: string | null;
+  phone: string | null;
   branches: {
     id: string;
     name: string;
@@ -149,7 +150,8 @@ export interface BusinessProfile {
 export async function getBusinessProfile(slug: string): Promise<BusinessProfile> {
   const business = await db.business.findFirst({
     where: { slug, ...publicAccess() },
-    include: {
+    select: {
+      id: true, name: true, slug: true, category: true, description: true, homeVisits: true, phone: true,
       photos: { where: visiblePhoto, orderBy: { createdAt: "desc" }, select: photoFields },
       branches: {
         where: { isActive: true },
@@ -159,7 +161,7 @@ export async function getBusinessProfile(slug: string): Promise<BusinessProfile>
           services: {
             where: { active: true },
             orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-            include: { employeeServices: { select: { employeeId: true } } },
+            include: { employeeServices: { where: { employee: { active: true } }, select: { employeeId: true } } },
           },
           employees: {
             where: { active: true },
@@ -188,8 +190,7 @@ export async function getBusinessProfile(slug: string): Promise<BusinessProfile>
     slug: business.slug,
     category: business.category,
     description: business.description,
-    phone: business.phone,
-    email: business.email,
+    phone: business.homeVisits ? null : business.phone,
     branches: business.branches.map((branch) => ({
       id: branch.id,
       name: branch.name,

@@ -6,7 +6,7 @@ import { getBusinessReport } from "@/modules/appointments/report.service";
 export async function GET(request: Request) {
   try {
     const actor = await requireActor();
-    const businessAccess = await resolveBusinessForRequest(actor.userId);
+    const businessAccess = await resolveBusinessForRequest(actor.userId, undefined, { manage: true });
     const { searchParams } = new URL(request.url);
     const dateKey = searchParams.get("date") ?? undefined;
 
