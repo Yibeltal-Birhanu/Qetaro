@@ -31,7 +31,7 @@ export default async function ServicesPage() {
           className="mt-6"
           icon={Store}
           title="No active branch"
-          description="A branch is needed before services can be created. Contact a Werefa administrator to set one up."
+          description="A branch is needed before services can be created. Contact a TeraHub administrator to set one up."
         />
       </div>
     );

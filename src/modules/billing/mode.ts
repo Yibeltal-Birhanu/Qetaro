@@ -1,4 +1,4 @@
-// Temporary rollout for the two Werefa deployments. A gateway key always
+// Temporary rollout for the two TeraHub deployments. A gateway key always
 // disables simulation, even if the deployment is still configured for demos.
 export function demoPayments() {
   if (process.env.CHAPA_SECRET_KEY) return false;

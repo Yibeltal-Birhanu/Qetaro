@@ -43,7 +43,7 @@ export default async function HomePage({
 
   return (
     <form action="/" method="get" role="search" aria-label="Business directory">
-      <section className="relative overflow-hidden bg-[#fff1df]">
+      <section className="relative overflow-hidden bg-[#e7f8f1]">
         <LakeScene className="absolute right-0 bottom-0 hidden w-[55%] max-w-[52rem] [mask-image:linear-gradient(to_right,transparent,black_28%)] md:block" />
         <div className="shell relative py-8 md:py-14">
           <div className="flex items-center gap-1.5 text-sm font-medium text-brand-ink">
@@ -60,7 +60,7 @@ export default async function HomePage({
               name="q"
               aria-label="Search by business, service or area"
               defaultValue={q}
-              placeholder="Business, professional or service"
+              placeholder="Business or service"
               className="h-11 min-w-0 flex-1 rounded-control px-1 text-base sm:px-2 placeholder:text-ink-faint"
             />
             <button name="category" value={selected.value} className={buttonClass({ size: "lg", className: "px-3 sm:px-6" })}>

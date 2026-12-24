@@ -69,7 +69,7 @@ class _SignInState extends State<SignIn> {
         child: ListView(
           padding: gutter,
           children: [
-            const Center(child: WerefaLogo(width: 174)),
+            const Center(child: TeraHubLogo(width: 174)),
             gap,
             Text(
               register ? 'Create your account' : 'Welcome back',
@@ -77,7 +77,7 @@ class _SignInState extends State<SignIn> {
               style: heading.copyWith(fontSize: 29),
             ),
             const Text(
-              'Book and manage your appointments with Werefa.',
+              'Book and manage your appointments with TeraHub.',
               textAlign: TextAlign.center,
               style: small,
             ),
@@ -174,7 +174,7 @@ class _SignInState extends State<SignIn> {
               child: Text(
                 register
                     ? 'Already registered? Sign in'
-                    : 'New to Werefa? Create account',
+                    : 'New to TeraHub? Create account',
               ),
             ),
           ],
@@ -405,7 +405,7 @@ class _PersonalState extends State<Personal> {
                   Text(
                     widget.appointments
                         ? 'Your visits in one place'
-                        : 'Welcome to Werefa',
+                        : 'Welcome to TeraHub',
                     textAlign: TextAlign.center,
                     style: heading,
                   ),

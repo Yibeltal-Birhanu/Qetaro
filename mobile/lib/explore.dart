@@ -151,7 +151,7 @@ class _ExploreState extends State<Explore> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Row(
             children: [
-              const Flexible(child: WerefaLogo()),
+              const Flexible(child: TeraHubLogo()),
               const Spacer(),
               const Icon(Icons.place_outlined, color: accent, size: 18),
               const Text(

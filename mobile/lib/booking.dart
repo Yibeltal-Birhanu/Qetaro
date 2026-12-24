@@ -1,6 +1,6 @@
 part of 'main.dart';
 
-// Werefa's Ethiopian branches use Africa/Addis_Ababa (UTC+3 year-round).
+// TeraHub's Ethiopian branches use Africa/Addis_Ababa (UTC+3 year-round).
 DateTime eat(DateTime instant) => instant.toUtc().add(const Duration(hours: 3));
 String visitTime(String iso) =>
     DateFormat('EEE, d MMM y  ·  h:mm a').format(eat(DateTime.parse(iso)));

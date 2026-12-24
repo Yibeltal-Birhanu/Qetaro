@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     return Response.redirect(new URL("/appointments", process.env.APP_URL), 303);
   }
   if (query.has("return")) {
-    return new Response("Return to Werefa and open Appointments to check your payment and booking reference.", {
+    return new Response("Return to TeraHub and open Appointments to check your payment and booking reference.", {
       headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
     });
   }

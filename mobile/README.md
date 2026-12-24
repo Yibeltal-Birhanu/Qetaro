@@ -1,10 +1,10 @@
-# Werefa for customers
+# TeraHub for customers
 
 Flutter app for Android and iOS. Customers can browse the verified Hawassa directory without an account. The app asks them to sign in or register when they review a booking. Appointment times use East Africa Time (UTC+3). The server determines availability, booking ownership, cancellation and rescheduling eligibility.
 
 ## Customer app preview
 
-[View the Werefa launch screen](screens/splash.png). The app renders the supplied 2.2-second clock animation locally and skips it when reduced motion is enabled.
+[View the TeraHub launch screen](screens/splash.png). The app renders the supplied 2.4-second clock animation locally and skips it when reduced motion is enabled.
 
 Sample data is shown below. The four locally bundled [barbershop](https://images.unsplash.com/photo-1585747860715-2ba37e788b70), [salon](https://images.unsplash.com/photo-1560066984-138dadb4c035), [spa](https://images.unsplash.com/photo-1544161515-4ab6ce6db874) and [clinic](https://images.unsplash.com/photo-1505751172876-fa1923c5c528) photos from Unsplash illustrate categories. The app uses these as fallbacks until the business publishes photos in Dashboard → Gallery. Customers can tap a heart to save businesses, services and individual professionals. [Open the Favorites preview](screens/favorites.png).
 

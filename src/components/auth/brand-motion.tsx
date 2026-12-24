@@ -12,7 +12,7 @@ export function BrandMotion() {
     const media = window.matchMedia("(min-width: 64rem) and (prefers-reduced-motion: no-preference)");
     function sync() {
       if (media.matches) {
-        video.src = "/werefa-brand.mp4";
+        video.src = "/terahub-brand.mp4";
         void video.play().catch(() => { video.hidden = true; });
       } else {
         video.hidden = true;
@@ -25,8 +25,8 @@ export function BrandMotion() {
   }, []);
 
   return (
-    <aside className="hidden bg-[#fffaf4] lg:grid">
-      <Link href="/" aria-label="Werefa home" className="relative grid place-items-center overflow-hidden">
+    <aside className="hidden bg-white lg:grid">
+      <Link href="/" aria-label="TeraHub home" className="relative grid place-items-center overflow-hidden">
         <BrandLogo width={348} />
         <video
           ref={ref}

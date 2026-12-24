@@ -154,16 +154,16 @@ class TestApi extends CustomerApi {
 }
 
 void main() {
-  testWidgets('Werefa splash completes after the clock and wordmark reveal', (
+  testWidgets('TeraHub splash completes after the clock and wordmark reveal', (
     tester,
   ) async {
-    await tester.pumpWidget(Werefa(api: TestApi()));
+    await tester.pumpWidget(TeraHub(api: TestApi()));
     await tester.pump(const Duration(milliseconds: 1800));
     expect(find.byType(Splash), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 401));
+    await tester.pump(const Duration(milliseconds: 601));
     await tester.pump();
     expect(find.byType(Splash), findsNothing);
-    expect(find.byType(WerefaLogo), findsOneWidget);
+    expect(find.byType(TeraHubLogo), findsOneWidget);
     await tester.pumpAndSettle();
   });
 
@@ -173,7 +173,7 @@ void main() {
     addTearDown(
       tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
     );
-    await tester.pumpWidget(Werefa(api: TestApi()));
+    await tester.pumpWidget(TeraHub(api: TestApi()));
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump();
     expect(find.byType(Splash), findsNothing);
@@ -189,13 +189,13 @@ void main() {
   });
   testWidgets('New customer registration from Account', (tester) async {
     final api = TestApi();
-    await tester.pumpWidget(Werefa(api: api));
+    await tester.pumpWidget(TeraHub(api: api));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign in or register'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New to Werefa? Create account'));
+    await tester.tap(find.text('New to TeraHub? Create account'));
     await tester.pumpAndSettle();
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Test Customer');
@@ -283,7 +283,7 @@ void main() {
         ..demo = true
         ..home = true;
       api.user.value = {'fullName': 'Customer', 'phone': '0912345678'};
-      await tester.pumpWidget(Werefa(api: api));
+      await tester.pumpWidget(TeraHub(api: api));
       await tester.pumpAndSettle();
       Future<void> tap(Finder f) async {
         await tester.ensureVisible(f.last);
@@ -326,7 +326,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final api = TestApi()..demo = demo;
-      await tester.pumpWidget(Werefa(api: api));
+      await tester.pumpWidget(TeraHub(api: api));
       expect(find.byType(Splash), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byType(Splash), findsNothing);

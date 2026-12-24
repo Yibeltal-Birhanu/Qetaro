@@ -19,7 +19,7 @@ import { ApplicationForm } from "./forms";
 import { IdentityFields } from "./identity-fields";
 import { PlanPicker, PrintReceipt, PendingConfirmation } from "./checkout";
 
-export const metadata = { title: "Werefa for businesses" };
+export const metadata = { title: "TeraHub for businesses" };
 const date = (value: Date) => formatLocalDate(value, "Africa/Addis_Ababa", "d MMM yyyy, HH:mm");
 const term = (months: number) => months === 12 ? "1 year" : months === 1 ? "1 month" : `${months} months`;
 
@@ -28,7 +28,7 @@ function Introduction() {
     <div className="space-y-10">
       <section className="grid items-center gap-8 rounded-surface bg-night p-6 text-ink-inverse sm:p-10 lg:grid-cols-[1.3fr_1fr]">
         <div>
-          <p className="flex items-center gap-2 text-sm font-medium text-success-inverse"><Store className="size-5" /> Werefa for businesses</p>
+          <p className="flex items-center gap-2 text-sm font-medium text-success-inverse"><Store className="size-5" /> TeraHub for businesses</p>
           <h1 className="display mt-5 text-4xl sm:text-5xl">Register a business or offer home visits</h1>
           <p className="mt-4 max-w-xl text-lead text-ink-inverse/85">Let customers book your services in Hawassa. Run a shop or offer haircuts, beauty and wellness services at customers’ homes.</p>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -118,7 +118,7 @@ export default async function BusinessPage({ searchParams }: {
           ) : receipt ? (
             <section className="rounded-surface border border-line bg-surface p-6 sm:p-9">
               <h2 className="flex items-center gap-2 text-2xl font-semibold text-brand"><CircleCheck /> Payment confirmed</h2>
-              <p className="mt-2 text-ink-soft">Werefa subscription receipt · Chapa</p>
+              <p className="mt-2 text-ink-soft">TeraHub subscription receipt · Chapa</p>
               <dl className="my-6 grid gap-6 border-y border-line py-6 sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   ["Amount paid", `ETB ${receipt.amount.toFixed(2)}`], ["Plan", term(receipt.months)],

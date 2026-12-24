@@ -36,7 +36,7 @@ export function SiteHeader({ user, staff }: {
           <Link
             href={staff ? "/dashboard" : "/"}
             className="flex items-center gap-2.5 rounded-control py-1"
-            aria-label="Werefa home"
+            aria-label="TeraHub home"
           >
             <BrandLogo />
           </Link>

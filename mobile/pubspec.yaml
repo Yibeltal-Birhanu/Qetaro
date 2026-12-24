@@ -1,7 +1,7 @@
 name: qetaro_customer
-description: Find and book appointments with Werefa.
+description: Find and book appointments with TeraHub.
 publish_to: none
-version: 1.1.0+2
+version: 1.2.0+3
 environment:
   sdk: ^3.11.0
 dependencies:

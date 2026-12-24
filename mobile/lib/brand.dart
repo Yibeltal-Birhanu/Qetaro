@@ -1,15 +1,15 @@
 part of 'main.dart';
 
-class WerefaLogo extends StatelessWidget {
-  const WerefaLogo({super.key, this.width = 126});
+class TeraHubLogo extends StatelessWidget {
+  const TeraHubLogo({super.key, this.width = 126});
   final double width;
 
   @override
   Widget build(BuildContext context) => Image.asset(
-    'assets/werefa.png',
+    'assets/terahub.png',
     width: width,
-    height: width / 3,
-    semanticLabel: 'Werefa · ወረፋ',
+    height: width * 220 / 835,
+    semanticLabel: 'TeraHub',
   );
 }
 
@@ -21,92 +21,119 @@ class Splash extends StatelessWidget {
   Widget build(BuildContext context) => Positioned.fill(
     child: BlockSemantics(
       child: Material(
-        color: coral,
+        color: const Color(0xff064b43),
         child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 2.2),
+          tween: Tween(begin: 0, end: 2.4),
           duration: Duration(
-            milliseconds: MediaQuery.disableAnimationsOf(context) ? 1 : 2200,
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 1 : 2400,
           ),
           onEnd: done,
           builder: (context, t, child) => FittedBox(
-            child: SizedBox(
-              width: 1080,
-              height: 1920,
-              child: Stack(
-                children: [
-                  Positioned.fill(child: CustomPaint(painter: _Clock(t))),
-                  for (final (language, start) in const [
-                    ('am', 1.03),
-                    ('en', 1.16),
-                  ])
-                    _lettering(language, _ease(t, start, .42)),
-                ],
-              ),
-            ),
+            child: SizedBox(width: 1080, height: 1920, child: _QueueMotion(t)),
           ),
         ),
       ),
     ),
   );
-
-  // The two outlined wordmarks use the original composition's 1080px canvas.
-  Widget _lettering(String language, double progress) => Positioned(
-    top: 960 + 35 * (1 - progress),
-    left: 0,
-    child: Opacity(
-      opacity: progress,
-      child: Image.asset(
-        'assets/splash-$language.png',
-        width: 1080,
-        height: 360,
-        excludeFromSemantics: true,
-      ),
-    ),
-  );
 }
 
-// Werefa Motion / Splash.html, with timings in seconds.
-double _ease(double t, double start, double duration) =>
-    .5 - .5 * math.cos(math.pi * ((t - start) / duration).clamp(0, 1));
+// TeraHub-Splash.html uses a centered 1080 x 1920 stage and times in seconds.
+class _QueueMotion extends StatelessWidget {
+  final double time;
+  const _QueueMotion(this.time);
 
-class _Clock extends CustomPainter {
-  final double t;
-  const _Clock(this.t);
-
-  double _pop(double start, double duration) {
-    final x = ((t - start) / duration).clamp(0, 1) - 1;
-    return 1 + 2.5 * x * x * x + 1.5 * x * x;
-  }
-
-  static final _wave =
-      (Path()
-            ..moveTo(27, 107)
-            ..lineTo(49, 164)
-            ..quadraticBezierTo(66, 200, 85, 162)
-            ..lineTo(110, 96)
-            ..lineTo(135, 162)
-            ..quadraticBezierTo(154, 200, 171, 164)
-            ..lineTo(193, 107))
-          .computeMetrics()
-          .first;
+  double progress(double start, double duration) =>
+      ((time - start) / duration).clamp(0, 1);
+  double ease(double start, double duration) =>
+      .5 - .5 * math.cos(math.pi * progress(start, duration));
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rise = _ease(t, .23, .65);
-    final turn = _ease(t, .09, 1.02);
-    final gold = Paint()..color = const Color(0xffffe39b);
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = 9
-      ..color = ink.withValues(alpha: _ease(t, .08, .19));
+  Widget build(BuildContext context) {
+    final shift = ease(.94, .66);
+    final scale = 2.36 - .26 * shift;
+    final reveal = ease(1.19, .56);
+    final v = progress(.79, .45) - 1;
+    return Stack(
+      children: [
+        Positioned(
+          left: 540 - 109 * scale,
+          top: 960 - 110 * scale - 105 * shift,
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.topLeft,
+            child: SizedBox.square(
+              dimension: 220,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (int i = 0; i < 3; i++) _person(i),
+                  Positioned(
+                    left: 125,
+                    top: 117,
+                    child: Transform.scale(
+                      scale: 1 + 1.35 * v * v + 2.35 * v * v * v,
+                      child: CustomPaint(
+                        size: const Size.square(84),
+                        painter: _Clock(ease(.83, 1.03)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          top: 1048 + 52 * (1 - reveal),
+          child: Opacity(
+            opacity: reveal,
+            child: Image.asset(
+              'assets/splash-name.png',
+              width: 1080,
+              height: 300,
+              excludeFromSemantics: true,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2 - 355 * rise);
-    canvas.save();
-    canvas.scale(3.5 * (1 - rise) + 2.12 * rise);
-    canvas.drawCircle(Offset.zero, 32 * (.22 + .78 * _pop(0, .32)), gold);
+  Widget _person(int index) {
+    final start = (2 - index) * .205;
+    final remaining = math.pow(1 - progress(start, .57), 3).toDouble();
+    return Positioned(
+      left: -96 * remaining,
+      top: 17 * remaining - 6 * math.sin(2 * math.pi * (1 - remaining)),
+      child: Opacity(
+        opacity: ease(start, .57 * .39),
+        child: Image.asset(
+          'assets/splash-$index.png',
+          width: 220,
+          height: 220,
+          excludeFromSemantics: true,
+        ),
+      ),
+    );
+  }
+}
+
+class _Clock extends CustomPainter {
+  final double turn;
+  const _Clock(this.turn);
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(42, 42);
+    canvas.drawCircle(
+      Offset.zero,
+      42,
+      Paint()..color = const Color(0xffceff82),
+    );
+    final stroke = Paint()
+      ..color = ink
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 11;
     void hand(double degrees, double length) {
       canvas.save();
       canvas.rotate(degrees * math.pi / 180);
@@ -114,24 +141,10 @@ class _Clock extends CustomPainter {
       canvas.restore();
     }
 
-    hand(-180 + 360 * turn, 19);
-    hand(45 + 30 * turn, 15);
-    canvas.restore();
-
-    canvas.scale(2.12);
-    canvas.drawCircle(const Offset(-76, 21), 20 * _pop(.45, .34), gold);
-    canvas.drawCircle(const Offset(76, 21), 20 * _pop(.91, .34), gold);
-    canvas.translate(-110, -38);
-    stroke
-      ..strokeWidth = 35
-      ..color = paper.withValues(alpha: _ease(t, .52, .09));
-    canvas.drawPath(
-      _wave.extractPath(0, _wave.length * _ease(t, .52, .62)),
-      stroke,
-    );
-    canvas.restore();
+    hand(45 + 30 * turn, 18.64);
+    hand(-180 + 360 * turn, 23);
   }
 
   @override
-  bool shouldRepaint(_Clock oldDelegate) => t != oldDelegate.t;
+  bool shouldRepaint(_Clock oldDelegate) => turn != oldDelegate.turn;
 }

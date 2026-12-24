@@ -91,7 +91,7 @@ export function ApplicationForm({ phone, email, demo }: { demo: boolean; phone: 
           </fieldset>
         </div>
       </div>
-      <p className="mt-6 mb-3 text-sm text-ink-soft">Submitting sends your application to Werefa for review. {demo ? "Your business will be listed after approval. Test payments are free." : "You will choose a plan and pay only after approval."}</p>
+      <p className="mt-6 mb-3 text-sm text-ink-soft">Submitting sends your application to TeraHub for review. {demo ? "Your business will be listed after approval. Test payments are free." : "You will choose a plan and pay only after approval."}</p>
     </ActionForm>
   );
 }

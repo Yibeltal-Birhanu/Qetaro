@@ -11,14 +11,14 @@ part 'account.dart';
 part 'favorites.dart';
 part 'brand.dart';
 
-const ink = Color(0xff252128),
-    accent = Color(0xffbd341e),
-    blush = Color(0xffffeee8),
-    muted = Color(0xff696971),
+const ink = Color(0xff082f2d),
+    accent = Color(0xff007865),
+    blush = Color(0xffe0f6ee),
+    muted = Color(0xff576b68),
     paper = Colors.white,
-    line = Color(0xffededf0),
-    fog = Color(0xfffffaf6),
-    coral = Color(0xffff5436);
+    line = Color(0xffe3eeeb),
+    fog = Color(0xfff4faf8),
+    highlight = Color(0xff009680);
 const gutter = EdgeInsets.all(20);
 const gap = SizedBox(height: 16);
 const heading = TextStyle(
@@ -35,11 +35,11 @@ const title = TextStyle(
   fontWeight: FontWeight.w700,
   color: ink,
 );
-void main() => runApp(Werefa(api: CustomerApi()));
+void main() => runApp(TeraHub(api: CustomerApi()));
 
-class Werefa extends StatelessWidget {
+class TeraHub extends StatelessWidget {
   final CustomerApi api;
-  const Werefa({super.key, required this.api});
+  const TeraHub({super.key, required this.api});
   @override
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
@@ -50,7 +50,7 @@ class Werefa extends StatelessWidget {
       borderSide: const BorderSide(color: line),
     );
     return MaterialApp(
-      title: 'Werefa',
+      title: 'TeraHub',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         fontFamily: 'Roboto',
@@ -220,7 +220,7 @@ Widget dock(int tab, ValueChanged<int> select) {
                         children: [
                           Badge(
                             isLabelVisible: i == tab,
-                            backgroundColor: coral,
+                            backgroundColor: highlight,
                             child: Icon(
                               i == tab ? item.$3 : item.$2,
                               size: 24,

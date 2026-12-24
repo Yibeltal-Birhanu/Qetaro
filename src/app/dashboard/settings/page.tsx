@@ -48,7 +48,7 @@ export default async function SettingsPage() {
 
       {workspace.verificationNote ? (
         <div className="mt-4 rounded-surface border border-warning/25 bg-warning-soft px-4 py-3 text-ui text-warning">
-          <p className="font-semibold">Note from the Werefa team</p>
+          <p className="font-semibold">Note from the TeraHub team</p>
           <p className="mt-0.5">{workspace.verificationNote}</p>
         </div>
       ) : null}
@@ -93,7 +93,7 @@ export default async function SettingsPage() {
           <EmptyState
             icon={Store}
             title="No active branch"
-            description="Opening hours need an active branch. Contact a Werefa administrator."
+            description="Opening hours need an active branch. Contact a TeraHub administrator."
           />
         )}
 

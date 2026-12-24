@@ -24,20 +24,20 @@ const notoEthiopic = Noto_Sans_Ethiopic({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   title: {
-    default: "Werefa: appointments and queues in Hawassa",
-    template: "%s · Werefa",
+    default: "TeraHub: appointments and queues in Hawassa",
+    template: "%s · TeraHub",
   },
   description:
     "Discover services, book appointments, and manage your place in the queue across Hawassa. Real availability, verified institutions.",
-  applicationName: "Werefa",
+  applicationName: "TeraHub",
   formatDetection: { telephone: false },
   openGraph: {
-    title: "Werefa",
+    title: "TeraHub",
     description:
       "Discover services, book appointments, and manage your place in the queue. Real availability, verified institutions.",
     type: "website",
-    siteName: "Werefa",
-    images: [{ url: "/werefa-share.png", width: 1200, height: 630, alt: "Werefa · ወረፋ" }],
+    siteName: "TeraHub",
+    images: [{ url: "/terahub-share.png", width: 1200, height: 630, alt: "TeraHub" }],
     locale: "en_ET",
   },
 };

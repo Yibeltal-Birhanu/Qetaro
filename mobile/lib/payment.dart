@@ -172,7 +172,7 @@ class _CheckoutState extends State<Checkout> with WidgetsBindingObserver {
             gap,
             if (review)
               const Text(
-                'Your payment was received. Contact Werefa with your payment ID for refund review. Do not pay again.',
+                'Your payment was received. Contact TeraHub with your payment ID for refund review. Do not pay again.',
                 style: small,
               )
             else if (canPay) ...[
