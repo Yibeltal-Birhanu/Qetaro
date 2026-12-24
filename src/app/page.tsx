@@ -54,19 +54,7 @@ export default async function HomePage({
           <h1 className="display mt-3 max-w-[13ch] text-[clamp(2rem,10.5vw,2.5rem)] text-brand-ink sm:text-5xl lg:text-6xl">
             Book an appointment
           </h1>
-          <nav aria-label="Where would you like your service?" className="mt-5 grid max-w-xl grid-cols-2 gap-2 md:w-[53%]">
-            {([ [false, Store, "At a business", "You go to them"], [true, House, "Home visits", "They come to you"] ] as const).map(([visit, Icon, title, hint]) => (
-              <Link key={title} scroll={false}
-                href={{ pathname: "/", query: { ...(q && { q }), ...(selected.value && { category: selected.value }), ...(visit && { home: "1" }) } }}
-                aria-current={home === visit ? "page" : undefined}
-                className={cn("flex flex-col gap-1 rounded-surface border p-3 text-sm sm:flex-row sm:items-center sm:gap-3",
-                  home === visit ? "border-brand-ink bg-brand-ink text-white" : "border-brand/20 bg-surface text-brand-ink hover:border-brand")}>
-                <Icon aria-hidden="true" className="size-5 shrink-0" />
-                <span><strong className="block">{title}</strong><span className="text-xs">{hint}</span></span>
-              </Link>
-            ))}
-          </nav>
-          <div className="mt-3 flex max-w-xl items-center gap-2 rounded-surface border border-ink/15 bg-surface p-1.5 shadow-2 md:w-[53%]">
+          <div className="mt-5 flex max-w-xl items-center gap-2 rounded-surface border border-ink/15 bg-surface p-1.5 shadow-2 md:w-[53%]">
             <Search aria-hidden="true" className="ml-2 hidden size-5 shrink-0 text-ink-faint sm:block" />
             <input
               type="search"
@@ -101,7 +89,19 @@ export default async function HomePage({
         </div>
         {home && <input type="hidden" name="home" value="1" />}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-7 pb-3">
+        <nav aria-label="Service location" className="mt-5 grid w-full max-w-md grid-cols-2 gap-1 rounded-2xl bg-sunken p-1">
+          {([ [false, Store, "Businesses"], [true, House, "Home visits"] ] as const).map(([visit, Icon, title]) => (
+            <Link key={title} scroll={false}
+              href={{ pathname: "/", query: { ...(q && { q }), ...(selected.value && { category: selected.value }), ...(visit && { home: "1" }) } }}
+              aria-current={home === visit ? "page" : undefined}
+              className={cn("inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-sm font-semibold transition-colors",
+                home === visit ? "bg-brand-ink text-white shadow-1" : "text-ink-soft hover:bg-surface hover:text-brand-ink")}>
+              <Icon aria-hidden="true" className="size-[18px] shrink-0" />
+              {title}
+            </Link>
+          ))}
+        </nav>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-4 pb-3">
           <h2 id="results-heading" className="min-w-0 text-xl font-semibold tracking-tight break-words sm:text-2xl">
             {q ? `Results for “${q}”` : home ? "Home visits in Hawassa" : selected.value ? selected.label : "Businesses in Hawassa"}
           </h2>
@@ -129,15 +129,16 @@ export default async function HomePage({
                 <li key={business.id}>
                   <Link
                     href={`/b/${business.slug}`}
-                    className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 py-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:py-6"
+                    className={cn("group grid items-start gap-x-4 gap-y-3 py-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:py-6",
+                      business.coverId ? "grid-cols-1" : "grid-cols-[auto_minmax(0,1fr)]")}
                   >
-                    <span className={cn("grid size-11 place-items-center rounded-surface sm:size-16", {
+                    <span className={cn("grid place-items-center overflow-hidden rounded-surface", business.coverId ? "relative aspect-[2/1] w-full sm:aspect-[3/2] sm:w-48 lg:w-60" : "size-11 sm:size-16", {
                       CLINIC: "bg-info-soft text-info",
                       SALON: "bg-[#f7e7df] text-[#90492f]",
                       BARBERSHOP: "bg-brand-soft text-brand",
                       SPA: "bg-warning-soft text-warning",
                     }[business.category])}>
-                      {business.coverId ? <Image unoptimized width={64} height={64} alt="" className="size-full rounded-surface object-cover" src={"/api/v1/photos/" + business.coverId} /> : <Icon aria-hidden="true" className="size-5 sm:size-7" />}
+                      {business.coverId ? <Image unoptimized fill alt="" className="object-cover object-[center_35%]" src={"/api/v1/photos/" + business.coverId} /> : <Icon aria-hidden="true" className="size-5 sm:size-7" />}
                     </span>
                     <div className="min-w-0 break-words">
                       <h3 className="text-title font-semibold tracking-tight group-hover:text-brand sm:text-xl">
@@ -150,7 +151,7 @@ export default async function HomePage({
                         <p className="mt-1 hidden max-w-2xl text-sm text-ink-faint sm:block">{business.description}</p>
                       )}
                     </div>
-                    <div className="col-start-2 flex flex-wrap items-center justify-between gap-2 text-sm sm:col-start-3 sm:flex-col sm:items-end">
+                    <div className={cn("flex flex-wrap items-center justify-between gap-2 text-sm sm:col-start-3 sm:flex-col sm:items-end", !business.coverId && "col-start-2")}>
                       <span className="first-letter:uppercase">{business.fromPrice ?? "Ask for price"}</span>
                       <span className="inline-flex items-center gap-2 font-semibold text-brand group-hover:underline">
                         View services <ArrowRight aria-hidden="true" className="size-4" />

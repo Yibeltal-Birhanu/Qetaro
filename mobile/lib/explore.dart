@@ -162,69 +162,6 @@ class _ExploreState extends State<Explore> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-          child: Row(
-            children: [
-              for (final visit in [false, true])
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Semantics(
-                      selected: homeOnly == visit,
-                      button: true,
-                      child: Material(
-                        color: homeOnly == visit ? ink : fog,
-                        borderRadius: BorderRadius.circular(16),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () {
-                            FocusScope.of(context).unfocus();
-                            if (homeOnly == visit) return;
-                            homeOnly = visit;
-                            reload();
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 4,
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  visit
-                                      ? Icons.home_outlined
-                                      : Icons.storefront_rounded,
-                                  color: homeOnly == visit ? paper : ink,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  visit ? 'Home visits' : 'At a business',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: homeOnly == visit ? paper : ink,
-                                  ),
-                                ),
-                                Text(
-                                  visit ? 'They come to you' : 'You go to them',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: homeOnly == visit ? paper : muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: TextField(
             controller: search,
@@ -303,6 +240,57 @@ class _ExploreState extends State<Explore> {
                   ),
                 ),
             ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: fog,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Row(
+                children: [
+                  for (final visit in [false, true])
+                    Expanded(
+                      child: Semantics(
+                        selected: homeOnly == visit,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            FocusScope.of(context).unfocus();
+                            if (homeOnly == visit) return;
+                            homeOnly = visit;
+                            reload();
+                          },
+                          icon: Icon(
+                            visit
+                                ? Icons.home_outlined
+                                : Icons.storefront_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            visit ? 'Home visits' : 'Businesses',
+                            textAlign: TextAlign.center,
+                          ),
+                          style: TextButton.styleFrom(
+                            backgroundColor: homeOnly == visit
+                                ? ink
+                                : Colors.transparent,
+                            foregroundColor: homeOnly == visit ? paper : muted,
+                            minimumSize: const Size(0, 46),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
         Padding(

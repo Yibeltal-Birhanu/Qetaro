@@ -165,6 +165,7 @@ export function BookingFlow({
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [addressMissing, setAddressMissing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<BookingResult | null>(null);
@@ -261,6 +262,11 @@ export function BookingFlow({
 
   async function confirm() {
     if (!service || !provider || !selectedSlot) return;
+    if (homeVisits && !note.trim()) {
+      setAddressMissing(true);
+      document.getElementById("customer-note")?.focus();
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -679,7 +685,7 @@ export function BookingFlow({
                     </div>
                   }
                 >
-                  Sign in to finish your booking.
+                  {homeVisits ? "Sign in to enter your address and confirm the visit." : "Sign in to finish your booking."}
                 </Alert>
               ) : (
                 <div className="flex items-center gap-2 rounded-surface border border-line bg-surface px-3.5 py-2.5 text-ui text-ink-soft">
@@ -688,7 +694,7 @@ export function BookingFlow({
                 </div>
               )}
 
-              <div>
+              {(user || !homeVisits) && <div>
                 <label
                   htmlFor="customer-note"
                   className="block text-ui font-medium text-ink"
@@ -698,14 +704,21 @@ export function BookingFlow({
                 <Textarea
                   id="customer-note"
                   value={note}
-                  onChange={(event) => setNote(event.target.value)}
+                  required={homeVisits}
+                  aria-invalid={addressMissing}
+                  aria-describedby={addressMissing ? "address-error" : undefined}
+                  onChange={(event) => {
+                    setNote(event.target.value);
+                    if (event.target.value.trim()) setAddressMissing(false);
+                  }}
                   maxLength={300}
                   rows={3}
-                  placeholder={homeVisits ? "Area, street, house number and landmark" : "Anything they should know before you arrive"}
+                  placeholder={homeVisits ? "Area, house number or landmark" : "Anything they should know before you arrive"}
                   className="mt-1.5"
                 />
+                {addressMissing && <p id="address-error" role="alert" className="mt-1 text-sm text-danger">Enter your area or a nearby landmark.</p>}
                 <p className="tabular mt-1 text-micro text-ink-faint">{note.length}/300</p>
-              </div>
+              </div>}
 
               {submitError ? (
                 <Alert tone="danger" title="Booking not completed">
@@ -756,7 +769,7 @@ export function BookingFlow({
               <ArrowRight aria-hidden="true" className="size-4" />
             </Button>
           ) : (
-            <Button onClick={confirm} loading={submitting} disabled={!user || !priced || (homeVisits && note.trim().length < 8)}>
+            <Button onClick={confirm} loading={submitting} disabled={!user || !priced}>
               {submitting ? "Holding your slot" : cents > 0 && demoPayments ? "Pay & confirm (test)" : cents > 0 ? "Pay ETB " + due + " with Chapa" : "Confirm booking"}
             </Button>
           )}

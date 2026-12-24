@@ -13,7 +13,7 @@ const bodySchema = z.object({
   providerId: z.string().uuid("Choose a provider."),
   serviceId: z.string().uuid("Choose a service."),
   startsAt: z.string().datetime({ offset: true, message: "Choose a valid time." }),
-  visitAddress: z.string().trim().min(8).max(300).optional(),
+  visitAddress: z.string().trim().min(1, "Enter a home visit address.").max(300).optional(),
   customerNote: z.string().trim().max(300).optional().or(z.literal("")),
   idempotencyKey: z.string().trim().min(8).max(120).optional(),
 });

@@ -161,7 +161,7 @@ class TestApi extends CustomerApi {
         expect(body['startsAt'], when);
         expect(body['providerId'], 'sam');
         expect(body['expectedTotal'], '250');
-        if (home) expect(body['visitAddress'], 'Main road gate 22');
+        if (home) expect(body['visitAddress'], 'Gate 2');
         if (demo) {
           expect(body['demoPayment'], isTrue);
           booked = true;
@@ -411,10 +411,10 @@ void main() {
       await tap(find.text('12:00 PM'));
       await tap(find.text('Continue'));
       expect(
-        find.text('Enter your area and a nearby landmark.'),
+        find.text('Enter your area or a nearby landmark.'),
         findsOneWidget,
       );
-      await tester.enterText(find.byType(TextField).last, 'Main road gate 22');
+      await tester.enterText(find.byType(TextField).last, '  Gate 2  ');
       await tap(find.text('Continue'));
       await tap(find.text('Pay & confirm (test)'));
       expect(find.text('Booking confirmed'), findsOneWidget);
@@ -444,7 +444,7 @@ void main() {
 
       await tap('Home visits');
       expect(find.textContaining('No matches'), findsOneWidget);
-      await tap('At a business');
+      await tap('Businesses');
       expect(find.text('Lake Studio'), findsOneWidget);
       await tap('Clinics');
       expect(find.textContaining('No matches'), findsOneWidget);

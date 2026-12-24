@@ -114,7 +114,7 @@ try {
   await directory.setViewportSize({ width: 360, height: 800 });
   await directory.goto("/");
   assert.equal(await directory.getByText(name, { exact: false }).count(), 0);
-  await directory.getByRole("link", { name: /Home visits.*They come to you/ }).click();
+  await directory.getByRole("link", { name: "Home visits", exact: true }).click();
   await directory.waitForURL(/home=1/);
   await directory.getByText(name, { exact: false }).first().waitFor();
   assert(await directory.evaluate(() => document.body.scrollWidth <= innerWidth));
@@ -135,7 +135,7 @@ try {
     startsAt = slots.slots[0]?.startsAt;
   }
   assert(startsAt, "No available visit slot");
-  const booked = await post(customer, "appointments", {
+  const booking = {
     serviceId,
     branchId: branch.id,
     providerId,
@@ -143,12 +143,25 @@ try {
     expectedTotal: "300",
     demoPayment: true,
     idempotencyKey: "visits-test-" + phone,
-    visitAddress: "Demo Lake Road, Hawassa",
-  });
+    visitAddress: "  Gate 2  ",
+  };
+  const blank = await post(customer, "appointments", { ...booking, visitAddress: "   " });
+  assert([400, 422].includes(blank.status()));
+  const params = new URLSearchParams({ provider: providerId, service: serviceId, date, time: startsAt });
+  await directory.goto("/b/" + profile.slug + "/book?" + params);
+  const address = directory.locator("#customer-note");
+  const confirm = directory.getByRole("button", { name: "Pay & confirm (test)" });
+  await address.fill("   ");
+  await confirm.click();
+  await directory.getByText("Enter your area or a nearby landmark.").waitFor();
+  await address.fill(booking.visitAddress);
+  const confirmation = directory.waitForResponse(r => r.url().endsWith("/api/v1/appointments") && r.request().method() === "POST");
+  await confirm.click();
+  const booked = await confirmation;
   assert.equal(booked.status(), 201, await booked.text());
   const day = async () => (await (await mobile.get("/api/v1/visits", { params: { date } })).json()).day;
   const visit = (await day()).visits[0];
-  assert.equal(visit.address, "Demo Lake Road, Hawassa");
+  assert.equal(visit.address, "Gate 2");
   await provider.goto("/dashboard?date=" + date);
   await provider.getByText(visit.address).waitFor();
   await provider.screenshot({ path: ".tools/work-day.png", fullPage: true });

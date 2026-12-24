@@ -97,6 +97,10 @@ export default async function BusinessProfilePage({
   const saved = user && !preview ? await favorites(user.id) : [];
   const heart = (kind: string, id: string, name: string) => !preview && <FavoriteButton kind={kind} id={id} name={name} initial={saved.some(f => f.kind === kind && f.id === id)} />;
   const branch = profile.branches[0];
+  const cover = profile.gallery.find(photo => photo.kind === "SHOP") ?? profile.gallery[0];
+  const portrait = branch?.providers.find(person => person.photoId)?.photoId;
+  const coverId = profile.homeVisits ? portrait ?? cover?.id : cover?.id ?? portrait;
+  const gallery = profile.gallery.filter(photo => photo.id !== coverId);
   const bookedServiceId = branch?.services[0]?.id;
 
   const todayWeekday = new Date().getDay();
@@ -104,14 +108,24 @@ export default async function BusinessProfilePage({
   return (
     <div className="shell pb-10 pt-6">
       <Link
-        href={preview ? home : "/"}
+        href={preview ? home : profile.homeVisits ? "/?home=1" : "/"}
         className="inline-flex items-center gap-1.5 rounded-control py-1 text-ui font-medium text-ink-soft hover:text-ink"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />
-        {preview ? "Back to workspace" : "All businesses"}
+        {preview ? "Back to workspace" : profile.homeVisits ? "All home visits" : "All businesses"}
       </Link>
 
       <header className="mt-4 border-b border-line pb-7">
+        {coverId && (
+          <a href={"/api/v1/photos/" + coverId} target="_blank" rel="noopener"
+            className="relative mb-5 block h-[clamp(13rem,32vw,24rem)] w-full overflow-hidden rounded-surface bg-sunken">
+            {coverId === portrait && <Image unoptimized fill alt="" src={"/api/v1/photos/" + coverId}
+              className="scale-110 object-cover opacity-20 blur-xl" />}
+            <Image unoptimized fill priority alt={coverId === portrait ? profile.name : cover?.caption || profile.name}
+              src={"/api/v1/photos/" + coverId}
+              className={coverId === portrait ? "object-contain" : "object-cover"} />
+          </a>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           {heart("business", profile.id, profile.name)}
           {profile.homeVisits && <strong className="text-brand">Home visits · Travel included</strong>}
@@ -145,9 +159,9 @@ export default async function BusinessProfilePage({
         </div>
       </header>
 
-      {!!profile.gallery.length && <section className="my-6">
+      {!!gallery.length && <section className="my-6">
         <h2 className="text-lg font-semibold">Work & space</h2>
-        <div className="mt-3 flex gap-3 overflow-x-auto pb-3">{profile.gallery.map(photo => {
+        <div className="mt-3 flex gap-3 overflow-x-auto pb-3">{gallery.map(photo => {
           const src = "/api/v1/photos/" + photo.id;
           const person = profile.branches.flatMap(b => b.providers).find(p => p.id === photo.employeeId);
           return <a key={photo.id} href={src} target="_blank" rel="noopener" className="w-56 shrink-0">
@@ -245,13 +259,13 @@ export default async function BusinessProfilePage({
                   {branch.providers.map((provider) => (
                     <li
                       key={provider.id}
-                      className="flex items-start gap-3 rounded-surface border border-line bg-surface p-3.5"
+                      className={provider.photoId ? "space-y-3 rounded-surface border border-line bg-surface p-3.5" : "flex items-start gap-3 rounded-surface border border-line bg-surface p-3.5"}
                     >
                       <span
                         aria-hidden="true"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-ui font-semibold text-brand-ink"
+                        className={provider.photoId ? "relative block aspect-[16/9] w-full overflow-hidden rounded-control" : "flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-ui font-semibold text-brand-ink"}
                       >
-                        {provider.photoId ? <Image unoptimized src={"/api/v1/photos/" + provider.photoId} width={40} height={40} alt="" className="size-full rounded-full object-cover" /> : initials(provider.displayName)}
+                        {provider.photoId ? <Image unoptimized src={"/api/v1/photos/" + provider.photoId} fill alt="" className="object-cover object-[center_30%]" /> : initials(provider.displayName)}
                       </span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-ink">

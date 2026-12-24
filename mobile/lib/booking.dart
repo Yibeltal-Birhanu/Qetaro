@@ -90,8 +90,11 @@ class _BookingState extends State<Booking> {
     times = fetch();
   });
   final address = TextEditingController();
+  final addressFocus = FocusNode();
+  bool addressMissing = false;
   @override
   void dispose() {
+    addressFocus.dispose();
     address.dispose();
     super.dispose();
   }
@@ -100,8 +103,9 @@ class _BookingState extends State<Booking> {
       widget.business['homeVisits'] == true && widget.original == null;
 
   Future<void> review() async {
-    if (homeVisit && address.text.trim().length < 8) {
-      notice(context, 'Enter your area and a nearby landmark.');
+    if (homeVisit && address.text.trim().isEmpty) {
+      setState(() => addressMissing = true);
+      addressFocus.requestFocus();
       return;
     }
     FocusScope.of(context).unfocus();
@@ -483,13 +487,23 @@ class _BookingState extends State<Booking> {
             if (homeVisit) ...[
               TextField(
                 controller: address,
+                focusNode: addressFocus,
+                onChanged: (value) {
+                  if (addressMissing && value.trim().isNotEmpty) {
+                    setState(() => addressMissing = false);
+                  }
+                },
                 maxLength: 300,
                 minLines: 1,
                 maxLines: 3,
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
                   labelText: 'Home visit address',
-                  hintText: 'Area, street, house and landmark',
+                  errorText: addressMissing
+                      ? 'Enter your area or a nearby landmark.'
+                      : null,
+                  errorMaxLines: 2,
+                  hintText: 'Area, house number or landmark',
                   helperMaxLines: 3,
                   helperText:
                       "Service area · ${widget.branch['area']}. Shared only with the booked team.",

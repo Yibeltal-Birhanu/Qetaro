@@ -78,6 +78,10 @@ export function NewBookingDialog({
       setError("Choose a provider and service first.");
       return;
     }
+    if (homeVisits && !note.trim()) {
+      setError("Enter the customer’s home visit address.");
+      return;
+    }
     const startsAt = toIso(dateKey, time, timezone);
     if (!startsAt) {
       setError("Enter a start time such as 09:30.");
@@ -202,7 +206,6 @@ export function NewBookingDialog({
             <Textarea
               id="staff-note"
               required={homeVisits}
-              minLength={homeVisits ? 8 : undefined}
               rows={2}
               maxLength={300}
               value={note}

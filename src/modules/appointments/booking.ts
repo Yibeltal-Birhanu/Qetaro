@@ -151,8 +151,8 @@ export async function checkBooking(
   if (!service || !service.active || service.branchId !== data.branch.id) {
     throw notFound("Service not found.");
   }
-  if (data.business.homeVisits && (command.visitAddress?.trim().length ?? 0) < 8) {
-    throw validationError("Enter a visit address with an area and landmark.");
+  if (data.business.homeVisits && !command.visitAddress?.trim()) {
+    throw validationError("Enter your area or a nearby landmark.");
   }
   if (command.demoTotal !== undefined && (!demoPayments() || !service.price?.gt(0) ||
       service.currency !== "ETB" || !service.price.equals(command.demoTotal))) {
