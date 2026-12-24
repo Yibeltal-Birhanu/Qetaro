@@ -4,7 +4,7 @@ import { getBusinessProfile } from "@/modules/directory/directory.service";
 import { listCustomerAppointments } from "@/modules/appointments/customer.service";
 import { startDeposit, verifyDeposit } from "@/modules/appointments/deposits";
 import { cancelAppointment, createAppointment, rescheduleAppointment } from "@/modules/appointments/booking";
-import { getProviderAvailability } from "@/modules/scheduling/scheduling.service";
+import { createProvider, listBusinessProviders, getProviderAvailability } from "@/modules/scheduling/scheduling.service";
 import sharp from "sharp";
 import { approveBusiness, rejectBusiness } from "@/modules/admin/admin.service";
 import { prepareIdentity, replaceIdentity, viewIdentity } from "@/modules/onboarding/identity";
@@ -350,4 +350,41 @@ it("keeps home addresses private, isolates favorites and restricts publishing ph
   expect(JSON.stringify(await getBusinessProfile(entry!.slug))).not.toContain(visitAddress);
   await db.business.update({where:{id},data:{verificationStatus:"SUSPENDED"}});
   expect(await favorites(client.id)).toHaveLength(0);
+});
+
+it("adds a worker with an optional portrait, services and schedule as one operation", async () => {
+  vi.stubEnv("QETARO_PAYMENT_MODE", "demo");
+  vi.stubEnv("CHAPA_SECRET_KEY", "");
+  const { id, owner } = await setup("BARBERSHOP");
+  const shop = await db.business.update({ where: { id }, data: { verificationStatus: "APPROVED" } });
+  const branch = (await getBusinessProfile(shop.slug)).branches[0]!;
+  const details = { displayName: "New Barber", branchId: branch.id,
+    serviceIds: [branch.services[0]!.id], schedule: [{ weekday: 1, start: "09:00", end: "14:00" }] };
+  const jpeg = await sharp({ create: { width: 800, height: 550, channels: 3, background: "#987654" } })
+    .jpeg().toBuffer();
+  const portrait = new File([new Uint8Array(jpeg)], "barber.jpg", { type: "image/jpeg" });
+  await expect(createProvider(id, details, new File(["invalid"], "bad.jpg"))).rejects.toThrow("readable");
+  await expect(createProvider(id, { ...details, schedule: [...details.schedule, ...details.schedule] }, portrait))
+    .rejects.toThrow("overlap");
+  expect(await listBusinessProviders(id)).toHaveLength(1);
+  const worker = await createProvider(id, details, portrait);
+  const person = (await listBusinessProviders(id)).find(p => p.id === worker.id)!;
+  expect(person.serviceIds).toEqual(details.serviceIds);
+  expect(person.schedules).toHaveLength(1);
+  expect(person.photoId).toBeTruthy();
+  const image = await db.profilePhoto.findUniqueOrThrow({ where: { id: person.photoId! } });
+  expect(image.employeeId).toBe(worker.id);
+  expect(image.businessId).toBe(id);
+  expect(await sharp(image.image).metadata()).toMatchObject({ width: 480, height: 480, format: "jpeg" });
+  const publicWorker = async () => (await getBusinessProfile(shop.slug)).branches[0]!.providers.find(p => p.id === worker.id);
+  expect((await publicWorker())?.photoId).toBe(person.photoId);
+  const change = new FormData();
+  change.set("employeeId", worker.id);
+  change.set("kind", "PORTRAIT");
+  change.set("photo", portrait);
+  await managePhoto(owner, change);
+  expect((await publicWorker())?.photoId).not.toBe(person.photoId);
+  expect(await db.profilePhoto.count({ where: { employeeId: worker.id } })).toBe(1);
+  const plain = await createProvider(id, { ...details, displayName: "No portrait" });
+  expect((await listBusinessProviders(id)).find(p => p.id === plain.id)?.photoId).toBeNull();
 });

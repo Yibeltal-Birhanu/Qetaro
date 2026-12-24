@@ -1,10 +1,13 @@
 "use client";
 
+import Image from "next/image";
+import { savePortrait } from "@/app/dashboard/team/actions";
+import { PortraitPicker } from "./portrait-picker";
 import { businessTypes } from "@/lib/business-types";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { CalendarClock, Plus, Trash2, UserPlus, Users } from "lucide-react";
-import { apiDelete, apiPatch, apiPost, ApiRequestError } from "@/lib/client";
+import { apiDelete, apiPatch, apiPost, apiRequest, ApiRequestError } from "@/lib/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,6 +18,7 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field"
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export interface TeamProvider {
+  photoId: string | null;
   id: string;
   displayName: string;
   title: string | null;
@@ -45,6 +49,8 @@ export function TeamManager({
 }) {
   const type = businessTypes[category];
   const router = useRouter();
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [editing, setEditing] = useState<TeamProvider | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     displayName: "",
@@ -63,28 +69,42 @@ export function TeamManager({
     return scheduleDraft[providerId] ?? { weekday: "1", start: "09:00", end: "17:00" };
   }
 
-  async function createProvider(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const closeDialog = useCallback(() => {
+    if (pending) return;
+    setOpen(false);
+    setEditing(null);
+    setPhoto(null);
+    setError(null);
+  }, [pending]);
+
+  async function updatePortrait() {
+    if (!editing || !photo || pending) return;
     setPending(true);
     setError(null);
     try {
-      const created = await apiPost<{ id: string }>("/api/v1/business/providers", {
-        branchId,
-        displayName: form.displayName,
-        title: form.title,
-        specialty: form.specialty,
-        bio: form.bio,
-        serviceIds: form.serviceIds,
-      });
+      const failure = await savePortrait(editing.id, photo);
+      if (failure) return setError(failure);
+      setEditing(null);
+      setPhoto(null);
+      router.refresh();
+    } catch {
+      setError("The photo could not be saved. Please try again.");
+    } finally {
+      setPending(false);
+    }
+  }
 
-      for (const window of form.schedule) {
-        await apiPost(`/api/v1/business/providers/${created.id}/schedules`, {
-          weekday: Number(window.weekday),
-          start: window.start,
-          end: window.end,
-        });
-      }
-
+  async function createProvider(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      const body = new FormData();
+      body.set("provider", JSON.stringify({ ...form, branchId }));
+      if (photo) body.set("photo", photo);
+      await apiRequest("/api/v1/business/providers", { method: "POST", body });
+      setPhoto(null);
       setOpen(false);
       setForm({
         displayName: "",
@@ -198,9 +218,10 @@ export function TeamManager({
                     <div className="flex items-start gap-3">
                       <span
                         aria-hidden="true"
-                        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-xs font-semibold text-brand-strong"
+                        className="flex size-14 shrink-0 overflow-hidden items-center justify-center rounded-full border border-line bg-brand-soft text-xs font-semibold text-brand-strong"
                       >
-                        {provider.displayName
+                        {provider.photoId ? <Image unoptimized width={56} height={56} alt=""
+                          src={"/api/v1/photos/" + provider.photoId} className="size-full object-cover" /> : provider.displayName
                           .split(/\s+/)
                           .filter(Boolean)
                           .slice(0, 2)
@@ -220,6 +241,10 @@ export function TeamManager({
                           {provider.specialty ?? provider.title ?? "Provider"} ·{" "}
                           {provider.branchName} · {provider.appointmentCount} bookings
                         </p>
+                        <button type="button" className="mt-1 text-sm font-medium text-brand underline underline-offset-4"
+                          onClick={() => { setError(null); setEditing(provider); }}>
+                          {provider.photoId ? "Change photo" : "Add photo"}
+                        </button>
                       </div>
                     </div>
 
@@ -363,15 +388,25 @@ export function TeamManager({
         </ul>
       )}
 
+      {editing && <Dialog open onClose={closeDialog} title={editing.displayName}
+        description="Update this professional’s public portrait."
+        footer={<>
+          <Button variant="secondary" disabled={pending} onClick={closeDialog}>Cancel</Button>
+          <Button disabled={!photo} loading={pending} onClick={updatePortrait}>Save photo</Button>
+        </>}>
+        <PortraitPicker currentId={editing.photoId} photo={photo} onChange={setPhoto} disabled={pending} />
+        {error && <Alert tone="danger" className="mt-3">{error}</Alert>}
+      </Dialog>}
+
       <Dialog
         open={open}
-        onClose={() => (pending ? undefined : setOpen(false))}
+        onClose={closeDialog}
         title={`Add a ${type.person}`}
         description={`Add a ${type.person} and select the services they offer.`}
         size="lg"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
+            <Button variant="secondary" onClick={closeDialog} disabled={pending}>
               Cancel
             </Button>
             <Button type="submit" form="provider-form" loading={pending}>
@@ -383,13 +418,14 @@ export function TeamManager({
         <form id="provider-form" onSubmit={createProvider} className="space-y-4">
           {error ? <Alert tone="danger">{error}</Alert> : null}
 
+          <PortraitPicker photo={photo} onChange={setPhoto} disabled={pending} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="provider-name" label="Full name" required>
               <Input
                 id="provider-name"
                 value={form.displayName}
                 onChange={(event) => setForm({ ...form, displayName: event.target.value })}
-                placeholder="Dr. Selam Tesfaye"
+                placeholder={category === "CLINIC" ? "Dr. Selam Tesfaye" : "Selam Tesfaye"}
                 maxLength={120}
                 required
               />

@@ -1,4 +1,5 @@
 import "server-only";
+import { preparePublicPhoto } from "@/modules/directory/photos";
 
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -104,8 +105,8 @@ export function dateKeysAround(dateKey: string, before: number, after: number): 
 
 export const scheduleInputSchema = z.object({
   weekday: z.coerce.number().int().min(0).max(6),
-  start: z.string().regex(/^\d{2}:\d{2}$/),
-  end: z.string().regex(/^\d{2}:\d{2}$/),
+  start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  end: z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/),
 });
 
 export type ScheduleInput = z.infer<typeof scheduleInputSchema>;
@@ -116,6 +117,7 @@ export async function listBusinessProviders(businessId: string) {
     orderBy: [{ branchId: "asc" }, { displayName: "asc" }],
     include: {
       branch: { select: { id: true, name: true } },
+      photos: { where: { kind: "PORTRAIT" }, select: { id: true }, take: 1 },
       schedules: { orderBy: [{ weekday: "asc" }, { startMinute: "asc" }] },
       services: { select: { serviceId: true } },
       _count: { select: { appointments: true } },
@@ -124,6 +126,7 @@ export async function listBusinessProviders(businessId: string) {
 
   return employees.map((employee) => ({
     id: employee.id,
+    photoId: employee.photos[0]?.id ?? null,
     displayName: employee.displayName,
     title: employee.title,
     specialty: employee.specialty,
@@ -317,6 +320,7 @@ export const providerInputSchema = z.object({
   specialty: z.string().trim().max(120).optional().or(z.literal("")),
   bio: z.string().trim().max(1000).optional().or(z.literal("")),
   serviceIds: z.array(z.string().uuid()).max(50).optional(),
+  schedule: z.array(scheduleInputSchema).max(70).optional(),
 });
 
 export type ProviderInput = z.infer<typeof providerInputSchema>;
@@ -324,6 +328,7 @@ export type ProviderInput = z.infer<typeof providerInputSchema>;
 export async function createProvider(
   businessId: string,
   input: ProviderInput,
+  photo?: File,
 ): Promise<{ id: string }> {
   const branch = await db.branch.findFirst({
     where: { id: input.branchId, businessId },
@@ -341,6 +346,19 @@ export async function createProvider(
     }
   }
 
+  const windows = (input.schedule ?? []).map(({ weekday, start, end }) => ({
+    weekday, startMinute: labelToMinutes(start), endMinute: labelToMinutes(end),
+  })).sort((a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute);
+  for (const [i, window] of windows.entries()) {
+    if (window.startMinute >= window.endMinute || window.endMinute > 1440) {
+      throw validationError("Check the start and end times of each shift.");
+    }
+    const previous = windows[i - 1];
+    if (previous?.weekday === window.weekday && previous.endMinute > window.startMinute) {
+      throw conflict("Working hours overlap on the same day.");
+    }
+  }
+  const image = photo ? await preparePublicPhoto(photo, "PORTRAIT") : null;
   return db.$transaction(async (tx) => {
     const provider = await tx.employee.create({
       data: {
@@ -353,6 +371,20 @@ export async function createProvider(
       select: { id: true },
     });
 
+    if (image) {
+      await tx.profilePhoto.create({ data: {
+        businessId, employeeId: provider.id, kind: "PORTRAIT", caption: "", image,
+      } });
+    }
+    for (const window of windows) {
+      const schedule = await tx.employeeSchedule.create({
+        data: { employeeId: provider.id, ...window }, select: { id: true },
+      });
+      await recordAudit(tx, {
+        businessId, action: "schedule.created", entityType: "employee_schedule",
+        entityId: schedule.id, metadata: { employeeId: provider.id, ...window },
+      });
+    }
     if (serviceIds.length > 0) {
       await tx.employeeService.createMany({
         data: serviceIds.map((serviceId) => ({ employeeId: provider.id, serviceId })),
