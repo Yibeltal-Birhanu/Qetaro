@@ -17,7 +17,7 @@ export default async function AdminLoginPage() {
   return (
     <AuthShell
       title="Admin sign in"
-      description="Use a platform administrator account to open Qetaro administration."
+      description="Use a platform administrator account to open Werefa administration."
     >
       <div className="mb-5 flex items-center gap-2 rounded-control border border-brand/15 bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">
         <ShieldCheck aria-hidden="true" className="size-5" />

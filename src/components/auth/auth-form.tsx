@@ -176,7 +176,7 @@ export function AuthForm({
       {audience !== "admin" ? (
         <>
           <p className="text-center text-sm text-ink-soft">
-            {isRegister ? "Already have an account?" : "New to Qetaro?"}{" "}
+            {isRegister ? "Already have an account?" : "New to Werefa?"}{" "}
             <Link href={otherHref} className="font-medium text-brand hover:text-brand-strong">
               {isRegister ? "Sign in" : "Create an account"}
             </Link>

@@ -7,7 +7,7 @@ import { recordAudit } from "@/modules/audit/service";
 
 function identityKey() {
   const key = Buffer.from(process.env.BUSINESS_ID_KEY ?? "", "base64");
-  if (key.length !== 32) throw conflict("Identity verification is unavailable. Contact Qetaro.");
+  if (key.length !== 32) throw conflict("Identity verification is unavailable. Contact Werefa.");
   return key;
 }
 

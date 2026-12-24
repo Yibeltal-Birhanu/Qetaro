@@ -163,11 +163,11 @@ class CustomerApi {
       rethrow;
     } on FormatException {
       throw const Failure(
-        'Check that the Qetaro server is running and up to date.',
+        'Check that the Werefa server is running and up to date.',
       );
     } on IOException {
       throw const Failure(
-        'Cannot reach Qetaro. Check your connection and try again.',
+        'Cannot reach Werefa. Check your connection and try again.',
       );
     } on TimeoutException {
       throw const Failure(

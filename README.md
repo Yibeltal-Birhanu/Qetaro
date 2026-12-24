@@ -1,6 +1,6 @@
-# Qetaro
+# Werefa
 
-Qetaro (ቀጠሮ) is a multi-tenant appointment and queue platform for clinics, salons,
+Werefa (ወረፋ) is a multi-tenant appointment and queue platform for clinics, salons,
 barbershops and spas, starting in Hawassa, Ethiopia.
 
 The product rulebook for contributors and AI agents is `Qetaro_AGENT_RULES.md`. Read it
@@ -19,7 +19,7 @@ Architecture decisions are recorded in `docs/architecture/architecture.md`.
 
 ### Temporary payment testing
 
-Local development and the current Qetaro Vercel and Render projects use simulated payments while CHAPA_SECRET_KEY is empty. Set QETARO_PAYMENT_MODE=demo to opt in elsewhere. Use QETARO_PAYMENT_MODE=live on **both** hosts to end testing. Any nonempty gateway key disables simulation on that server. Remove the temporary deployment defaults in src/modules/billing/mode.ts before launch.
+Local development and the current Werefa Vercel and Render projects use simulated payments while CHAPA_SECRET_KEY is empty. Set QETARO_PAYMENT_MODE=demo to opt in elsewhere. Use QETARO_PAYMENT_MODE=live on **both** hosts to end testing. Any nonempty gateway key disables simulation on that server. Remove the temporary deployment defaults in src/modules/billing/mode.ts before launch.
 
 Approval immediately publishes active branches during testing. A test plan selection records an audit event only. Test deposits reserve real appointment slots without collecting money or creating refund obligations. Update the mobile app before testing. When testing ends, owners without existing access need a real subscription. Review test appointments before inviting customers.
 

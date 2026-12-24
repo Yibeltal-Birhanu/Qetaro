@@ -1,56 +1,10 @@
+import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import type { getSessionUser } from "@/lib/session";
 import { NavLink } from "@/components/site-nav";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { buttonClass } from "@/components/ui/button";
-
-export function BrandMark({ className }: { className?: string }) {
-  // Queue mark: three waiting rows, the last one ends in your turn.
-  return (
-    <svg
-      viewBox="0 0 28 28"
-      aria-hidden="true"
-      className={className}
-      role="img"
-      focusable="false"
-    >
-      <rect width="28" height="28" rx="7" fill="var(--color-brand)" />
-      <path
-        d="M8.5 9.75h10.5"
-        stroke="var(--color-ink-inverse)"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-      />
-      <path
-        d="M8.5 14h7"
-        stroke="var(--color-ink-inverse)"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-      />
-      <path
-        d="M8.5 18.25h4"
-        stroke="var(--color-ink-inverse)"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-      />
-      <circle cx="17.25" cy="18.25" r="2" fill="var(--color-ink-inverse)" />
-    </svg>
-  );
-}
-
-export function BrandWordmark({ withAmharic = true }: { withAmharic?: boolean }) {
-  return (
-    <span className="flex items-baseline gap-2">
-      <span className="text-title font-semibold tracking-[-0.02em] text-ink">Qetaro</span>
-      {withAmharic ? (
-        <span lang="am" className="text-ui font-medium text-ink-faint">
-          ቀጠሮ
-        </span>
-      ) : null}
-    </span>
-  );
-}
 
 export function SiteHeader({ user, staff }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
@@ -82,10 +36,9 @@ export function SiteHeader({ user, staff }: {
           <Link
             href={staff ? "/dashboard" : "/"}
             className="flex items-center gap-2.5 rounded-control py-1"
-            aria-label="Qetaro home"
+            aria-label="Werefa home"
           >
-            <BrandMark className="size-7" />
-            <BrandWordmark withAmharic={false} />
+            <BrandLogo />
           </Link>
 
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">

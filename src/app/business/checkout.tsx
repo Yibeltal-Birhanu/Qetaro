@@ -93,7 +93,7 @@ export function PlanPicker({ demo = false, approved = false, ready = false, paid
               <ActionForm action="checkout" label="Continue to Chapa" submit={businessAction}>
                 <input type="hidden" name="months" value={chosen.months} />
               </ActionForm>
-            ) : <p role="status" className="rounded-control bg-warning-soft p-3 text-sm text-warning">Checkout is unavailable. Contact Qetaro before making a payment.</p>}
+            ) : <p role="status" className="rounded-control bg-warning-soft p-3 text-sm text-warning">Checkout is unavailable. Contact Werefa before making a payment.</p>}
             <p className="mt-4 flex gap-2 text-sm text-ink-soft">
               <LockKeyhole className="mt-0.5 size-4 shrink-0" />
               {demo ? "Try a plan without a charge. Your listing stays active during testing." : "Enter payment details on Chapa. Access starts after confirmation. Early renewals extend your current plan."}

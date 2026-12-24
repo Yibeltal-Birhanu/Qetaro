@@ -5,7 +5,7 @@ import { Workspace } from "@/components/workspace";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Qetaro Admin" };
+export const metadata: Metadata = { title: "Werefa Admin" };
 
 export default function AdminLayout({
   children,

@@ -23,7 +23,7 @@ export function checkoutAvailable() {
 
 export async function chapa(path: string, body?: object, method = body ? "POST" : "GET") {
   const settings = config();
-  if (!settings) throw conflict("Checkout is unavailable. Contact Qetaro before paying.");
+  if (!settings) throw conflict("Checkout is unavailable. Contact Werefa before paying.");
   const response = await fetch(`https://api.chapa.co/v1/transaction/${path}`, {
     method,
     headers: { Authorization: `Bearer ${settings.key}`, "Content-Type": "application/json" },

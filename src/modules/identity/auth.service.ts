@@ -155,7 +155,7 @@ export async function login(
 
   const home = await defaultHome(user.id, user.isPlatformAdmin);
   if (customerOnly && home !== "/appointments") {
-    throw forbidden("Use a customer account to sign in to the Qetaro app.");
+    throw forbidden("Use a customer account to sign in to the Werefa app.");
   }
   if (adminOnly && !user.isPlatformAdmin) {
     throw forbidden("Platform administrator access is required.");

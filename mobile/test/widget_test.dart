@@ -154,6 +154,32 @@ class TestApi extends CustomerApi {
 }
 
 void main() {
+  testWidgets('Werefa splash completes after the clock and wordmark reveal', (
+    tester,
+  ) async {
+    await tester.pumpWidget(Werefa(api: TestApi()));
+    await tester.pump(const Duration(milliseconds: 1800));
+    expect(find.byType(Splash), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 401));
+    await tester.pump();
+    expect(find.byType(Splash), findsNothing);
+    expect(find.byType(WerefaLogo), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Reduced motion skips the launch delay', (tester) async {
+    tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+      tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+    await tester.pumpWidget(Werefa(api: TestApi()));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump();
+    expect(find.byType(Splash), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
   test('Odd santim rounds up the deposit without overcharging', () {
     expect(quote({'price': '101.01', 'currency': 'ETB'}), (
       due: '50.51',
@@ -163,13 +189,13 @@ void main() {
   });
   testWidgets('New customer registration from Account', (tester) async {
     final api = TestApi();
-    await tester.pumpWidget(Qetaro(api: api));
+    await tester.pumpWidget(Werefa(api: api));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign in or register'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New to Qetaro? Create account'));
+    await tester.tap(find.text('New to Werefa? Create account'));
     await tester.pumpAndSettle();
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Test Customer');
@@ -257,7 +283,7 @@ void main() {
         ..demo = true
         ..home = true;
       api.user.value = {'fullName': 'Customer', 'phone': '0912345678'};
-      await tester.pumpWidget(Qetaro(api: api));
+      await tester.pumpWidget(Werefa(api: api));
       await tester.pumpAndSettle();
       Future<void> tap(Finder f) async {
         await tester.ensureVisible(f.last);
@@ -300,7 +326,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final api = TestApi()..demo = demo;
-      await tester.pumpWidget(Qetaro(api: api));
+      await tester.pumpWidget(Werefa(api: api));
       expect(find.byType(Splash), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byType(Splash), findsNothing);

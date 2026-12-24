@@ -64,25 +64,12 @@ class _SignInState extends State<SignIn> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text("Qetaro")),
+      appBar: AppBar(),
       body: SafeArea(
         child: ListView(
           padding: gutter,
           children: [
-            Align(
-              alignment: Alignment.center,
-              child: Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: ink,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: CustomPaint(
-                  size: const Size.square(46),
-                  painter: Mark(1),
-                ),
-              ),
-            ),
+            const Center(child: WerefaLogo(width: 174)),
             gap,
             Text(
               register ? 'Create your account' : 'Welcome back',
@@ -90,7 +77,7 @@ class _SignInState extends State<SignIn> {
               style: heading.copyWith(fontSize: 29),
             ),
             const Text(
-              'Book and manage your appointments with Qetaro.',
+              'Book and manage your appointments with Werefa.',
               textAlign: TextAlign.center,
               style: small,
             ),
@@ -187,7 +174,7 @@ class _SignInState extends State<SignIn> {
               child: Text(
                 register
                     ? 'Already registered? Sign in'
-                    : 'New to Qetaro? Create account',
+                    : 'New to Werefa? Create account',
               ),
             ),
           ],
@@ -418,7 +405,7 @@ class _PersonalState extends State<Personal> {
                   Text(
                     widget.appointments
                         ? 'Your visits in one place'
-                        : 'Welcome to Qetaro',
+                        : 'Welcome to Werefa',
                     textAlign: TextAlign.center,
                     style: heading,
                   ),

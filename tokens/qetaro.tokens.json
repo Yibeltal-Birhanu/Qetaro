@@ -1,31 +1,31 @@
 {
-  "$description": "Qetaro design tokens in DTCG format. Single source of truth for the visual system. scripts/build-tokens.mjs compiles this file into src/app/theme.css and enforces the WCAG contrast pairs before the build can pass. Primitive values are never referenced by components; components consume semantic tokens.",
+  "$description": "Werefa design tokens in DTCG format. Single source of truth for the visual system. scripts/build-tokens.mjs compiles this file into src/app/theme.css and enforces the WCAG contrast pairs before the build can pass. Primitive values are never referenced by components; components consume semantic tokens.",
   "primitive": {
     "neutral": {
       "0": { "$type": "color", "$value": "#ffffff", "$description": "Pure white for raised surfaces." },
-      "25": { "$type": "color", "$value": "#f8fafb", "$description": "Cool near-white, the page canvas." },
-      "50": { "$type": "color", "$value": "#f3f6f8", "$description": "Sunken wells and table headers." },
-      "100": { "$type": "color", "$value": "#eaeff2", "$description": "Recessed fills and hover washes." },
-      "200": { "$type": "color", "$value": "#dde4e9", "$description": "Decorative hairline borders." },
-      "300": { "$type": "color", "$value": "#c3cdd5", "$description": "Strong decorative line." },
-      "400": { "$type": "color", "$value": "#a4b1bc", "$description": "Muted icons on tinted surfaces." },
-      "500": { "$type": "color", "$value": "#7d8b98", "$description": "Accessible control border." },
-      "600": { "$type": "color", "$value": "#616f7d", "$description": "Muted text and quiet labels." },
-      "700": { "$type": "color", "$value": "#4a586a", "$description": "Body text, slate-navy." },
-      "800": { "$type": "color", "$value": "#2f3d52", "$description": "Emphasized body text." },
-      "900": { "$type": "color", "$value": "#1c2a3d", "$description": "Dark band surface, deep navy." },
-      "950": { "$type": "color", "$value": "#111b2b", "$description": "Primary ink, near-black navy." }
+      "25": { "$type": "color", "$value": "#fffaf6", "$description": "Warm near-white, the page canvas." },
+      "50": { "$type": "color", "$value": "#f8f4f2", "$description": "Sunken wells and table headers." },
+      "100": { "$type": "color", "$value": "#f3eded", "$description": "Recessed fills and hover washes." },
+      "200": { "$type": "color", "$value": "#e6deda", "$description": "Decorative hairline borders." },
+      "300": { "$type": "color", "$value": "#cfc5c3", "$description": "Strong decorative line." },
+      "400": { "$type": "color", "$value": "#b6aba8", "$description": "Muted icons on tinted surfaces." },
+      "500": { "$type": "color", "$value": "#8b807e", "$description": "Accessible control border." },
+      "600": { "$type": "color", "$value": "#6f6463", "$description": "Muted text and quiet labels." },
+      "700": { "$type": "color", "$value": "#50464a", "$description": "Body text, slate-charcoal." },
+      "800": { "$type": "color", "$value": "#3d353d", "$description": "Emphasized body text." },
+      "900": { "$type": "color", "$value": "#302a32", "$description": "Dark band surface, deep charcoal." },
+      "950": { "$type": "color", "$value": "#252128", "$description": "Primary ink, near-black charcoal." }
     },
-    "teal": {
-      "25": { "$type": "color", "$value": "#f0f7f5", "$description": "Faintest brand tint." },
-      "50": { "$type": "color", "$value": "#e3f0ec", "$description": "Brand soft fill for selected states." },
-      "100": { "$type": "color", "$value": "#c7e3db", "$description": "Brand tint border." },
-      "300": { "$type": "color", "$value": "#6fb3a4", "$description": "Brand illustration tone." },
-      "500": { "$type": "color", "$value": "#16786c", "$description": "Brand link text on tinted backgrounds." },
-      "600": { "$type": "color", "$value": "#0e6f62", "$description": "Brand action color, civic teal." },
-      "700": { "$type": "color", "$value": "#0a584d", "$description": "Brand hover, darker teal." },
-      "800": { "$type": "color", "$value": "#07433b", "$description": "Brand text on soft fills." },
-      "900": { "$type": "color", "$value": "#04302a", "$description": "Deepest brand ink." }
+    "coral": {
+      "25": { "$type": "color", "$value": "#fff7f3", "$description": "Faintest brand tint." },
+      "50": { "$type": "color", "$value": "#ffebe4", "$description": "Brand soft fill for selected states." },
+      "100": { "$type": "color", "$value": "#ffd2c4", "$description": "Brand tint border." },
+      "300": { "$type": "color", "$value": "#ff5436", "$description": "Brand illustration tone." },
+      "500": { "$type": "color", "$value": "#bd341e", "$description": "Brand link text on tinted backgrounds." },
+      "600": { "$type": "color", "$value": "#bb341e", "$description": "Brand action color, deep coral." },
+      "700": { "$type": "color", "$value": "#9e2917", "$description": "Brand hover, darker coral." },
+      "800": { "$type": "color", "$value": "#782216", "$description": "Brand text on soft fills." },
+      "900": { "$type": "color", "$value": "#491911", "$description": "Deepest brand ink." }
     },
     "green": {
       "600": { "$type": "color", "$value": "#1a6b46", "$description": "Success semantic source." },
@@ -51,7 +51,7 @@
       "raised": { "$type": "color", "$value": "{primitive.neutral.0}", "$description": "Cards, panels, inputs." },
       "card": { "$type": "color", "$value": "{primitive.neutral.0}", "$description": "Interop alias for raised surfaces, consumed by the kit contrast validator." },
       "sunken": { "$type": "color", "$value": "{primitive.neutral.50}", "$description": "Wells, table head, disabled fills." },
-      "night": { "$type": "color", "$value": "{primitive.neutral.900}", "$description": "Dark navy band for the closing CTA and inverse blocks." }
+      "night": { "$type": "color", "$value": "{primitive.neutral.900}", "$description": "Dark charcoal band for the closing CTA and inverse blocks." }
     },
     "text": {
       "primary": { "$type": "color", "$value": "{primitive.neutral.950}", "$description": "Headings and strong labels." },
@@ -62,7 +62,7 @@
       "inverse": { "$type": "color", "$value": "{primitive.neutral.50}", "$description": "Text on night surfaces." },
       "onBrand": { "$type": "color", "$value": "#ffffff", "$description": "Text on brand fills." },
       "on-action": { "$type": "color", "$value": "#ffffff", "$description": "Interop alias for text on filled actions, consumed by the kit contrast validator." },
-      "link": { "$type": "color", "$value": "{primitive.teal.600}", "$description": "Interop alias for link text, consumed by the kit contrast validator." }
+      "link": { "$type": "color", "$value": "{primitive.coral.600}", "$description": "Interop alias for link text, consumed by the kit contrast validator." }
     },
     "border": {
       "default": { "$type": "color", "$value": "{primitive.neutral.200}", "$description": "Decorative hairline between surfaces." },
@@ -70,12 +70,12 @@
       "inverse": { "$type": "color", "$value": "rgba(255,255,255,0.16)", "$description": "Hairline on night surfaces." }
     },
     "action": {
-      "primary": { "$type": "color", "$value": "{primitive.teal.600}", "$description": "Primary fill for the one affirmative action." },
-      "primaryHover": { "$type": "color", "$value": "{primitive.teal.700}", "$description": "Hover fill for primary." },
+      "primary": { "$type": "color", "$value": "{primitive.coral.600}", "$description": "Primary fill for the one affirmative action." },
+      "primaryHover": { "$type": "color", "$value": "{primitive.coral.700}", "$description": "Hover fill for primary." },
       "primaryFg": { "$type": "color", "$value": "#ffffff", "$description": "Label on primary fill." },
-      "subtleBg": { "$type": "color", "$value": "{primitive.teal.50}", "$description": "Selected-state fill, brand soft." },
-      "subtleFg": { "$type": "color", "$value": "{primitive.teal.800}", "$description": "Selected-state text." },
-      "focusRing": { "$type": "color", "$value": "{primitive.teal.600}", "$description": "Focus ring color." }
+      "subtleBg": { "$type": "color", "$value": "{primitive.coral.50}", "$description": "Selected-state fill, brand soft." },
+      "subtleFg": { "$type": "color", "$value": "{primitive.coral.800}", "$description": "Selected-state text." },
+      "focusRing": { "$type": "color", "$value": "{primitive.coral.600}", "$description": "Focus ring color." }
     },
     "feedback": {
       "success": { "$type": "color", "$value": "{primitive.green.600}", "$description": "Confirmed and completed states." },

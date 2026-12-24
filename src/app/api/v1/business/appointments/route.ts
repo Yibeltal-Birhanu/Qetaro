@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const customer = await findCustomerByPhone(phone);
     if (!customer) {
       throw validationError(
-        "No Qetaro account uses that number. Ask the customer to create one before booking for them.",
+        "No Werefa account uses that number. Ask the customer to create one before booking for them.",
       );
     }
 

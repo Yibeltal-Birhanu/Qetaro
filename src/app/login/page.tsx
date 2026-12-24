@@ -25,7 +25,7 @@ export default async function LoginPage({
   return (
     <AuthShell
       title="Sign in"
-      description="Use the phone number or email linked to your Qetaro account."
+      description="Use the phone number or email linked to your Werefa account."
     >
       <AuthForm mode="login" next={explicitNext} />
     </AuthShell>

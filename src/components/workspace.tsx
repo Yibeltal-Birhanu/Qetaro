@@ -1,5 +1,5 @@
+import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
-import { BrandMark } from "@/components/site-header";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 
 export function Workspace({ home, identity, navigation, children }: {
@@ -14,8 +14,7 @@ export function Workspace({ home, identity, navigation, children }: {
         <div className="px-4 py-3 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:py-7">
           <div className="flex items-center justify-between lg:px-2">
             <Link href={home} className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
-              <BrandMark className="size-8" />
-              Qetaro
+              <BrandLogo />
             </Link>
             <SignOutButton className="lg:hidden" />
           </div>

@@ -112,7 +112,7 @@ export default async function DashboardPage({
           tone="warning"
           title="Your business is not publicly listed yet"
         >
-          A Qetaro administrator must approve the profile before customers can find and
+          A Werefa administrator must approve the profile before customers can find and
           book it. You can still prepare services, providers and opening hours.
         </Alert>
       ) : null}

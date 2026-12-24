@@ -9,15 +9,16 @@ part 'booking.dart';
 part 'payment.dart';
 part 'account.dart';
 part 'favorites.dart';
+part 'brand.dart';
 
-const ink = Color(0xff1e1e20),
-    accent = Color(0xffce4026),
+const ink = Color(0xff252128),
+    accent = Color(0xffbd341e),
     blush = Color(0xffffeee8),
     muted = Color(0xff696971),
     paper = Colors.white,
     line = Color(0xffededf0),
-    fog = Color(0xfff6f6f7),
-    coral = Color(0xffff6a45);
+    fog = Color(0xfffffaf6),
+    coral = Color(0xffff5436);
 const gutter = EdgeInsets.all(20);
 const gap = SizedBox(height: 16);
 const heading = TextStyle(
@@ -34,11 +35,11 @@ const title = TextStyle(
   fontWeight: FontWeight.w700,
   color: ink,
 );
-void main() => runApp(Qetaro(api: CustomerApi()));
+void main() => runApp(Werefa(api: CustomerApi()));
 
-class Qetaro extends StatelessWidget {
+class Werefa extends StatelessWidget {
   final CustomerApi api;
-  const Qetaro({super.key, required this.api});
+  const Werefa({super.key, required this.api});
   @override
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
@@ -49,7 +50,7 @@ class Qetaro extends StatelessWidget {
       borderSide: const BorderSide(color: line),
     );
     return MaterialApp(
-      title: 'Qetaro',
+      title: 'Werefa',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         fontFamily: 'Roboto',
@@ -76,7 +77,7 @@ class Qetaro extends StatelessWidget {
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xffdc4529),
+            backgroundColor: accent,
             foregroundColor: Colors.white,
             minimumSize: const Size(110, 54),
             shape: shape,
@@ -360,91 +361,4 @@ class _HomeState extends State<Home> {
       ],
     );
   }
-}
-
-class Splash extends StatelessWidget {
-  final VoidCallback done;
-  const Splash(this.done, {super.key});
-  @override
-  Widget build(BuildContext context) => Positioned.fill(
-    child: BlockSemantics(
-      child: Material(
-        color: ink,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: Duration(
-            milliseconds: MediaQuery.disableAnimationsOf(context) ? 1 : 1550,
-          ),
-          onEnd: done,
-          builder: (context, t, child) {
-            final reveal = Curves.easeOut.transform(
-              ((t - .3) * 2.2).clamp(0, 1),
-            );
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CustomPaint(size: const Size.square(100), painter: Mark(t)),
-                  gap,
-                  Opacity(
-                    opacity: reveal,
-                    child: Transform.translate(
-                      offset: Offset(0, 15 * (1 - reveal)),
-                      child: child,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-          child: const Text(
-            'Qetaro',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -2,
-              fontSize: 42,
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class Mark extends CustomPainter {
-  final double t;
-  Mark(this.t);
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 100);
-    final pen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white;
-    canvas.drawArc(
-      const Rect.fromLTWH(14, 12, 68, 68),
-      .72,
-      math.pi * 2 * Curves.easeOut.transform((t * 1.8).clamp(0, 1)),
-      false,
-      pen,
-    );
-    final turn = Curves.easeInOutCubic.transform((t / .91).clamp(0, 1));
-    canvas.translate(48, 46);
-    canvas.rotate((turn - 1) * math.pi / 3);
-    canvas.drawLine(Offset.zero, const Offset(0, -17), pen..strokeWidth = 7);
-    canvas.rotate((turn - 1) * math.pi * 5 / 3);
-    final tail = Curves.easeOut.transform(((t - .80) * 5).clamp(0, 1));
-    canvas.drawLine(
-      Offset.zero,
-      Offset(17 + 17 * tail, 17 + 18 * tail),
-      pen
-        ..color = coral
-        ..strokeWidth = 9 + 2 * tail,
-    );
-  }
-
-  @override
-  bool shouldRepaint(Mark old) => old.t != t;
 }

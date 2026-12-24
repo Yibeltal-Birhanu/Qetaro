@@ -185,7 +185,7 @@ export function NewBookingDialog({
             id="customer-phone"
             label="Customer mobile number"
             required
-            hint="The customer must already have a Qetaro account."
+            hint="The customer must already have a Werefa account."
           >
             <Input
               id="customer-phone"

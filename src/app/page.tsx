@@ -43,7 +43,7 @@ export default async function HomePage({
 
   return (
     <form action="/" method="get" role="search" aria-label="Business directory">
-      <section className="relative overflow-hidden bg-[#faf1df]">
+      <section className="relative overflow-hidden bg-[#fff1df]">
         <LakeScene className="absolute right-0 bottom-0 hidden w-[55%] max-w-[52rem] [mask-image:linear-gradient(to_right,transparent,black_28%)] md:block" />
         <div className="shell relative py-8 md:py-14">
           <div className="flex items-center gap-1.5 text-sm font-medium text-brand-ink">

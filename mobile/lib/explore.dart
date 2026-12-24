@@ -151,26 +151,7 @@ class _ExploreState extends State<Explore> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Row(
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: ink,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                padding: const EdgeInsets.all(4),
-                child: CustomPaint(
-                  size: const Size.square(30),
-                  painter: Mark(1),
-                ),
-              ),
-              const SizedBox(width: 9),
-              const Text(
-                'Qetaro',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
-                ),
-              ),
+              const Flexible(child: WerefaLogo()),
               const Spacer(),
               const Icon(Icons.place_outlined, color: accent, size: 18),
               const Text(
