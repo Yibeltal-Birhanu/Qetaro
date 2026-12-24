@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { finishSessionChange } from "./session-navigation";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { apiPost, ApiRequestError } from "@/lib/client";
@@ -20,7 +20,6 @@ export function AuthForm({
   next: string;
   audience?: "user" | "admin";
 }) {
-  const router = useRouter();
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -64,8 +63,7 @@ export function AuthForm({
             : "/api/v1/auth/login",
         payload,
       );
-      router.replace(loginDestination(result.user?.home ?? "/appointments", next));
-      router.refresh();
+      finishSessionChange(loginDestination(result.user?.home ?? "/appointments", next));
     } catch (error) {
       if (error instanceof ApiRequestError) {
         setFormError(error.message);
@@ -177,13 +175,13 @@ export function AuthForm({
         <>
           <p className="text-center text-sm text-ink-soft">
             {isRegister ? "Already have an account?" : "New to TeraHub?"}{" "}
-            <Link href={otherHref} className="font-medium text-brand hover:text-brand-strong">
+            <Link replace href={otherHref} className="font-medium text-brand hover:text-brand-strong">
               {isRegister ? "Sign in" : "Create an account"}
             </Link>
           </p>
           {!isRegister ? (
             <p className="text-center text-sm">
-              <Link href="/admin/login" className="font-medium text-brand hover:text-brand-strong">
+              <Link replace href="/admin/login" className="font-medium text-brand hover:text-brand-strong">
                 Platform admin sign in
               </Link>
             </p>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { AuthForm } from "@/components/auth/auth-form";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { defaultHome } from "@/modules/identity/auth.service";
 import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +12,7 @@ export const metadata: Metadata = { title: "Admin sign in" };
 
 export default async function AdminLoginPage() {
   const user = await getSessionUser();
-  if (user?.isPlatformAdmin) redirect("/admin");
-  if (user) redirect("/");
+  if (user) redirect(await defaultHome(user.id, user.isPlatformAdmin));
 
   return (
     <AuthShell

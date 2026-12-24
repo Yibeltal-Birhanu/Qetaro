@@ -12,7 +12,7 @@ export function AuthShell({ title, description, children }: {
     <div className="grid min-h-dvh bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(32rem,1fr)]">
       <BrandMotion />
       <div className="mx-auto flex w-full max-w-[30rem] flex-col px-5 py-6 sm:px-8 sm:py-9">
-        <Link href="/" className="flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-brand hover:underline">
+        <Link replace href="/" className="flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-brand hover:underline">
           <ArrowLeft aria-hidden="true" className="size-4" /> Find a business
         </Link>
         <div className="my-auto py-7">

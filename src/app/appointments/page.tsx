@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { CalendarPlus, CalendarX2, Clock, MapPin, Phone } from "lucide-react";
+import { defaultHome } from "@/modules/identity/auth.service";
 import { getSessionUser } from "@/lib/session";
 import { formatMoney } from "@/lib/datetime";
 import { customerDeposits } from "@/modules/appointments/deposits";
@@ -57,6 +58,9 @@ function DateBlock({ startsAt, timezone }: { startsAt: string; timezone: string 
 export default async function MyAppointmentsPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=%2Fappointments");
+
+  const home = await defaultHome(user.id, user.isPlatformAdmin);
+  if (home !== "/appointments") redirect(home);
 
   const [{ upcoming, past }, deposits] = await Promise.all([listCustomerAppointments(user.id), customerDeposits(user.id)]);
 

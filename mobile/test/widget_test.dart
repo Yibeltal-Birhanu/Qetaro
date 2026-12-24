@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:qetaro_customer/api.dart';
 import 'package:qetaro_customer/main.dart';
 
@@ -97,6 +98,8 @@ class TestApi extends CustomerApi {
             {'startsAt': '2027-01-03T10:00:00Z'},
           ],
         };
+      case 'auth/logout':
+        return {};
       case 'auth/register':
         expect(body?['email'], 'customer@example.com');
         user.value = {'fullName': body!['fullName'], 'phone': body['phone']};
@@ -207,6 +210,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Test Customer'), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
+    expect(find.byType(SignIn), findsNothing);
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.ensureVisible(find.text('Sign out'));
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(api.user.value, isNull);
+    expect(find.text('Test Customer'), findsNothing);
+    await tester.tap(find.text('Sign in or register'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SignIn), findsNothing);
+    expect(find.text('Sign in or register'), findsOneWidget);
+    expect(find.text('Test Customer'), findsNothing);
   });
   test('EAT rolls over at 21:00 UTC', () {
     expect(visitTime('2027-01-01T21:15:00Z'), contains('2 Jan 2027'));

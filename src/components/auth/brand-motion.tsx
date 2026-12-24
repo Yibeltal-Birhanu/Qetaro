@@ -26,7 +26,7 @@ export function BrandMotion() {
 
   return (
     <aside className="hidden bg-white lg:grid">
-      <Link href="/" aria-label="TeraHub home" className="relative grid place-items-center overflow-hidden">
+      <Link replace href="/" aria-label="TeraHub home" className="relative grid place-items-center overflow-hidden">
         <BrandLogo width={348} />
         <video
           ref={ref}

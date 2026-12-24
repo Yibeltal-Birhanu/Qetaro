@@ -19,6 +19,7 @@ describe("safeNext", () => {
     "//evil.example",
     "/\\evil.example",
     "javascript:alert(1)",
+    "/\n/other.example",
     "evil.example",
   ])("rejects %s", (value) => {
     expect(safeNext(value, "/appointments")).toBe("/appointments");
@@ -26,6 +27,19 @@ describe("safeNext", () => {
 });
 
 describe("loginDestination", () => {
+  it.each(["/login", "/register/?next=/login", "/admin/login", "/b/../login", "/admin", "/dashboard/calendar", "/api/v1/auth/logout"])(
+    "keeps customers out of stale or incompatible destinations: %s",
+    (next) => expect(loginDestination("/appointments", next)).toBe("/appointments"),
+  );
+
+  it("preserves onboarding, favorites and admin links for the right account", () => {
+    expect(loginDestination("/appointments", "/business")).toBe("/business");
+    expect(loginDestination("/appointments", "/favorites")).toBe("/favorites");
+    expect(loginDestination("/admin", "/admin/reports")).toBe("/admin/reports");
+    expect(loginDestination("/admin", "/admin/login")).toBe("/admin");
+    expect(loginDestination("/admin", "/appointments")).toBe("/admin");
+  });
+
   it.each(["/", "/appointments", "/dashboard/../appointments", "/dashboard-other"])(
     "keeps business accounts on the dashboard when returning to %s",
     (next) => expect(loginDestination("/dashboard", next)).toBe("/dashboard"),

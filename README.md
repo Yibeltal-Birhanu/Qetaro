@@ -67,8 +67,11 @@ npm run typecheck      # tsc --noEmit
 npx eslint .           # lint
 npm test               # unit tests
 npm run build          # production build
+npm run test:auth      # Chrome Back/Forward checks on a seeded local dev server
 npm run smoke          # HTTP checks; needs `npm run dev` running and a seeded database
 ```
+
+`npm run test:auth` uses installed Chrome at desktop and phone widths. It creates synthetic customer accounts in the local database and checks registration, customer and staff logins, admin access, logout, and history navigation. Pass a local URL for a different port, e.g. `npm run test:auth -- http://127.0.0.1:3083`.
 
 `npm run smoke` exercises the real booking transaction, retry safety, concurrent
 booking, tenant isolation and page access rules against a running server.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSessionNavigation } from "./auth/session-navigation";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -13,6 +14,7 @@ export function AppChrome({
   footer: ReactNode;
   children: ReactNode;
 }) {
+  useSessionNavigation();
   const pathname = usePathname();
   const standalone =
     pathname === "/business" ||

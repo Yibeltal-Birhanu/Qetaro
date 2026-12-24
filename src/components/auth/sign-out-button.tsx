@@ -1,22 +1,23 @@
 "use client";
 
 import { LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { finishSessionChange } from "./session-navigation";
 import { useState } from "react";
 import { apiPost } from "@/lib/client";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/ui";
 
 export function SignOutButton({ className }: { className?: string }) {
-  const router = useRouter();
+  const toast = useToast();
   const [pending, setPending] = useState(false);
 
   async function signOut() {
     setPending(true);
     try {
       await apiPost("/api/v1/auth/logout");
-      router.push("/");
-      router.refresh();
-    } finally {
+      finishSessionChange("/");
+    } catch {
+      toast.push({ tone: "danger", title: "Could not confirm sign out. Please try again." });
       setPending(false);
     }
   }
